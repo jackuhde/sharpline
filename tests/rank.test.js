@@ -43,4 +43,5 @@ t("empty input gives empty list",R.selectTop([],{}).out.length===0);
   t("weight never above 15%",E({...base,n:1e6,roi:.5}).w<=.15);
   t("same source counted once",R.blendExperts(.5,[{src:"A",side:"o",rec:base},{src:"A",side:"o",rec:base}])===R.blendExperts(.5,[{src:"A",side:"o",rec:base}]));
   t("no graded experts leaves market chance",R.blendExperts(.53,[{src:"X",side:"o",rec:{graded:false}}])===.53);}
+{const R=require("../rank.js");t("near50: 52% at -115 is near",R.near50(.52,-115));t("near50: 75% is not",!R.near50(.75,-300));t("near50: 45% at +150 is near",R.near50(.45,150));t("near50: 55% at -250 price is not",!R.near50(.55,-250));t("near50: no price uses chance only",R.near50(.58,null));}
 console.log(`${pass} passed, ${fail} failed`);process.exit(fail?1:0);

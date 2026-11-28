@@ -1044,7 +1044,7 @@ html,body{overscroll-behavior-y:none}
 </nav>
 <div class="toast" id="toast"></div>
 <script src="ocrparse.js?v=1795900001"></script>
-<script src="rank.js?v=1796100001"></script>
+<script src="rank.js?v=1796300001"></script>
 <script src="nfl-model.js?v=1795900005"></script>
 <script src="live.js?v=1795600001"></script>
 <script src="profile.js?v=1796000001"></script>
@@ -1056,7 +1056,7 @@ html,body{overscroll-behavior-y:none}
 <script src="gamemodel.js?v=1795900004"></script>
 <script src="corr.js?v=1795900002"></script>
 <script src="livegame.js?v=1795900007"></script>
-<script src="nfl.js?v=1796000008"></script>
+<script src="nfl.js?v=1796300001"></script>
 <script src="nfl-profile.js?v=1796000002"></script>
 <script src="betparse.js?v=1795900005"></script>
 <script src="layout.js?v=1795900006"></script>
@@ -1116,7 +1116,7 @@ let LINES=[];
 let TOP=[];
 
 /* ---------- your settings (this phone only). Filters change what you see, never Sharpline's grades. ---------- */
-const SET=Object.assign({book:"Fliff",minEdge:.02,minConf:"Any",perPlayer:"1",perGame:"3"},LS0("sl_set",{}));
+const SET=Object.assign({book:"Fliff",minEdge:.02,minConf:"Any",perPlayer:"1",perGame:"3",band:.10},LS0("sl_set",{}));
 let BOOK=SET.book||"Fliff";
 const poss=n=>/s$/i.test(n)?n+"'":n+"'s";
 const CONF_RANK={Low:0,Medium:1,High:2};
@@ -1405,8 +1405,9 @@ function topItems(){
   topItems.scan={props:live.length,players:new Set(live.map(x=>normN(x.p))).size,games:gi.size,priced:pool.filter(c=>c.src!=="built"&&c.parts).length,
     noLog:live.filter(x=>{const P=projOf(x.p);return!P||!P.g10||P.g10.length<3}).length,started:live.filter(x=>started(x.g)).length};
   topItems.verify=pool.filter(c=>c.ev>=SET.minEdge&&(c.fresh.lv==="stale"||c.inj));
-  const ok=pool.filter(c=>c.ev>0&&c.fresh.lv!=="stale"&&c.fresh.lv!=="started"&&!c.inj),Q=ok.filter(c=>c.ev>=SET.minEdge&&passConf(c.conf)&&TOP_GRADES.includes(gradeOfCand(c))).sort((a,b)=>(b.evLo??b.ev)-(a.evLo??a.ev)||b.ev-a.ev);
+  const ok=pool.filter(c=>c.ev>0&&c.fresh.lv!=="stale"&&c.fresh.lv!=="started"&&!c.inj),Q=ok.filter(c=>c.ev>=SET.minEdge&&passConf(c.conf)&&SLRank.near50(c.p,c.price,SET.band)&&TOP_GRADES.includes(gradeOfCand(c))).sort((a,b)=>(b.evLo??b.ev)-(a.evLo??a.ev)||b.ev-a.ev);
   topItems.hidden=ok.filter(c=>c.ev>=SET.minEdge&&!passConf(c.conf)).length;
+  topItems.lopsided=ok.filter(c=>c.ev>=SET.minEdge&&!SLRank.near50(c.p,c.price,SET.band)).length;
   /* selection rules live in rank.js (selectTop) so they can be tested on their own */
   Q.forEach(c=>{c.confLv=c.conf&&c.conf.lv});
   const SEL=SLRank.selectTop(Q.map(c=>({...c,conf:c.confLv})),{max:10,perPlayer:SET.perPlayer,perGame:SET.perGame,minEdge:SET.minEdge});
@@ -1415,7 +1416,7 @@ function topItems(){
   /* below the line: the closest bets that don't qualify yet, players not already listed, one each, never counted as picks */
   /* below the line: the closest options tonight by expected return, graded C or better on their own value (no forced tiers), overlap-aware, never counted as picks */
   computeRel();
-  const BA=ok.concat(pool).filter(c=>!taken.has(c.base)&&REL[c.base]&&["S","A","B"].includes(REL[c.base].g)&&c.fresh.lv!=="stale"&&c.fresh.lv!=="started"&&c.fresh.lv!=="aging"&&!c.inj)
+  const BA=ok.concat(pool).filter(c=>!taken.has(c.base)&&REL[c.base]&&["S","A","B"].includes(REL[c.base].g)&&c.fresh.lv!=="stale"&&c.fresh.lv!=="started"&&c.fresh.lv!=="aging"&&!c.inj&&SLRank.near50(c.p,c.price,SET.band))
     .sort((a,b)=>REL[a.base].rank-REL[b.base].rank).map(c=>({...c,ev:REL[c.base].ev,conf:"High"}));
   topItems.watch=SLRank.selectTop(BA.filter((c,j,a)=>a.findIndex(d=>d.base===c.base)===j),{max:Math.max(0,10-out.length),perPlayer:"1x",perGame:"3",minEdge:-1}).out;
   topItems.qualified=Q.length;
@@ -1787,16 +1788,18 @@ const gradeTag=(g,sz)=>`<span class="grade g-${g}${sz?" "+sz:""}">${g}</span>`;
    of every slate was labeled S and the top 30% reached the closest-options list regardless of value.) */
 let REL={},REL_N=0;
 function relScore(i){const g=SUG[i],key="p"+i;if(!g||g.p==null||started(PROPS[i].g))return null;
-  if(hasMine(key)){recHTML(key);const b=recBest[key];if(b&&!b.assumed)return{ev:b.ev,side:/^Over/.test(b.lbl)?"o":"u"}}
-  if(g.bp==null||YN[PROPS[i].st])return null;const MD=g.model;return{ev:evOf(g.p,g.bp),side:g.s,mv:MD?(g.s==="o"?1:-1)*((MD.pAdj??MD.pm)-MD.pm):0}}
+  if(hasMine(key)){recHTML(key);const b=recBest[key];if(b&&!b.assumed)return{ev:b.ev,side:/^Over/.test(b.lbl)?"o":"u",near:SLRank.near50(b.p,b.o,SET.band)}}
+  if(g.bp==null||YN[PROPS[i].st])return null;const MD=g.model;return{ev:evOf(g.p,g.bp),side:g.s,near:SLRank.near50(g.p,g.bp,SET.band),mv:MD?(g.s==="o"?1:-1)*((MD.pAdj??MD.pm)-MD.pm):0}}
 function computeRel(){REL={};const L=[];PROPS.forEach((x,i)=>{const r=relScore(i);if(r)L.push({key:"p"+i,...r})});
-  L.sort((a,b)=>b.ev-a.ev||(b.mv||0)-(a.mv||0));REL_N=L.length;
+  /* Nov 28: sides close to a coin flip rank ahead of lopsided ones, so S, A and B go to near-50/50 bets on every slate */
+  L.sort((a,b)=>(b.near!==false)-(a.near!==false)||b.ev-a.ev||(b.mv||0)-(a.mv||0));REL_N=L.length;
   /* one S/A per player: keep the best-ranked, the rest drop to B */
   DEMOTE=new Set();const seenP=new Set();L.forEach(r=>{const g=gradeNow0(r.key);if(g!=="S"&&g!=="A")return;const pl=normN(PROPS[+r.key.slice(1)].p);if(seenP.has(pl))DEMOTE.add(r.key);else seenP.add(pl)});
   /* slate grade (Nov 23, at the user's request): each prop's place against tonight's board, S top 3%, A next 9%, B next 18%,
      C next 30%, D next 25%, F the rest, so every tier is used on every slate. Shown with a dashed outline; the value grade
      (does it beat the vig?) is shown next to it on cards and in the tooltip. */
-  L.forEach((r,j)=>{const q=(j+.5)/L.length;REL[r.key]={g:q<.03?"S":q<.12?"A":q<.30?"B":q<.60?"C":q<.85?"D":"F",v:gradeNow(r.key),rank:j+1,ev:r.ev,side:r.side}})}
+  /* Nov 28: S, A and B are only for sides close to a coin flip (SET.band); a lopsided side tops out at C */
+  L.forEach((r,j)=>{const q=(j+.5)/L.length;let g=q<.03?"S":q<.12?"A":q<.30?"B":q<.60?"C":q<.85?"D":"F";if(r.near===false&&"SAB".includes(g))g="C";REL[r.key]={g,v:gradeNow(r.key),rank:j+1,ev:r.ev,side:r.side,near:r.near}})}
 function relTag(key,sz){const R=REL[key],v=gradeNow(key);if(!R)return gradeTag(v,sz);
   return`<span class="grade g-${R.g} rel${sz?" "+sz:""}" title="Slate grade ${R.g}: #${R.rank} of ${REL_N} props tonight by expected return. Value grade ${v}.">${R.g}</span>`}
 
@@ -2020,6 +2023,7 @@ function renderTop(){
   if(!items.length&&!WL.length&&!S.props)box.innerHTML=`<div class="empty"><b>No priced props yet</b>DraftKings posts player props through the day. Scan screenshots or enter a book's odds meanwhile.</div>`;
   if(topItems.verify&&topItems.verify.length)box.insertAdjacentHTML("beforeend",`<div class="eyebrow" style="margin:22px 4px 8px">Needs verification</div><div class="list">${topItems.verify.map(x=>
     `<div class="vrow"><div><b>${esc2(x.head)}</b><div class="sub">${x.inj?esc2(x.inj):`Price from ${esc2(x.fresh.txt.toLowerCase())}. It may have moved.`}</div></div><button class="addbtn" data-jump="${x.base}">Check</button></div>`).join("")}</div>`);
+  if(topItems.lopsided)box.insertAdjacentHTML("afterbegin",`<div class="hint" style="margin:0 4px 12px">${topItems.lopsided} positive-EV bet${topItems.lopsided===1?" is":"s are"} left off because ${topItems.lopsided===1?"it is":"they are"} lopsided. Best picks only use sides close to 50/50 (40% to 60%, about -150 to +150).</div>`);
   if(topItems.hidden)box.insertAdjacentHTML("afterbegin",`<div class="hint" style="margin:0 4px 12px">${topItems.hidden} qualifying bet${topItems.hidden===1?" is":"s are"} hidden by your confidence filter. <button class="lnk" data-settings="1">Settings</button></div>`);
   renderDash();
   document.querySelectorAll("#topList .top[data-key]").forEach(el=>{const y0=prevPos[el.dataset.key];if(y0==null){if(Object.keys(prevPos).length)el.classList.add("enter");return}

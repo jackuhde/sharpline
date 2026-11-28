@@ -115,6 +115,10 @@ function expertWeight(r){if(!r||!r.graded||!(r.n>=200))return{w:0,why:!r||!r.gra
   return{w,why:"graded record"}}
 /* blend: market chance moved toward the expert's side by the weight; each source counted once */
 function blendExperts(pMkt,picks){const seen=new Set();let p=pMkt;for(const k of picks||[]){if(!k||seen.has(k.src))continue;seen.add(k.src);const w=expertWeight(k.rec).w;if(w>0)p=p+w*((k.side==="o"?1:0)-p)*.1}return p}
-const api={NBA_TIERS,dec,imp,ev,toAm,fairAm,devig,Phi,invPhi,poisOver,poisMean,sdFor,overAt,selectTop,overlaps,probsAt,evPush,fairPrice,sdFit,gradeBet,GRADE_ORDER,expertWeight,blendExperts};
+/* Nov 28 2026, at the user's request: best picks must be close to a coin flip, not heavy favorites. A side is "near 50/50"
+   when Sharpline's chance AND the price's implied chance (when there is a price) are both within the band of 50%
+   (default 40% to 60%, about -150 to +150). Outside the band a bet can still be shown on the boards, never as a top pick. */
+function near50(p,price,band){band=band==null?.10:band;if(p==null||Math.abs(p-.5)>band+1e-9)return false;if(price!=null){const q=imp(price);if(Math.abs(q-.5)>band+.02)return false}return true}
+const api={near50,NBA_TIERS,dec,imp,ev,toAm,fairAm,devig,Phi,invPhi,poisOver,poisMean,sdFor,overAt,selectTop,overlaps,probsAt,evPush,fairPrice,sdFit,gradeBet,GRADE_ORDER,expertWeight,blendExperts};
 root.SLRank=api;if(typeof module!=="undefined")module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

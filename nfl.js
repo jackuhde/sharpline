@@ -62,8 +62,9 @@ function gradeNfl(x){if(!x)return{g:null,why:"no prop"};
    position: S top 3%, A next 9%, B next 18%, C next 30%, D next 25%, F the rest. Relative ("best options this week"), shown
    with a dashed outline; the value grade above stays on each card. */
 let NREL={},NREL_N=0,NREL_EVS=[];
-function computeRelNfl(){NREL={};const L=allProps().filter(x=>x.p!=null&&x.e&&x.e.state==="pre"&&!(x.yn&&x.price==null)).map(x=>{const GN=gradeNfl(x);return{key:x.key,ev:GN.ev??-9,mv:Math.abs(x.p-.5)}}).filter(r=>r.ev>-9);
-  L.sort((a,b)=>b.ev-a.ev||b.mv-a.mv);NREL_N=L.length;NREL_EVS=L.map(r=>r.ev);L.forEach((r,j)=>{const q=(j+.5)/L.length;NREL[r.key]={g:q<.03?"S":q<.12?"A":q<.30?"B":q<.60?"C":q<.85?"D":"F",rank:j+1}})}
+function computeRelNfl(){NREL={};const L=allProps().filter(x=>x.p!=null&&x.e&&x.e.state==="pre"&&!(x.yn&&x.price==null)).map(x=>{const GN=gradeNfl(x);return{key:x.key,ev:GN.ev??-9,mv:Math.abs(x.p-.5),near:RK.near50(x.p,x.price,band())}}).filter(r=>r.ev>-9);
+  L.sort((a,b)=>(b.near?1:0)-(a.near?1:0)||b.ev-a.ev||b.mv-a.mv);NREL_N=L.length;NREL_EVS=L.map(r=>r.ev);L.forEach((r,j)=>{const q=(j+.5)/L.length;let g=q<.03?"S":q<.12?"A":q<.30?"B":q<.60?"C":q<.85?"D":"F";if(!r.near&&"SAB".includes(g))g="C";NREL[r.key]={g,rank:j+1}})}
+const band=()=>(typeof SET!=="undefined"&&SET.band!=null)?SET.band:.10,near=x=>RK.near50(x.p,x.price,band());
 const trusted=st=>{const b=N.model&&N.model.byStat&&N.model.byStat[st];return!!(b&&b.picks>=100&&b.hit>=.54)};
 function btNote(st){const b=N.model&&N.model.byStat&&N.model.byStat[st];if(!b)return"Not backtested";if(!b.picks||b.hit==null)return`Backtest: no edge found (${b.n} lines)`;
   return`Backtest: right side ${pc1(b.hit)} of ${b.picks} picks${trusted(st)?"":" · not enough to trust"}`}
@@ -290,12 +291,12 @@ const evc=v=>v==null?"ev-na":v>=((typeof SET!=='undefined'&&SET.minEdge)||.02)?"
 function topHTML(){computeRelNfl();const L=allProps();const pre=N.events.filter(e=>e.state==="pre"),loaded=pre.filter(e=>N.props[e.id]).length;
   const cand=L.filter(x=>x.p!=null&&!x.why&&x.e.state==="pre"&&!(x.inj&&(x.inj.lv==="out"||x.inj.lv==="doubt")));
   const priced=cand.filter(x=>x.price!=null&&x.ev!=null),minE=(typeof SET!=='undefined'&&SET.minEdge)||.02;
-  const qual=priced.filter(x=>x.ev>=minE&&(trusted(x.st)||x.yn)&&["B","A","S"].includes(gradeNfl(x).g)).sort((a,b)=>(gradeNfl(b).evLo??b.ev)-(gradeNfl(a).evLo??a.ev));
+  const qual=priced.filter(x=>x.ev>=minE&&near(x)&&(trusted(x.st)||x.yn)&&["B","A","S"].includes(gradeNfl(x).g)).sort((a,b)=>(gradeNfl(b).evLo??b.ev)-(gradeNfl(a).evLo??a.ev));
   const sel=RK.selectTop(qual.map(x=>({...x,base:x.key,ath:x.id,gi:x.e.id,conf:"Medium"})),{max:10,perPlayer:(typeof SET!=='undefined'&&SET.perPlayer)||"1",perGame:(typeof SET!=='undefined'&&SET.perGame)||"3",minEdge:minE}).out;
-  const watch=[];const seenP=new Set();cand.filter(x=>trusted(x.st)&&x.price==null).sort((a,b)=>b.p-a.p).forEach(x=>{if(seenP.has(x.id)||watch.length>=12)return;seenP.add(x.id);watch.push(x)});
+  const watch=[];const seenP=new Set();cand.filter(x=>trusted(x.st)&&x.price==null&&near(x)).sort((a,b)=>(b.ev??-9)-(a.ev??-9)||Math.abs(a.p-.5)-Math.abs(b.p-.5)).forEach(x=>{if(seenP.has(x.id)||watch.length>=12)return;seenP.add(x.id);watch.push(x)});
   /* next kickoff: games starting within 30 hours get their own section so tonight never hides behind Sunday */
   const soonE=pre.filter(e=>Date.parse(e.date)-Date.now()<30*3600e3);const soonIds=new Set(soonE.map(e=>e.id));
-  const soon=[];const perP={};cand.filter(x=>soonIds.has(x.e.id)&&trusted(x.st)).sort((a,b)=>(b.ev??-9)-(a.ev??-9)||b.p-a.p).forEach(x=>{if(soon.length>=8||(perP[x.id]||0)>=2)return;perP[x.id]=(perP[x.id]||0)+1;soon.push(x)});
+  const soon=[];const perP={};cand.filter(x=>soonIds.has(x.e.id)&&trusted(x.st)&&near(x)).sort((a,b)=>(b.ev??-9)-(a.ev??-9)||b.p-a.p).forEach(x=>{if(soon.length>=8||(perP[x.id]||0)>=2)return;perP[x.id]=(perP[x.id]||0)+1;soon.push(x)});
   const soonT=soonE.map(e=>`${e.away.ab} @ ${e.home.ab} ${new Date(e.date).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}`).join(" · ");
   const soonDay=soonE.length&&new Date(soonE[0].date).toDateString()===new Date().toDateString()?"Tonight":"Next up";
   /* coverage: every line accounted for */
