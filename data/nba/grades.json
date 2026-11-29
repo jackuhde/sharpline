@@ -1,27 +1,27 @@
 {
- "updated": "2026-11-28T17:47:50.309Z",
+ "updated": "2026-11-29T18:14:51.642Z",
  "validation": [
   "2026-11-09",
   "2026-11-15"
  ],
  "test": [
   "2026-11-23",
-  "2026-11-27"
+  "2026-11-28"
  ],
  "trainingFrom": "2026-10-25",
  "before": {
   "close": {
-   "markets": 13747,
+   "markets": 14231,
    "sides": {
     "allMarkets": {
-     "over": 14.2,
-     "under": 85.8,
-     "n": 13747
+     "over": 14.7,
+     "under": 85.3,
+     "n": 14231
     },
     "positiveEV": {
      "over": 0,
      "under": 100,
-     "n": 711
+     "n": 714
     },
     "recommended": {
      "over": 0,
@@ -33,9 +33,9 @@
     "S": 0,
     "A": 25,
     "B": 96,
-    "C": 2052,
-    "D": 4957,
-    "F": 6617
+    "C": 2067,
+    "D": 5089,
+    "F": 6954
    },
    "byGrade": {
     "S": {
@@ -60,24 +60,24 @@
      "clv": null
     },
     "C": {
-     "n": 2052,
+     "n": 2067,
      "won": 49.9,
      "predicted": 53.4,
-     "roi": -6.9,
+     "roi": -7,
      "clv": null
     },
     "D": {
-     "n": 4957,
-     "won": 51.3,
+     "n": 5089,
+     "won": 51.1,
      "predicted": 53,
-     "roi": -5.9,
+     "roi": -6.3,
      "clv": null
     },
     "F": {
-     "n": 6617,
-     "won": 53.4,
-     "predicted": 52.6,
-     "roi": -3.9,
+     "n": 6954,
+     "won": 53.6,
+     "predicted": 52.7,
+     "roi": -3.7,
      "clv": null
     }
    },
@@ -152,31 +152,31 @@
    },
    "byProjectionGap": {
     "average slightly short": {
-     "n": 6190,
-     "won": 50.8,
+     "n": 6369,
+     "won": 50.5,
      "predicted": 51.5,
-     "roi": -4.9,
+     "roi": -5.4,
      "clv": null
     },
     "average slightly past": {
-     "n": 6198,
-     "won": 54.7,
+     "n": 6441,
+     "won": 54.9,
      "predicted": 54.3,
-     "roi": -2.8,
+     "roi": -2.4,
      "clv": null
     },
     "average well past the line (his side)": {
-     "n": 839,
-     "won": 49.1,
-     "predicted": 55.4,
-     "roi": -14.9,
+     "n": 883,
+     "won": 49.2,
+     "predicted": 55.3,
+     "roi": -14.7,
      "clv": null
     },
     "average well short": {
-     "n": 520,
-     "won": 42.7,
+     "n": 538,
+     "won": 43.1,
      "predicted": 49.5,
-     "roi": -17.2,
+     "roi": -16.4,
      "clv": null
     }
    },
@@ -201,24 +201,24 @@
     "maxOnePlayer": 4
    },
    "vsMarket": {
-    "brier": 0.2471,
-    "brierMarket": 0.2469,
-    "logLoss": 0.6872,
-    "logLossMarket": 0.6868
+    "brier": 0.247,
+    "brierMarket": 0.2468,
+    "logLoss": 0.687,
+    "logLossMarket": 0.6866
    }
   },
   "open": {
-   "markets": 8536,
+   "markets": 8827,
    "sides": {
     "allMarkets": {
-     "over": 15.4,
-     "under": 84.6,
-     "n": 8536
+     "over": 15.8,
+     "under": 84.2,
+     "n": 8827
     },
     "positiveEV": {
      "over": 0.3,
      "under": 99.7,
-     "n": 322
+     "n": 325
     },
     "recommended": {
      "over": 0,
@@ -230,9 +230,9 @@
     "S": 0,
     "A": 14,
     "B": 60,
-    "C": 980,
-    "D": 2904,
-    "F": 4578
+    "C": 991,
+    "D": 2983,
+    "F": 4779
    },
    "byGrade": {
     "S": {
@@ -257,24 +257,24 @@
      "clv": -3.6
     },
     "C": {
-     "n": 980,
-     "won": 51.6,
+     "n": 991,
+     "won": 51.7,
      "predicted": 53.3,
      "roi": -3.6,
      "clv": -5.4
     },
     "D": {
-     "n": 2904,
-     "won": 52.1,
+     "n": 2983,
+     "won": 52,
      "predicted": 53.1,
-     "roi": -4.4,
+     "roi": -4.6,
      "clv": -5.4
     },
     "F": {
-     "n": 4578,
-     "won": 54.7,
+     "n": 4779,
+     "won": 54.9,
      "predicted": 53,
-     "roi": -2,
+     "roi": -1.8,
      "clv": -5.9
     }
    },
@@ -356,31 +356,31 @@
    },
    "byProjectionGap": {
     "average slightly short": {
-     "n": 3946,
+     "n": 4069,
      "won": 50.8,
      "predicted": 51.4,
-     "roi": -4.7,
+     "roi": -4.8,
      "clv": -5.9
     },
     "average well past the line (his side)": {
-     "n": 424,
-     "won": 50.5,
-     "predicted": 56.3,
-     "roi": -13.9,
-     "clv": -4.7
+     "n": 438,
+     "won": 50.7,
+     "predicted": 56.2,
+     "roi": -13.5,
+     "clv": -4.8
     },
     "average well short": {
-     "n": 271,
-     "won": 46.9,
-     "predicted": 49.1,
-     "roi": -8.2,
-     "clv": -6.8
+     "n": 276,
+     "won": 47.1,
+     "predicted": 49,
+     "roi": -7.8,
+     "clv": -6.7
     },
     "average slightly past": {
-     "n": 3895,
-     "won": 57.1,
+     "n": 4044,
+     "won": 57.2,
      "predicted": 54.7,
-     "roi": 0.7,
+     "roi": 0.8,
      "clv": -5.5
     }
    },
@@ -405,21 +405,21 @@
     "maxOnePlayer": 4
    },
    "vsMarket": {
-    "brier": 0.2465,
-    "brierMarket": 0.2467,
-    "logLoss": 0.686,
-    "logLossMarket": 0.6865
+    "brier": 0.2462,
+    "brierMarket": 0.2464,
+    "logLoss": 0.6854,
+    "logLossMarket": 0.6858
    }
   }
  },
  "after": {
   "close": {
-   "markets": 13747,
+   "markets": 14231,
    "sides": {
     "allMarkets": {
-     "over": 48.4,
-     "under": 51.6,
-     "n": 13747
+     "over": 48.3,
+     "under": 51.7,
+     "n": 14231
     },
     "positiveEV": {
      "n": 0
@@ -433,8 +433,8 @@
     "A": 0,
     "B": 0,
     "C": 0,
-    "D": 1748,
-    "F": 11999
+    "D": 1812,
+    "F": 12419
    },
    "byGrade": {
     "S": {
@@ -466,14 +466,14 @@
      "clv": null
     },
     "D": {
-     "n": 1748,
-     "won": 61.2,
+     "n": 1812,
+     "won": 61.3,
      "predicted": 62.2,
-     "roi": -6.1,
+     "roi": -6,
      "clv": null
     },
     "F": {
-     "n": 11999,
+     "n": 12419,
      "won": 53,
      "predicted": 52.6,
      "roi": -5.2,
@@ -492,31 +492,31 @@
    "byOdds": {},
    "byProjectionGap": {
     "average slightly short": {
-     "n": 5041,
-     "won": 52.6,
+     "n": 5203,
+     "won": 52.4,
      "predicted": 52.8,
-     "roi": -6.1,
+     "roi": -6.5,
      "clv": null
     },
     "average slightly past": {
-     "n": 7347,
-     "won": 55.1,
+     "n": 7607,
+     "won": 55.4,
      "predicted": 54.4,
-     "roi": -4.3,
+     "roi": -3.9,
      "clv": null
     },
     "average well past the line (his side)": {
-     "n": 968,
-     "won": 53.8,
-     "predicted": 55.6,
-     "roi": -8.3,
+     "n": 1008,
+     "won": 53.5,
+     "predicted": 55.5,
+     "roi": -8.9,
      "clv": null
     },
     "average well short": {
-     "n": 391,
-     "won": 51.7,
+     "n": 413,
+     "won": 51.3,
      "predicted": 52,
-     "roi": -6.8,
+     "roi": -7.4,
      "clv": null
     }
    },
@@ -541,19 +541,19 @@
     "maxOnePlayer": 0
    },
    "vsMarket": {
-    "brier": 0.2469,
-    "brierMarket": 0.2469,
-    "logLoss": 0.6868,
-    "logLossMarket": 0.6868
+    "brier": 0.2468,
+    "brierMarket": 0.2468,
+    "logLoss": 0.6866,
+    "logLossMarket": 0.6866
    }
   },
   "open": {
-   "markets": 8536,
+   "markets": 8827,
    "sides": {
     "allMarkets": {
      "over": 48.7,
      "under": 51.3,
-     "n": 8536
+     "n": 8827
     },
     "positiveEV": {
      "n": 0
@@ -567,8 +567,8 @@
     "A": 0,
     "B": 0,
     "C": 0,
-    "D": 1476,
-    "F": 7060
+    "D": 1522,
+    "F": 7305
    },
    "byGrade": {
     "S": {
@@ -600,17 +600,17 @@
      "clv": null
     },
     "D": {
-     "n": 1476,
-     "won": 62.4,
+     "n": 1522,
+     "won": 62.7,
      "predicted": 62.4,
-     "roi": -4.4,
+     "roi": -3.9,
      "clv": -6.6
     },
     "F": {
-     "n": 7060,
-     "won": 52,
+     "n": 7305,
+     "won": 52.2,
      "predicted": 52.9,
-     "roi": -7.2,
+     "roi": -7,
      "clv": -7.9
     }
    },
@@ -626,31 +626,31 @@
    "byOdds": {},
    "byProjectionGap": {
     "average slightly short": {
-     "n": 3158,
-     "won": 50.8,
+     "n": 3272,
+     "won": 50.9,
      "predicted": 53.4,
-     "roi": -10.3,
+     "roi": -10.1,
      "clv": -8.4
     },
     "average well past the line (his side)": {
-     "n": 493,
-     "won": 53.8,
+     "n": 508,
+     "won": 54.1,
      "predicted": 56.9,
-     "roi": -10.4,
-     "clv": -6.3
+     "roi": -9.7,
+     "clv": -6.4
     },
     "average well short": {
-     "n": 202,
-     "won": 54,
+     "n": 206,
+     "won": 54.9,
      "predicted": 52.5,
-     "roi": -3.2,
+     "roi": -1.5,
      "clv": -10
     },
     "average slightly past": {
-     "n": 4683,
-     "won": 55.9,
+     "n": 4841,
+     "won": 56.1,
      "predicted": 55.1,
-     "roi": -4.1,
+     "roi": -3.8,
      "clv": -7.2
     }
    },
@@ -675,16 +675,16 @@
     "maxOnePlayer": 0
    },
    "vsMarket": {
-    "brier": 0.2467,
-    "brierMarket": 0.2467,
-    "logLoss": 0.6865,
-    "logLossMarket": 0.6865
+    "brier": 0.2464,
+    "brierMarket": 0.2464,
+    "logLoss": 0.6859,
+    "logLossMarket": 0.6858
    }
   }
  },
  "shopping": {
   "note": "DraftKings opening price on props whose line later moved, priced from the later line",
-  "n": 6517,
+  "n": 6670,
   "fitPeriod": {
    "S": {
     "n": 5,
@@ -761,96 +761,96 @@
   },
   "test": {
    "S": {
-    "n": 238,
-    "won": 64.3,
-    "predicted": 63.2,
-    "roi": 20.1,
+    "n": 294,
+    "won": 60.9,
+    "predicted": 64.1,
+    "roi": 13.6,
     "clv": null
    },
    "A": {
-    "n": 131,
-    "won": 55,
-    "predicted": 59.5,
-    "roi": 1.3,
+    "n": 148,
+    "won": 53.4,
+    "predicted": 59.6,
+    "roi": -1.6,
     "clv": null
    },
    "B": {
-    "n": 138,
-    "won": 60.9,
-    "predicted": 59.7,
-    "roi": 9.6,
+    "n": 155,
+    "won": 61.3,
+    "predicted": 59.8,
+    "roi": 10.1,
     "clv": null
    },
    "C": {
-    "n": 121,
-    "won": 50.4,
-    "predicted": 58,
-    "roi": -10.1,
+    "n": 140,
+    "won": 50.7,
+    "predicted": 57.9,
+    "roi": -9.1,
     "clv": null
    },
    "D": {
-    "n": 300,
-    "won": 53,
-    "predicted": 56.5,
-    "roi": -3.9,
+    "n": 344,
+    "won": 51.2,
+    "predicted": 56.6,
+    "roi": -7.4,
     "clv": null
    }
   },
   "all": {
    "S": {
-    "n": 853,
-    "won": 62.4,
-    "predicted": 64.7,
-    "roi": 16.7,
+    "n": 909,
+    "won": 61.4,
+    "predicted": 64.9,
+    "roi": 14.8,
     "clv": null
    },
    "A": {
-    "n": 834,
-    "won": 63.7,
-    "predicted": 61.9,
-    "roi": 17.5,
+    "n": 851,
+    "won": 63.2,
+    "predicted": 61.8,
+    "roi": 16.6,
     "clv": null
    },
    "B": {
-    "n": 725,
-    "won": 61.1,
+    "n": 742,
+    "won": 61.2,
     "predicted": 60.3,
-    "roi": 10.5,
+    "roi": 10.6,
     "clv": null
    },
    "C": {
-    "n": 600,
-    "won": 55.8,
+    "n": 619,
+    "won": 55.7,
     "predicted": 58.4,
-    "roi": 0.9,
+    "roi": 0.8,
     "clv": null
    },
    "D": {
-    "n": 3505,
-    "won": 57.3,
+    "n": 3549,
+    "won": 57.1,
     "predicted": 57.8,
-    "roi": 3.9,
+    "roi": 3.5,
     "clv": null
    }
   },
   "recommendedSides": {
-   "over": 33.7,
-   "under": 66.3,
-   "n": 2412
+   "over": 34.7,
+   "under": 65.3,
+   "n": 2502
   },
   "recommendedByStat": {
    "Assists": {
-    "n": 149,
-    "won": 68.5,
-    "predicted": 66.3,
-    "roi": 20.9,
+    "n": 158,
+    "won": 67.1,
+    "predicted": 66.5,
+    "roi": 18.5,
     "clv": null
    },
    "Rebounds": {
-    "n": 259,
-    "won": 62.2,
+    "n": 269,
+    "won": 62.1,
     "predicted": 64.3,
-    "roi": 11.7,
+    "roi": 11.5,
     "clv": null
    },
    "Steals": {
@@ -861,45 +861,45 @@
     "clv": null
    },
    "Pts+Ast": {
-    "n": 357,
-    "won": 63.3,
-    "predicted": 61.4,
-    "roi": 18.7,
+    "n": 369,
+    "won": 62.6,
+    "predicted": 61.6,
+    "roi": 17.3,
     "clv": null
    },
    "Pts+Reb": {
-    "n": 403,
-    "won": 60.3,
+    "n": 417,
+    "won": 59.5,
     "predicted": 61.2,
-    "roi": 12.9,
+    "roi": 11.4,
     "clv": null
    },
    "Reb+Ast": {
-    "n": 280,
-    "won": 63.6,
-    "predicted": 63,
-    "roi": 15.7,
+    "n": 291,
+    "won": 63.9,
+    "predicted": 63.1,
+    "roi": 16.5,
     "clv": null
    },
    "Pts+Reb+Ast": {
-    "n": 374,
-    "won": 58.8,
-    "predicted": 61.6,
-    "roi": 10.1,
+    "n": 387,
+    "won": 58.1,
+    "predicted": 61.8,
+    "roi": 8.8,
     "clv": null
    },
    "Points": {
-    "n": 509,
-    "won": 63.3,
-    "predicted": 60.5,
-    "roi": 18.9,
+    "n": 527,
+    "won": 62.6,
+    "predicted": 60.6,
+    "roi": 17.7,
     "clv": null
    },
    "3-Pointers": {
-    "n": 67,
-    "won": 68.7,
+    "n": 70,
+    "won": 70,
     "predicted": 71.6,
-    "roi": 10.5,
+    "roi": 12.2,
     "clv": null
    },
    "Blocks": {
