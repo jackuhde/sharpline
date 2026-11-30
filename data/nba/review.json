@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-29T18:16:27.640Z",
+ "updated": "2026-11-30T22:55:43.803Z",
  "method": "walk-forward by week; validation and untouched test periods",
  "periods": {
   "validation": [
@@ -12,8 +12,8 @@
   ],
   "dataFrom": "2026-10-25"
  },
- "lines": 24268,
- "openingLines": 24268,
+ "lines": 25255,
+ "openingLines": 25255,
  "historicalPicks": {
   "note": "Reconstructed by replaying the pre-audit model and grade rules on DraftKings' real prices. The picks the app actually logged live on the user's phone (Tracker > Sharpline's record) and in their account, which this script cannot read.",
   "open": {
@@ -10966,9 +10966,9 @@
      "n": 5308
     },
     "test": {
-     "r": 0.022,
-     "t": 2.1,
-     "n": 8923
+     "r": 0.027,
+     "t": 2.7,
+     "n": 9910
     }
    },
    "predictsLineMove": {
@@ -10983,9 +10983,9 @@
      "n": 5308
     },
     "test": {
-     "r": 0.153,
-     "t": 14.4,
-     "n": 8923
+     "r": 0.151,
+     "t": 15,
+     "n": 9910
     }
    }
   },
@@ -11002,9 +11002,9 @@
      "n": 5308
     },
     "test": {
-     "r": 0.013,
-     "t": 1.2,
-     "n": 8923
+     "r": 0.016,
+     "t": 1.6,
+     "n": 9910
     }
    },
    "predictsLineMove": {
@@ -11020,8 +11020,8 @@
     },
     "test": {
      "r": 0.136,
-     "t": 12.8,
-     "n": 8923
+     "t": 13.5,
+     "n": 9910
     }
    }
   },
@@ -11038,9 +11038,9 @@
      "n": 5308
     },
     "test": {
-     "r": 0.002,
-     "t": 0.2,
-     "n": 8923
+     "r": 0.004,
+     "t": 0.4,
+     "n": 9910
     }
    },
    "predictsLineMove": {
@@ -11055,9 +11055,9 @@
      "n": 5308
     },
     "test": {
-     "r": 0.112,
-     "t": 10.5,
-     "n": 8923
+     "r": 0.113,
+     "t": 11.3,
+     "n": 9910
     }
    }
   },
@@ -11075,8 +11075,8 @@
     },
     "test": {
      "r": -0.014,
-     "t": -1.3,
-     "n": 8923
+     "t": -1.4,
+     "n": 9910
     }
    },
    "predictsLineMove": {
@@ -11091,9 +11091,9 @@
      "n": 5308
     },
     "test": {
-     "r": 0.173,
-     "t": 16.3,
-     "n": 8923
+     "r": 0.17,
+     "t": 17,
+     "n": 9910
     }
    }
   },
@@ -11110,9 +11110,9 @@
      "n": 5308
     },
     "test": {
-     "r": -0.009,
-     "t": -0.8,
-     "n": 8923
+     "r": -0.006,
+     "t": -0.6,
+     "n": 9910
     }
    },
    "predictsLineMove": {
@@ -11127,9 +11127,9 @@
      "n": 5308
     },
     "test": {
-     "r": 0.003,
-     "t": 0.3,
-     "n": 8923
+     "r": 0.002,
+     "t": 0.2,
+     "n": 9910
     }
    }
   },
@@ -11146,9 +11146,9 @@
      "n": 5308
     },
     "test": {
-     "r": -0.016,
-     "t": -1.5,
-     "n": 8923
+     "r": -0.018,
+     "t": -1.8,
+     "n": 9910
     }
    },
    "predictsLineMove": {
@@ -11163,9 +11163,9 @@
      "n": 5308
     },
     "test": {
-     "r": -0.009,
+     "r": -0.008,
      "t": -0.8,
-     "n": 8923
+     "n": 9910
     }
    }
   },
@@ -11182,9 +11182,9 @@
      "n": 5308
     },
     "test": {
-     "r": -0.012,
-     "t": -1.1,
-     "n": 8923
+     "r": -0.008,
+     "t": -0.8,
+     "n": 9910
     }
    },
    "predictsLineMove": {
@@ -11199,9 +11199,9 @@
      "n": 5308
     },
     "test": {
-     "r": -0.031,
-     "t": -3,
-     "n": 8923
+     "r": -0.025,
+     "t": -2.5,
+     "n": 9910
     }
    }
   },
@@ -11218,9 +11218,9 @@
      "n": 5308
     },
     "test": {
-     "r": -0.003,
-     "t": -0.3,
-     "n": 8923
+     "r": -0.001,
+     "t": -0.1,
+     "n": 9910
     }
    },
    "predictsLineMove": {
@@ -11235,9 +11235,9 @@
      "n": 5308
     },
     "test": {
-     "r": 0.069,
-     "t": 6.5,
-     "n": 8923
+     "r": 0.063,
+     "t": 6.3,
+     "n": 9910
     }
    }
   },
@@ -11254,9 +11254,9 @@
      "n": 5308
     },
     "test": {
-     "r": -0.031,
-     "t": -3,
-     "n": 8923
+     "r": -0.029,
+     "t": -2.9,
+     "n": 9910
     }
    },
    "predictsLineMove": {
@@ -11271,9 +11271,9 @@
      "n": 5308
     },
     "test": {
-     "r": -0.01,
-     "t": -0.9,
-     "n": 8923
+     "r": -0.021,
+     "t": -2.1,
+     "n": 9910
     }
    }
   },
@@ -11290,9 +11290,9 @@
      "n": 5308
     },
     "test": {
-     "r": -0.006,
-     "t": -0.6,
-     "n": 8923
+     "r": -0.004,
+     "t": -0.4,
+     "n": 9910
     }
    },
    "predictsLineMove": {
@@ -11307,9 +11307,9 @@
      "n": 5308
     },
     "test": {
-     "r": 0.008,
-     "t": 0.7,
-     "n": 8923
+     "r": 0.01,
+     "t": 1,
+     "n": 9910
     }
    }
   },
@@ -11326,9 +11326,9 @@
      "n": 5308
     },
     "test": {
-     "r": 0,
-     "t": 0,
-     "n": 8923
+     "r": -0.003,
+     "t": -0.3,
+     "n": 9910
     }
    },
    "predictsLineMove": {
@@ -11343,9 +11343,9 @@
      "n": 5308
     },
     "test": {
-     "r": 0.007,
-     "t": 0.7,
-     "n": 8923
+     "r": 0.015,
+     "t": 1.5,
+     "n": 9910
     }
    }
   },
@@ -11362,9 +11362,9 @@
      "n": 5308
     },
     "test": {
-     "r": 0.031,
-     "t": 2.9,
-     "n": 8923
+     "r": 0.022,
+     "t": 2.1,
+     "n": 9910
     }
    },
    "predictsLineMove": {
@@ -11379,9 +11379,9 @@
      "n": 5308
     },
     "test": {
-     "r": 0.005,
-     "t": 0.5,
-     "n": 8923
+     "r": 0.003,
+     "t": 0.3,
+     "n": 9910
     }
    }
   },
@@ -11400,7 +11400,7 @@
     "test": {
      "r": -0.004,
      "t": -0.4,
-     "n": 8923
+     "n": 9910
     }
    },
    "predictsLineMove": {
@@ -11415,9 +11415,9 @@
      "n": 5308
     },
     "test": {
-     "r": 0.011,
-     "t": 1,
-     "n": 8923
+     "r": 0.008,
+     "t": 0.8,
+     "n": 9910
     }
    }
   }
@@ -11435,8 +11435,8 @@
     "overPriced": 49.9
    },
    "test": {
-    "n": 1236,
-    "overWon": 48.7,
+    "n": 1379,
+    "overWon": 49.2,
     "overPriced": 50
    }
   },
@@ -11452,8 +11452,8 @@
     "overPriced": 49.1
    },
    "test": {
-    "n": 949,
-    "overWon": 51.1,
+    "n": 1055,
+    "overWon": 51.6,
     "overPriced": 49.5
    }
   },
@@ -11469,7 +11469,7 @@
     "overPriced": 49
    },
    "test": {
-    "n": 1150,
+    "n": 1280,
     "overWon": 48.2,
     "overPriced": 49.1
    }
@@ -11486,9 +11486,9 @@
     "overPriced": 47.6
    },
    "test": {
-    "n": 1001,
-    "overWon": 48.7,
-    "overPriced": 48.5
+    "n": 1118,
+    "overWon": 48.9,
+    "overPriced": 48.6
    }
   },
   "Steals": {
@@ -11503,9 +11503,9 @@
     "overPriced": 48.8
    },
    "test": {
-    "n": 330,
+    "n": 361,
     "overWon": 42.7,
-    "overPriced": 49
+    "overPriced": 48.5
    }
   },
   "Blocks": {
@@ -11520,9 +11520,9 @@
     "overPriced": 49.1
    },
    "test": {
-    "n": 150,
+    "n": 157,
     "overWon": 42,
-    "overPriced": 48
+    "overPriced": 47.8
    }
   },
   "Pts+Ast": {
@@ -11537,8 +11537,8 @@
     "overPriced": 50
    },
    "test": {
-    "n": 981,
-    "overWon": 48.3,
+    "n": 1089,
+    "overWon": 48.4,
     "overPriced": 50
    }
   },
@@ -11554,8 +11554,8 @@
     "overPriced": 50
    },
    "test": {
-    "n": 1157,
-    "overWon": 49.6,
+    "n": 1290,
+    "overWon": 49.8,
     "overPriced": 50
    }
   },
@@ -11571,8 +11571,8 @@
     "overPriced": 49.7
    },
    "test": {
-    "n": 966,
-    "overWon": 49.4,
+    "n": 1072,
+    "overWon": 49.9,
     "overPriced": 50
    }
   },
@@ -11588,29 +11588,29 @@
     "overPriced": 50
    },
    "test": {
-    "n": 1003,
-    "overWon": 49.3,
+    "n": 1109,
+    "overWon": 49.6,
     "overPriced": 50.1
    }
   }
  },
  "projectionError": {
-  "n": 14231,
+  "n": 15218,
   "line": {
-   "mae": 3.65,
-   "bias": -0.21
+   "mae": 3.64,
+   "bias": -0.22
   },
   "seasonAverage": {
-   "mae": 3.78,
-   "bias": -0.43
+   "mae": 3.76,
+   "bias": -0.42
   },
   "last10": {
-   "mae": 3.81,
-   "bias": -0.3
+   "mae": 3.79,
+   "bias": -0.28
   },
   "last5": {
-   "mae": 3.97,
-   "bias": -0.15
+   "mae": 3.96,
+   "bias": -0.14
   }
  },
  "report": {
@@ -13953,7 +13953,7 @@
  },
  "priceShopping": {
   "note": "DraftKings opening price on props whose line or price later moved, priced from the later DraftKings price, settled at the old number",
-  "n": 20590,
+  "n": 21394,
   "oldCuts": {
    "beforeTest": {
     "S": {
@@ -14224,10 +14224,10 @@
   }
  },
  "liveRecord": {
-  "days": 5,
+  "days": 6,
   "note": "Every saved pregame prediction at the DraftKings price available then, graded on the final box score; CLV against DraftKings' closing price at the same line.",
   "first": {
-   "graded": 2635,
+   "graded": 3047,
    "byTier": {
     "S": {
      "n": 0
@@ -14242,91 +14242,91 @@
      "n": 0
     },
     "D": {
-     "n": 548,
-     "won": 58,
-     "predicted": 57.8,
-     "roi": -4.3,
-     "clv": -4.7
+     "n": 636,
+     "won": 58.2,
+     "predicted": 57.9,
+     "roi": -4.2,
+     "clv": -4.9
     },
     "F": {
-     "n": 2087,
-     "won": 53.6,
+     "n": 2411,
+     "won": 53.8,
      "predicted": 52.2,
-     "roi": -3.2,
+     "roi": -2.9,
      "clv": -4.5
     }
    },
    "bySide": {
     "Under": {
-     "n": 1310,
-     "won": 54.7,
-     "predicted": 53.5,
-     "roi": -3.3,
+     "n": 1509,
+     "won": 54.6,
+     "predicted": 53.6,
+     "roi": -3.7,
      "clv": -4.2
     },
     "Over": {
-     "n": 1325,
-     "won": 54.3,
+     "n": 1538,
+     "won": 54.9,
      "predicted": 53.2,
-     "roi": -3.5,
-     "clv": -4.9
+     "roi": -2.6,
+     "clv": -5
     }
    },
    "byStat": {
     "Points": {
-     "n": 423,
-     "won": 52.7,
+     "n": 524,
+     "won": 50.8,
      "predicted": 51.4,
-     "roi": -2.8,
-     "clv": -3.4
+     "roi": -6.4,
+     "clv": -3.6
     },
     "Assists": {
-     "n": 290,
-     "won": 53.4,
+     "n": 326,
+     "won": 54,
      "predicted": 55.7,
-     "roi": -9.2,
-     "clv": -6
+     "roi": -8.2,
+     "clv": -6.1
     },
     "Rebounds": {
-     "n": 343,
-     "won": 59.5,
-     "predicted": 54.2,
-     "roi": 3.7,
-     "clv": -5.6
+     "n": 381,
+     "won": 58.5,
+     "predicted": 54.3,
+     "roi": 1.9,
+     "clv": -5.5
     },
     "3-Pointers": {
-     "n": 351,
-     "won": 57.5,
+     "n": 436,
+     "won": 60.3,
      "predicted": 58,
-     "roi": -6,
+     "roi": -1.2,
      "clv": -5.7
     },
     "Pts+Ast": {
-     "n": 286,
-     "won": 52.4,
+     "n": 324,
+     "won": 53.4,
      "predicted": 51.3,
-     "roi": -3.6,
-     "clv": -3.3
-    },
-    "Pts+Reb": {
-     "n": 334,
-     "won": 53.6,
-     "predicted": 51.2,
-     "roi": -1.5,
+     "roi": -2,
      "clv": -3.4
     },
+    "Pts+Reb": {
+     "n": 373,
+     "won": 54.7,
+     "predicted": 51.3,
+     "roi": 0.4,
+     "clv": -3.5
+    },
     "Reb+Ast": {
-     "n": 286,
-     "won": 55.6,
+     "n": 324,
+     "won": 54,
      "predicted": 53.2,
-     "roi": -1.6,
-     "clv": -5.8
+     "roi": -4.5,
+     "clv": -5.9
     },
     "Pts+Reb+Ast": {
-     "n": 292,
-     "won": 49.3,
+     "n": 329,
+     "won": 50.8,
      "predicted": 51.2,
-     "roi": -9.1,
+     "roi": -6.5,
      "clv": -3.3
     },
     "Steals": {
@@ -14346,7 +14346,7 @@
    }
   },
   "last": {
-   "graded": 3278,
+   "graded": 3813,
    "byTier": {
     "S": {
      "n": 0
@@ -14361,71 +14361,71 @@
      "n": 0
     },
     "D": {
-     "n": 407,
-     "won": 60,
-     "predicted": 61.2,
-     "roi": -6.6,
-     "clv": -4.7
+     "n": 494,
+     "won": 59.7,
+     "predicted": 60.8,
+     "roi": -6.4,
+     "clv": -4.8
     },
     "F": {
-     "n": 2871,
-     "won": 51.8,
+     "n": 3319,
+     "won": 52.3,
      "predicted": 52.5,
-     "roi": -7.1,
+     "roi": -6.2,
      "clv": -4.9
     }
    },
    "bySide": {
     "Over": {
-     "n": 1612,
-     "won": 53.2,
-     "predicted": 53.5,
-     "roi": -6.3,
-     "clv": -5.3
+     "n": 1886,
+     "won": 54.1,
+     "predicted": 53.4,
+     "roi": -4.5,
+     "clv": -5.5
     },
     "Under": {
-     "n": 1666,
+     "n": 1927,
      "won": 52.5,
-     "predicted": 53.7,
+     "predicted": 53.8,
      "roi": -7.9,
-     "clv": -4.5
+     "clv": -4.4
     }
    },
    "byStat": {
     "Points": {
-     "n": 468,
-     "won": 51.1,
+     "n": 573,
+     "won": 50.4,
      "predicted": 51.6,
-     "roi": -6.5,
-     "clv": -4.2
+     "roi": -7.6,
+     "clv": -4.3
     },
     "Assists": {
-     "n": 355,
-     "won": 55.2,
+     "n": 408,
+     "won": 54.9,
      "predicted": 55.9,
-     "roi": -6.5,
+     "roi": -6.9,
      "clv": -5.8
     },
     "Rebounds": {
-     "n": 429,
-     "won": 54.8,
+     "n": 492,
+     "won": 54.3,
      "predicted": 54.4,
-     "roi": -4.9,
-     "clv": -5.9
+     "roi": -5.9,
+     "clv": -5.7
     },
     "3-Pointers": {
-     "n": 384,
-     "won": 55.2,
-     "predicted": 57.9,
-     "roi": -9.8,
+     "n": 471,
+     "won": 57.5,
+     "predicted": 58,
+     "roi": -6,
      "clv": -5.3
     },
     "Steals": {
-     "n": 76,
-     "won": 61.8,
-     "predicted": 61.5,
-     "roi": -3,
-     "clv": -3.9
+     "n": 78,
+     "won": 60.3,
+     "predicted": 61.4,
+     "roi": -5.5,
+     "clv": -4
     },
     "Blocks": {
      "n": 28,
@@ -14435,32 +14435,32 @@
      "clv": -5
     },
     "Pts+Ast": {
-     "n": 367,
-     "won": 51,
-     "predicted": 51.5,
-     "roi": -7.2,
-     "clv": -4.4
+     "n": 422,
+     "won": 51.7,
+     "predicted": 51.6,
+     "roi": -5.9,
+     "clv": -4.5
     },
     "Pts+Reb": {
-     "n": 428,
-     "won": 48.8,
+     "n": 491,
+     "won": 50.9,
      "predicted": 51.4,
-     "roi": -10.7,
-     "clv": -4.1
+     "roi": -7,
+     "clv": -4.2
     },
     "Reb+Ast": {
-     "n": 367,
-     "won": 51.8,
-     "predicted": 53.3,
-     "roi": -9,
+     "n": 421,
+     "won": 51.1,
+     "predicted": 53.4,
+     "roi": -10.2,
      "clv": -5.6
     },
     "Pts+Reb+Ast": {
-     "n": 376,
-     "won": 51.9,
+     "n": 429,
+     "won": 53.4,
      "predicted": 51.3,
-     "roi": -5.2,
-     "clv": -4.3
+     "roi": -2.3,
+     "clv": -4.2
     }
    }
   }
@@ -14512,13 +14512,13 @@
   "lambda": 200,
   "intercept": "none",
   "weights": {
-   "gapS": 0.0633,
-   "gap10": 0.0219,
-   "gap5": 0.0144
+   "gapS": 0.064,
+   "gap10": 0.0203,
+   "gap5": 0.015
   },
-  "sdResidual": 0.2324,
-  "r2": 0.02,
-  "n": 24268,
+  "sdResidual": 0.2303,
+  "r2": 0.019,
+  "n": 25255,
   "byWeek": [
    {
     "week": [
@@ -14550,10 +14550,10 @@
    {
     "week": [
      "2026-11-23",
-     "2026-11-28"
+     "2026-11-29"
     ],
-    "n": 3765,
-    "r2": 0.028,
+    "n": 4752,
+    "r2": 0.024,
     "fitOn": 20503
    }
   ]

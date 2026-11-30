@@ -1,15 +1,15 @@
 {
- "updated": "2026-11-29T18:14:44.975Z",
- "games": 286,
- "lines": 24268,
- "through": "2026-11-28",
- "split": "2026-11-11",
+ "updated": "2026-11-30T22:53:46.577Z",
+ "games": 296,
+ "lines": 25255,
+ "through": "2026-11-29",
+ "split": "2026-11-12",
  "catK": {
   "Points": 0,
-  "Assists": 0.088,
+  "Assists": 0.038,
   "Rebounds": 0,
   "3-Pointers": 0,
-  "Steals": 0.253,
+  "Steals": 0.215,
   "Blocks": 0,
   "Pts+Ast": 0,
   "Pts+Reb": 0,
@@ -21,137 +21,137 @@
    "n": 3,
    "hit": 0.333,
    "roi": -0.346,
-   "raw": -0.606
+   "raw": -0.51
   },
   "Assists": {
    "n": 0,
    "hit": null,
    "roi": null,
-   "raw": 0.36
+   "raw": 0.153
   },
   "Rebounds": {
    "n": 1,
    "hit": 0,
    "roi": -1,
-   "raw": -1.339
+   "raw": -1.176
   },
   "3-Pointers": {
    "n": 0,
    "hit": null,
    "roi": null,
-   "raw": -2.392
+   "raw": -2.41
   },
   "Steals": {
    "n": 0,
    "hit": null,
    "roi": null,
-   "raw": 2.527
+   "raw": 2.119
   },
   "Blocks": {
    "n": 0,
    "hit": null,
    "roi": null,
-   "raw": -4.723
+   "raw": -4.442
   },
   "Pts+Ast": {
    "n": 1,
    "hit": 0,
    "roi": -1,
-   "raw": -1.72
+   "raw": -1.469
   },
   "Pts+Reb": {
    "n": 2,
    "hit": 0.5,
    "roi": -0.061,
-   "raw": -0.43
+   "raw": -0.336
   },
   "Reb+Ast": {
    "n": 1,
    "hit": 0,
    "roi": -1,
-   "raw": -1.639
+   "raw": -1.909
   },
   "Pts+Reb+Ast": {
    "n": 2,
    "hit": 0.5,
    "roi": -0.076,
-   "raw": -1.458
+   "raw": -1.256
   }
  },
  "calib": {
   "all": {
-   "n": 19685,
+   "n": 20672,
    "brier": 0.2467,
    "brierMkt": 0.2467,
-   "logloss": 0.6864,
-   "loglossMkt": 0.6864
+   "logloss": 0.6863,
+   "loglossMkt": 0.6863
   },
   "byStat": {
    "Points": {
-    "n": 2745,
-    "brier": 0.2497,
-    "brierMkt": 0.2497,
-    "logloss": 0.6925,
-    "loglossMkt": 0.6925
+    "n": 2888,
+    "brier": 0.2495,
+    "brierMkt": 0.2495,
+    "logloss": 0.6922,
+    "loglossMkt": 0.6922
    },
    "Assists": {
-    "n": 2047,
-    "brier": 0.2449,
-    "brierMkt": 0.2449,
-    "logloss": 0.683,
-    "loglossMkt": 0.683
+    "n": 2153,
+    "brier": 0.2452,
+    "brierMkt": 0.2452,
+    "logloss": 0.6835,
+    "loglossMkt": 0.6835
    },
    "Rebounds": {
-    "n": 2560,
-    "brier": 0.2458,
-    "brierMkt": 0.2458,
-    "logloss": 0.6848,
-    "loglossMkt": 0.6848
+    "n": 2690,
+    "brier": 0.2461,
+    "brierMkt": 0.2461,
+    "logloss": 0.6852,
+    "loglossMkt": 0.6852
    },
    "3-Pointers": {
-    "n": 2203,
-    "brier": 0.2442,
-    "brierMkt": 0.2442,
-    "logloss": 0.6813,
-    "loglossMkt": 0.6813
+    "n": 2320,
+    "brier": 0.2432,
+    "brierMkt": 0.2432,
+    "logloss": 0.6791,
+    "loglossMkt": 0.6791
    },
    "Steals": {
-    "n": 793,
-    "brier": 0.2258,
-    "brierMkt": 0.2258,
-    "logloss": 0.6437,
-    "loglossMkt": 0.6438
+    "n": 824,
+    "brier": 0.2268,
+    "brierMkt": 0.2268,
+    "logloss": 0.6457,
+    "loglossMkt": 0.6458
    },
    "Blocks": {
-    "n": 354,
-    "brier": 0.2324,
-    "brierMkt": 0.2324,
-    "logloss": 0.6572,
-    "loglossMkt": 0.6572
+    "n": 361,
+    "brier": 0.2328,
+    "brierMkt": 0.2328,
+    "logloss": 0.6581,
+    "loglossMkt": 0.6581
    },
    "Pts+Ast": {
-    "n": 2124,
+    "n": 2232,
     "brier": 0.2492,
     "brierMkt": 0.2492,
+    "logloss": 0.6915,
+    "loglossMkt": 0.6915
+   },
+   "Pts+Reb": {
+    "n": 2717,
+    "brier": 0.2493,
+    "brierMkt": 0.2493,
     "logloss": 0.6916,
     "loglossMkt": 0.6916
    },
-   "Pts+Reb": {
-    "n": 2584,
-    "brier": 0.2493,
-    "brierMkt": 0.2493,
-    "logloss": 0.6918,
-    "loglossMkt": 0.6918
-   },
    "Reb+Ast": {
-    "n": 2101,
+    "n": 2207,
     "brier": 0.2494,
     "brierMkt": 0.2494,
     "logloss": 0.692,
     "loglossMkt": 0.692
    },
    "Pts+Reb+Ast": {
-    "n": 2174,
+    "n": 2280,
     "brier": 0.2496,
     "brierMkt": 0.2496,
     "logloss": 0.6924,
@@ -162,233 +162,233 @@
    {
     "lo": 0.45,
     "hi": 0.5,
-    "n": 63,
-    "pred": 0.4944,
-    "act": 0.5556
+    "n": 38,
+    "pred": 0.4956,
+    "act": 0.5263
    },
    {
     "lo": 0.5,
     "hi": 0.52,
-    "n": 8187,
+    "n": 8625,
     "pred": 0.5096,
-    "act": 0.5038
+    "act": 0.5027
    },
    {
     "lo": 0.52,
     "hi": 0.54,
-    "n": 5101,
+    "n": 5363,
     "pred": 0.5271,
-    "act": 0.5383
+    "act": 0.5393
    },
    {
     "lo": 0.54,
     "hi": 0.56,
-    "n": 2137,
+    "n": 2251,
     "pred": 0.5493,
-    "act": 0.554
+    "act": 0.5526
    },
    {
     "lo": 0.56,
     "hi": 0.58,
-    "n": 1433,
-    "pred": 0.5697,
-    "act": 0.5708
+    "n": 1507,
+    "pred": 0.5698,
+    "act": 0.5747
    },
    {
     "lo": 0.58,
     "hi": 0.6,
-    "n": 919,
-    "pred": 0.5892,
-    "act": 0.5843
+    "n": 967,
+    "pred": 0.5893,
+    "act": 0.5812
    },
    {
     "lo": 0.6,
     "hi": 0.65,
-    "n": 1291,
-    "pred": 0.6209,
-    "act": 0.622
+    "n": 1340,
+    "pred": 0.6208,
+    "act": 0.6224
    },
    {
     "lo": 0.65,
     "hi": 1,
-    "n": 554,
-    "pred": 0.674,
-    "act": 0.6805
+    "n": 581,
+    "pred": 0.6742,
+    "act": 0.685
    }
   ],
   "evBands": [
    {
     "lo": -1,
     "hi": 0,
-    "n": 19685,
+    "n": 20672,
     "expRoi": -0.0568,
-    "roi": -0.0547
+    "roi": -0.0552
    }
   ]
  },
  "mktCal": {
   "Points": {
-   "n": 3390,
-   "overGap": -0.0219,
-   "underGap": 0.0219,
-   "se": 0.0086,
+   "n": 3533,
+   "overGap": -0.0195,
+   "underGap": 0.0195,
+   "se": 0.0084,
    "validated": true
   },
   "Assists": {
-   "n": 2502,
-   "overGap": -0.002,
-   "underGap": 0.002,
-   "se": 0.0099,
+   "n": 2608,
+   "overGap": 0.0006,
+   "underGap": -0.0006,
+   "se": 0.0097,
    "validated": true
   },
   "Rebounds": {
-   "n": 3158,
-   "overGap": -0.0094,
-   "underGap": 0.0094,
-   "se": 0.0088,
+   "n": 3288,
+   "overGap": -0.0092,
+   "underGap": 0.0092,
+   "se": 0.0087,
    "validated": true
   },
   "3-Pointers": {
-   "n": 2735,
-   "overGap": 0.0054,
-   "underGap": -0.0054,
-   "se": 0.0094,
+   "n": 2852,
+   "overGap": 0.0058,
+   "underGap": -0.0058,
+   "se": 0.0092,
    "validated": true
   },
   "Steals": {
-   "n": 993,
-   "overGap": -0.0531,
-   "underGap": 0.0531,
-   "se": 0.0154,
-   "validated": false
+   "n": 1024,
+   "overGap": -0.0521,
+   "underGap": 0.0521,
+   "se": 0.0151,
+   "validated": true
   },
   "Blocks": {
-   "n": 466,
-   "overGap": -0.0325,
-   "underGap": 0.0325,
-   "se": 0.0225,
+   "n": 473,
+   "overGap": -0.032,
+   "underGap": 0.032,
+   "se": 0.0223,
    "validated": false
   },
   "Pts+Ast": {
-   "n": 2597,
-   "overGap": -0.0196,
-   "underGap": 0.0196,
-   "se": 0.0098,
+   "n": 2705,
+   "overGap": -0.0192,
+   "underGap": 0.0192,
+   "se": 0.0096,
    "validated": true
   },
   "Pts+Reb": {
-   "n": 3190,
-   "overGap": -0.0248,
-   "underGap": 0.0248,
-   "se": 0.0088,
+   "n": 3323,
+   "overGap": -0.0231,
+   "underGap": 0.0231,
+   "se": 0.0087,
    "validated": true
   },
   "Reb+Ast": {
-   "n": 2559,
-   "overGap": -0.0123,
-   "underGap": 0.0123,
-   "se": 0.0099,
+   "n": 2665,
+   "overGap": -0.0101,
+   "underGap": 0.0101,
+   "se": 0.0097,
    "validated": true
   },
   "Pts+Reb+Ast": {
-   "n": 2678,
-   "overGap": -0.0277,
-   "underGap": 0.0277,
-   "se": 0.0097,
+   "n": 2784,
+   "overGap": -0.0255,
+   "underGap": 0.0255,
+   "se": 0.0095,
    "validated": true
   }
  },
  "center": {
   "Points": {
-   "gapS": -0.0334,
-   "gap10": -0.017,
-   "hot": -0.0235,
-   "bench": 0.354,
-   "minTr": 0.0315,
-   "b2b": 0.1643
+   "gapS": -0.031,
+   "gap10": -0.0123,
+   "hot": -0.0228,
+   "bench": 0.353,
+   "minTr": 0.0326,
+   "b2b": 0.1599
   },
   "Assists": {
-   "gapS": 0.0277,
-   "gap10": 0.0441,
-   "hot": -0.0206,
-   "bench": 0.233,
-   "minTr": 0.0252,
-   "b2b": 0.1535
+   "gapS": 0.0306,
+   "gap10": 0.0478,
+   "hot": -0.0188,
+   "bench": 0.2327,
+   "minTr": 0.0262,
+   "b2b": 0.1488
   },
   "Rebounds": {
-   "gapS": 0.0145,
-   "gap10": 0.0194,
-   "hot": -0.0186,
-   "bench": 0.3151,
-   "minTr": 0.0291,
-   "b2b": 0.1643
+   "gapS": 0.0156,
+   "gap10": 0.0212,
+   "hot": -0.0181,
+   "bench": 0.3133,
+   "minTr": 0.0305,
+   "b2b": 0.16
   },
   "3-Pointers": {
-   "gapS": 0.0564,
-   "gap10": 0.07,
-   "hot": -0.0231,
-   "bench": 0.2863,
-   "minTr": 0.03,
-   "b2b": 0.1612
+   "gapS": 0.0583,
+   "gap10": 0.0728,
+   "hot": -0.0221,
+   "bench": 0.2854,
+   "minTr": 0.0309,
+   "b2b": 0.1564
   },
   "Steals": {
-   "gapS": 0.137,
-   "gap10": 0.1318,
-   "hot": -0.0074,
-   "bench": 0.0765,
-   "minTr": 0.0187,
-   "b2b": 0.1591
+   "gapS": 0.134,
+   "gap10": 0.1306,
+   "hot": -0.0077,
+   "bench": 0.0762,
+   "minTr": 0.0199,
+   "b2b": 0.1563
   },
   "Blocks": {
-   "gapS": 0.1477,
-   "gap10": 0.1468,
-   "hot": -0.0219,
-   "bench": 0.1803,
-   "minTr": 0.021,
-   "b2b": 0.1438
+   "gapS": 0.1465,
+   "gap10": 0.1448,
+   "hot": -0.023,
+   "bench": 0.1818,
+   "minTr": 0.0223,
+   "b2b": 0.1416
   },
   "Pts+Ast": {
-   "gapS": -0.0613,
-   "gap10": -0.0411,
-   "hot": -0.028,
-   "bench": 0.241,
-   "minTr": 0.0255,
-   "b2b": 0.1571
+   "gapS": -0.0581,
+   "gap10": -0.0361,
+   "hot": -0.0269,
+   "bench": 0.2403,
+   "minTr": 0.0264,
+   "b2b": 0.1523
   },
   "Pts+Reb": {
-   "gapS": -0.0559,
-   "gap10": -0.0408,
-   "hot": -0.0238,
-   "bench": 0.3176,
-   "minTr": 0.0286,
-   "b2b": 0.1652
+   "gapS": -0.0535,
+   "gap10": -0.0366,
+   "hot": -0.0229,
+   "bench": 0.316,
+   "minTr": 0.0299,
+   "b2b": 0.1607
   },
   "Reb+Ast": {
-   "gapS": -0.0109,
-   "gap10": -0.0001,
-   "hot": -0.0166,
-   "bench": 0.2298,
-   "minTr": 0.0254,
-   "b2b": 0.1567
+   "gapS": -0.0085,
+   "gap10": 0.0031,
+   "hot": -0.0154,
+   "bench": 0.2289,
+   "minTr": 0.0264,
+   "b2b": 0.152
   },
   "Pts+Reb+Ast": {
-   "gapS": -0.0741,
-   "gap10": -0.0567,
-   "hot": -0.0297,
-   "bench": 0.2476,
-   "minTr": 0.0263,
-   "b2b": 0.1621
+   "gapS": -0.0711,
+   "gap10": -0.0521,
+   "hot": -0.0285,
+   "bench": 0.246,
+   "minTr": 0.0273,
+   "b2b": 0.1573
   }
  },
  "weights": {
   "b0": 0,
   "mkt": 1,
-  "gapS": 0.0845,
-  "gap10": 0.0253,
-  "hot": -0.1397,
-  "bench": -0.016,
-  "minTr": 0.0599,
-  "b2b": 0.0406
+  "gapS": 0.1081,
+  "gap10": 0.0181,
+  "hot": -0.152,
+  "bench": -0.0076,
+  "minTr": 0.0494,
+  "b2b": 0.0398
  },
  "test": [
   {
@@ -435,7 +435,7 @@
   },
   {
    "split": "week of 2026-11-23, fit on earlier weeks only",
-   "lines": 3765,
+   "lines": 4752,
    "ev2": {
     "n": 0,
     "hit": null,
@@ -475,7 +475,7 @@
    },
    "underShare": null
   },
-  "favorsOverRaw": 0.515,
+  "favorsOverRaw": 0.519,
   "byWeek": [
    {
     "from": "2026-10-25",
@@ -509,8 +509,8 @@
    },
    {
     "from": "2026-11-23",
-    "n": 3765,
-    "overWon": 0.492,
+    "n": 4752,
+    "overWon": 0.498,
     "overPriced": 0.497
    }
   ]
@@ -522,15 +522,15 @@
    "gap5"
   ],
   "weights": {
-   "gapS": 0.0633,
-   "gap10": 0.0219,
-   "gap5": 0.0144
+   "gapS": 0.064,
+   "gap10": 0.0203,
+   "gap5": 0.015
   },
   "intercept": "none",
   "lambda": 200,
-  "sdResidual": 0.2324,
-  "r2": 0.02,
-  "n": 24268,
+  "sdResidual": 0.2303,
+  "r2": 0.019,
+  "n": 25255,
   "fullMoveHoursBeforeTip": 8,
   "note": "chance = DraftKings' current no-vig chance moved by the predicted move still to come (fades to 0 by tip); validated in data/nba/review.json"
  },
@@ -542,8 +542,8 @@
   "D": -0.05
  },
  "overs": {
-  "n": 24268,
-  "hit": 0.479,
+  "n": 25255,
+  "hit": 0.48,
   "fair": 0.495
  }
 }
