@@ -1079,29 +1079,29 @@ html,body{overscroll-behavior-y:none}
   <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More</button>
 </nav>
 <div class="toast" id="toast"></div>
-<script src="props-core.js?v=1796156640"></script>
-<script src="teams.js?v=1796156640"></script>
-<script src="ocrparse.js?v=1796156640"></script>
-<script src="rank.js?v=1796156640"></script>
-<script src="nfl-model.js?v=1796156640"></script>
-<script src="live.js?v=1796156640"></script>
-<script src="profile.js?v=1796156640"></script>
-<script src="follow.js?v=1796156640"></script>
-<script src="sync.js?v=1796156640"></script>
-<script src="fantasy.js?v=1796156640"></script>
-<script src="engine.js?v=1796156640"></script>
-<script src="ailines.js?v=1796156640"></script>
-<script src="tracker2.js?v=1796156640"></script>
-<script src="recs.js?v=1796156640"></script>
-<script src="gamemodel.js?v=1796156640"></script>
-<script src="corr.js?v=1796156640"></script>
-<script src="livegame.js?v=1796156640"></script>
-<script src="nfl.js?v=1796156640"></script>
-<script src="nfl-profile.js?v=1796156640"></script>
-<script src="betparse.js?v=1796156640"></script>
-<script src="layout.js?v=1796156640"></script>
-<script src="vision.js?v=1796156640"></script>
-<script src="scanner.js?v=1796156640"></script>
+<script src="props-core.js?v=1796165677"></script>
+<script src="teams.js?v=1796165677"></script>
+<script src="ocrparse.js?v=1796165677"></script>
+<script src="rank.js?v=1796165677"></script>
+<script src="nfl-model.js?v=1796165677"></script>
+<script src="live.js?v=1796165677"></script>
+<script src="profile.js?v=1796165677"></script>
+<script src="follow.js?v=1796165677"></script>
+<script src="sync.js?v=1796165677"></script>
+<script src="fantasy.js?v=1796165677"></script>
+<script src="engine.js?v=1796165677"></script>
+<script src="ailines.js?v=1796165677"></script>
+<script src="tracker2.js?v=1796165677"></script>
+<script src="recs.js?v=1796165677"></script>
+<script src="gamemodel.js?v=1796165677"></script>
+<script src="corr.js?v=1796165677"></script>
+<script src="livegame.js?v=1796165677"></script>
+<script src="nfl.js?v=1796165677"></script>
+<script src="nfl-profile.js?v=1796165677"></script>
+<script src="betparse.js?v=1796165677"></script>
+<script src="layout.js?v=1796165677"></script>
+<script src="vision.js?v=1796165677"></script>
+<script src="scanner.js?v=1796165677"></script>
 <script>
 
 const TEAMS={"Atlanta Hawks":["ATL","#E03A3E","#C1D32F"],"Boston Celtics":["BOS","#007A33","#BA9653"],"Brooklyn Nets":["BKN","#222","#888"],"Charlotte Hornets":["CHA","#1D1160","#00788C"],"Chicago Bulls":["CHI","#CE1141","#111"],"Cleveland Cavaliers":["CLE","#860038","#FDBB30"],"Dallas Mavericks":["DAL","#00538C","#B8C4CA"],"Denver Nuggets":["DEN","#0E2240","#FEC524"],"Detroit Pistons":["DET","#C8102E","#1D42BA"],"Golden State Warriors":["GSW","#1D428A","#FFC72C"],"Houston Rockets":["HOU","#CE1141","#C4CED4"],"Indiana Pacers":["IND","#002D62","#FDBB30"],"Los Angeles Clippers":["LAC","#C8102E","#1D428A"],"Los Angeles Lakers":["LAL","#552583","#FDB927"],"Memphis Grizzlies":["MEM","#5D76A9","#12173F"],"Miami Heat":["MIA","#98002E","#F9A01B"],"Milwaukee Bucks":["MIL","#00471B","#EEE1C6"],"Minnesota Timberwolves":["MIN","#0C2340","#78BE20"],"New Orleans Pelicans":["NOP","#0C2340","#C8102E"],"New York Knicks":["NYK","#006BB6","#F58426"],"Oklahoma City Thunder":["OKC","#007AC1","#EF3B24"],"Orlando Magic":["ORL","#0077C0","#C4CED4"],"Philadelphia 76ers":["PHI","#006BB6","#ED174C"],"Phoenix Suns":["PHX","#1D1160","#E56020"],"Portland Trail Blazers":["POR","#E03A3E","#222"],"Sacramento Kings":["SAC","#5A2D81","#63727A"],"San Antonio Spurs":["SAS","#8a96a0","#111"],"Toronto Raptors":["TOR","#CE1141","#111"],"Utah Jazz":["UTA","#002B5C","#F9A01B"],"Washington Wizards":["WAS","#002B5C","#E31837"]};
@@ -1873,7 +1873,7 @@ function coverageHTML(R,shownN){if(!R||!R.raw)return"";const n=k=>R.byReason[k]|
   const tbl=(title,obj)=>`<div class="cv-t"><div class="cv-h">${title}</div><div class="cv-r cv-hd"><span></span><span>Markets</span><span>Priced</span><span>+EV</span><span>Qualified</span><span>Shown</span></div>${Object.entries(obj).sort((a,b)=>b[1].total-a[1].total).map(([k,b])=>`<div class="cv-r"><span>${esc2(STAT_LBL[k]||k)}</span><span>${b.total}</span><span>${b.priced}</span><span>${b.pos}</span><span>${b.qual}</span><span>${b.shown}</span></div>`).join("")}</div>`;
   const order=["shown","capP","overlap","capG","capN","grade","conf","thin","neg","stale","inj","out","noLog","oneSided","yesno","unsupported","started","unmatched","line2","dup"];
   const V=slateVerdict(R,{loaded,modelable,priced,qual,shown:shownN});
-  return`<details class="gcard cov"><summary><span class="eyebrow">How tonight's slate was evaluated</span><b>${M} markets · ${priced} priced · ${R.ev.adj0} positive EV · ${qual} qualified · ${shownN} shown</b><div class="verdict v-${V.k}"><b>${V.t}</b> ${V.d}</div></summary>
+  return`<details class="gcard cov"><summary><span class="eyebrow">How tonight's slate was evaluated</span><b>${(c=>`${c.markets} markets · ${c.props} props · ${c.priced} priced · ${c.posEV} positive EV · ${c.qualified} qualified · ${c.shown} shown`)(slateCounts(R,shownN))}</b><div class="verdict v-${V.k}"><b>${V.t}</b> ${V.d}</div></summary>
     <div class="funnel">
       ${step("Games on the slate",SNAP.length,`${loaded} with DraftKings props loaded`)}
       ${step("DraftKings player-prop markets",M,`one per player, stat and line, both sides counted once. Plus ${R.alts} one-sided milestone lines (like 25+ points), which are shown in profiles but can't be priced without the other side`)}
@@ -1903,7 +1903,7 @@ function renderTop(){
   const none=!items.length;
   const lead=`<div class="tlead"><b>${none?"No bets qualify tonight.":`${items.length} bet${items.length===1?" qualifies":"s qualify"} tonight.`}</b> ${none?`Scan or enter ${poss(BOOK)} odds to check for an edge.`:""} <details class="why-d"><summary>Why?</summary><p>A bet qualifies when its final chance beats the price by ${(SET.minEdge*100).toFixed(0)}% or more (grade B or better). The final chance is DraftKings' no-vig price, moved toward Sharpline's own model only as far as walk-forward testing supports. So far that testing hasn't found an edge for the model on any stat, which means at DraftKings' own price a prop loses to the vig. Real edges come from another book's price that hasn't caught up: scan a screenshot or enter that book's odds and the prop is graded at that price. <button class="lnk" data-v="more">How it's tested</button></p></details></div>
     <div class="cta"><button class="cta-b" data-scan="1">Scan a screenshot</button><button class="cta-b sec" data-v="props">Enter ${poss(BOOK)} odds</button></div>`;
-  box.innerHTML=lead+(C&&C.markets?`<div class="hint tscan">${C.markets} DraftKings prop markets: ${C.props} two-sided props in modeled stats before tip, ${C.priced} priced by the model and ${C.unpriced} not. ${C.posEV} positive EV, ${C.qualified} qualified, ${C.shown} shown.</div>`:"")+coverageHTML(REP,items.length)+items.map((x,n)=>topCard(x,n+1,false)).join("");
+  box.innerHTML=lead+coverageHTML(REP,items.length)+items.map((x,n)=>topCard(x,n+1,false)).join("");
   if(!items.length&&!WL.length&&!(C&&C.markets))box.innerHTML=lead+`<div class="empty"><b>No priced props yet</b>DraftKings posts player props through the day.</div>`;
   if(WL.length)box.insertAdjacentHTML("beforeend",`<details class="closest"><summary>Closest, not recommended (${WL.length})</summary><p class="hint">The best expected values tonight that don't clear your minimum, one per player. None is a bet at these prices.</p>${WL.map(x=>topCard(x,0,true)).join("")}</details>`);
   if(topItems.verify&&topItems.verify.length)box.insertAdjacentHTML("beforeend",`<div class="eyebrow" style="margin:22px 4px 8px">Needs verification</div><div class="list">${topItems.verify.map(x=>
@@ -2349,7 +2349,7 @@ let STALE=false;
 function researchLine(){return BOARD_SRC==="espn"||!SNAP_TIME?"No research notes have posted today; everything shown comes live from ESPN and DraftKings":`Research notes updated ${SNAP_TIME}`}
 function staleCheck(d){const el=document.getElementById("stale");const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   const age=d.version?(Date.now()-new Date(d.version))/36e5:99;let msg="";
-  if(BOARD_SRC==="espn")msg=`Today's research notes haven't posted yet. Games, DraftKings lines, props and projections below are live from ESPN and DraftKings; other-book prices and written notes will appear when the research runs.`;
+  if(BOARD_SRC==="espn")msg="";
   else if(d.date!==today)msg=`This board is for ${d.date}, not today. Lines below are old. A new board is posted each morning.`;
   else if(age>5)msg=`Lines were last checked ${Math.round(age)} hours ago. Prices may have moved, so confirm before betting.`;
   /* an ESPN-built board is live, not old: the note only says the written research is missing, so it doesn't lower confidence */
