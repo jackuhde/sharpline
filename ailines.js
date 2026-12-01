@@ -28,7 +28,7 @@ function render(){const el=box();if(!el)return;if(st.loading&&!st.D&&!st.B){el.i
 function freshness(D){const stale=Date.now()-Date.parse(D.generated)>18*36e5,d=D.data||{};
   return`<div class="ai-fresh ${stale?"old":""}"><b>${stale?"Stale: ":""}Lines generated ${ago(D.generated)}</b> · model ${esc(D.version)} · box scores through ${esc(d.boxScoresThrough||"?")} · ${d.injuries==null?`<span class="ai-warn">injury report unavailable (confidence lowered)</span>`:`${d.injuries} on the injury report`} · DraftKings lines for ${d.linesSnapshot||0} games${d.complete===false?` · <span class="ai-warn">${d.missingYesterday} of last night's games not in the box scores yet: picks are not frozen until they are</span>`:""}</div>`}
 function linesView(){const D=st.D;if(!D)return`<div class="hint" style="margin:14px 2px">No slate published yet. The engine runs before every NBA slate (noon to 9 PM Eastern).</div>`;
-  const games=D.games||[];const gch=`<div class="chips">${[["all","All games"]].concat(games.map(g=>[g.id,`${abOf(g.away)} @ ${abOf(g.home)}`])).map(([k,l])=>`<button class="chip ${st.game===k?"on":""}" data-aigame="${k}">${esc(l)}</button>`).join("")}</div>`;
+  const games=D.games||[];const gch=`<div class="chips">${[["all","All games"]].concat(games.map(g=>[g.id,`${g.awayAb||abOf(g.away)} @ ${g.homeAb||abOf(g.home)}`])).map(([k,l])=>`<button class="chip ${st.game===k?"on":""}" data-aigame="${k}">${esc(l)}</button>`).join("")}</div>`;
   const sch=`<div class="chips">${STATS.map(s=>`<button class="chip ${st.stat===s?"on":""}" data-aistat="${s}">${E.LABEL[s]}</button>`).join("")}</div>`;
   const q=st.q.trim().toLowerCase();const rows=[];games.filter(g=>st.game==="all"||g.id===st.game).forEach(g=>g.players.forEach(p=>{if(q&&!p.name.toLowerCase().includes(q))return;rows.push({g,p})}));
   rows.sort((a,b)=>(b.p.lines?b.p.lines[st.stat].mean:-1)-(a.p.lines?a.p.lines[st.stat].mean:-1));
@@ -38,8 +38,8 @@ function linesView(){const D=st.D;if(!D)return`<div class="hint" style="margin:1
 const abOf=n=>{const t=String(n||"").split(" ");return t.length>1?t[t.length-1].slice(0,3).toUpperCase():String(n||"").slice(0,3).toUpperCase()};
 function playerRow(g,p){const k=p.ath+"|"+st.stat;if(p.out)return`<div class="ai-row out"><div class="ai-nm"><b>${esc(p.name)}</b><span>${esc(p.out)}</span></div><div class="ai-l">Out</div></div>`;
   const L=p.lines[st.stat],m=p.market&&p.market[st.stat],open=st.open===k;
-  return`<div class="ai-row ${open?"on":""}" data-aiopen="${esc(k)}"><div class="ai-nm"><b>${esc(p.name)}</b><span>${p.home?"vs":"@"} ${abOf(p.home?g.away:g.home)} · ${p.min} min proj${p.injury?` · <i class="ai-warn">${esc(p.injury)}</i>`:""}</span></div>
-    <div class="ai-l"><small>AI line</small><b>${L.fair}</b></div><div class="ai-l"><small>Proj</small><b>${L.mean}</b></div>
+  return`<div class="ai-row ${open?"on":""}" data-aiopen="${esc(k)}"><div class="ai-nm"><b>${esc(p.name)}</b><span>${p.home?"vs":"@"} ${p.home?(g.awayAb||abOf(g.away)):(g.homeAb||abOf(g.home))} · ${p.min} min proj${p.injury?` · <i class="ai-warn">${esc(p.injury)}</i>`:""}</span></div>
+    <div class="ai-l"><small>AI line</small><b>${L.fair}</b></div><div class="ai-l"><small>Proj</small><b>${(+L.mean).toFixed(1)}</b></div>
     <div class="ai-l mk">${m?`<small>DK</small><b>${m.l}</b>`:`<small>DK</small><b>–</b>`}</div></div>${open?detail(g,p,st.stat):""}`}
 function bars(pmf,line){const n=pmf.length,mx=Math.max(...pmf),w=300/n;return`<svg class="ai-pmf" viewBox="0 0 300 70" preserveAspectRatio="none">${pmf.map((v,i)=>`<rect x="${(i*w).toFixed(1)}" y="${(66-60*v/mx).toFixed(1)}" width="${Math.max(1,w-1).toFixed(1)}" height="${(60*v/mx).toFixed(1)}" class="${i>line?"o":"u"}"/>`).join("")}<line x1="${((line+.5)*w).toFixed(1)}" x2="${((line+.5)*w).toFixed(1)}" y1="0" y2="70"/></svg>`}
 function exHTML(L,line){const x=E.probAt(L.pmf,line),n=x.over+x.under||1,fo=E.fairOdds(L.pmf,line);
@@ -47,7 +47,7 @@ function exHTML(L,line){const x=E.probAt(L.pmf,line),n=x.over+x.under||1,fo=E.fa
 function detail(g,p,s){const L=p.lines[s],m=p.market&&p.market[s],key=p.ath+"|"+s,ex=st.ex[key]??L.fair,hi=Math.max(L.p90+3,L.fair+4);
   const cell=(k,v)=>`<div class="st"><div class="k">${k}</div><div class="v">${v}</div></div>`;
   return`<div class="ai-det"><div class="eyebrow">Sharpline's line · independent</div>
-    <div class="stats">${cell("Projection",L.mean)}${cell("Median",L.median)}${cell("Fair line",L.fair)}</div>
+    <div class="stats">${cell("Projection",(+L.mean).toFixed(1))}${cell("Median",L.median)}${cell("Fair line",L.fair)}</div>
     <div class="stats">${cell("80% range",`${L.p10} to ${L.p90}`)}${cell(`Over ${L.fair}`,`${pc(L.pOver)} · ${am(L.odds.over)}`)}${cell("Confidence",L.conf.lv)}</div>
     <div class="ai-exw"><label>Try any line: <b data-aiexv="${esc(key)}">${ex}</b></label><input type="range" min="0.5" max="${hi+.5}" step="0.5" value="${ex}" data-aiex="${esc(key)}">
       <div data-aiexo="${esc(key)}">${exHTML(L,ex)}</div></div>

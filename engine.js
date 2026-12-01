@@ -104,8 +104,11 @@ function means(pr,stat,fit){/* per-model means for a stat (combos add their part
   if(COMBOS[stat]){const o={A:0,B:0,C:0,D:0,F:0};COMBOS[stat].forEach(k=>{const m=means(pr,k,fit);MODELS.concat("F").forEach(x=>o[x]+=m[x])});return o}
   const u=pr.mu[stat],D=u.base*Math.exp(applyStumps(fit&&fit.trees&&fit.trees[stat],pr,stat)),o={A:u.A,B:u.B,C:u.C,D};
   const w=(fit&&fit.w&&fit.w[stat])||{A:.1,B:.3,C:.2,D:.4};let z=0,sw=0;MODELS.forEach(m=>{z+=w[m]*Math.log(o[m]+.05);sw+=w[m]});o.F=Math.max(0,Math.exp(z/sw)-.05);return o}
-function mixLogLik(y,mu,proj,sdMin,kap){let p=0;for(const [z,w] of GH){const m=Math.max(1,proj+sdMin*z);p+=w*Math.exp(nbLogPmf(y,mu*m/proj,kap))}return Math.log(Math.max(p,1e-300))}
-const KGRID=[1.5,2.5,4,6,9,14,22,35,60,100,250];
+/* dispersion: "nb2" = one shape for everyone (variance mu + mu^2/k); "nb1" = shape grows with the mean (variance (1+1/c) mu),
+   which suits points, where a 30-point scorer is not proportionally as erratic as a 4-point one. The data picks per stat. */
+const kapOf=(fit,s,mm)=>{const d=fit&&fit.disp&&fit.disp[s];if(d&&d.mode==="nb1")return Math.max(.3,d.c*mm);return(d&&d.k)||(fit&&fit.kap&&fit.kap[s])||10};
+function mixLogLik(y,mu,proj,sdMin,disp){let p=0;for(const [z,w] of GH){const m=Math.max(1,proj+sdMin*z),mm=Math.max(1e-6,mu*m/proj);p+=w*Math.exp(nbLogPmf(y,mm,disp.mode==="nb1"?Math.max(.3,disp.c*mm):disp.k))}return Math.log(Math.max(p,1e-300))}
+const KGRID=[1.5,2.5,4,6,9,14,22,35,60,100,250],CGRID=[.08,.15,.25,.4,.6,.9,1.4,2.2,3.5];
 function fitCut(rows,P){/* rows: earlier player-games {pr-like: feat, mu, y, mMean, sdMin} */
   const fit={trees:{},w:{},kap:{},n:rows.length};
   STATS.forEach(s=>{fit.trees[s]=fitStumps(rows,s,P)});
@@ -115,16 +118,17 @@ function fitCut(rows,P){/* rows: earlier player-games {pr-like: feat, mu, y, mMe
     let best=null;for(const w of grid){let dev=0;for(const m of M){const mu=Math.max(.05,Math.exp(w.A*m.A+w.B*m.B+w.C*m.C+w.D*m.D)-.05);dev+=mu-m.y*Math.log(mu)}if(!best||dev<best.dev)best={dev,w}}
     fit.w[s]=best?best.w:{A:.1,B:.3,C:.2,D:.4}});
   /* dispersion given minutes uncertainty, per stat and per combo */
-  ALL.forEach(s=>{const R=rows.length>1500?rows.filter((r,i)=>i%Math.ceil(rows.length/1500)===0):rows;let best=null;
-    for(const k of KGRID){let ll=0;for(const r of R){const mu=means(r,s,fit).F;ll+=mixLogLik(val(r.y,s),mu,r.mMean,r.sdMin,k)}if(!best||ll>best.ll)best={ll,k}}fit.kap[s]=best?best.k:10});
+  fit.disp={};ALL.forEach(s=>{const R=rows.length>1500?rows.filter((r,i)=>i%Math.ceil(rows.length/1500)===0):rows;let best=null;const mus=R.map(r=>means(r,s,fit).F);
+    const tryD=d=>{let ll=0;R.forEach((r,i)=>{ll+=mixLogLik(val(r.y,s),mus[i],r.mMean,r.sdMin,d)});if(!best||ll>best.ll)best={ll,d}};
+    KGRID.forEach(k=>tryD({mode:"nb2",k}));CGRID.forEach(c=>tryD({mode:"nb1",c}));fit.disp[s]=best?best.d:{mode:"nb2",k:10};fit.kap[s]=best&&best.d.mode==="nb2"?best.d.k:null});
   /* shared game factor for the Monte Carlo joint: from the correlation of points with rebounds and assists after the means */
   let sxy=0,sxx=0,syy=0;rows.forEach(r=>{const f=means(r,"pts",fit).F,g=means(r,"reb",fit).F+means(r,"ast",fit).F;const a=(r.y.pts-f)/Math.sqrt(f+1),b=(r.y.reb+r.y.ast-g)/Math.sqrt(g+1);sxy+=a*b;sxx+=a*a;syy+=b*b});
   fit.rho=sxx&&syy?+(sxy/Math.sqrt(sxx*syy)).toFixed(3):0;return fit}
 
 /* ---------- distributions ---------- */
-function pmf(pr,stat,fit,opt){const mu=opt&&opt.mu!=null?opt.mu:means(pr,stat,fit).F,kap=(fit&&fit.kap&&fit.kap[stat])||10,proj=pr.mMean,sd=pr.sdMin;
-  const K=Math.ceil(mu*3+12+4*Math.sqrt(mu*(1+mu/kap)));const p=new Float64Array(K+1);
-  for(const [z,w] of GH){const m=Math.max(1,proj+sd*z),mm=Math.max(1e-6,mu*m/proj),q=mm/(kap+mm);let t=Math.exp(kap*Math.log(kap/(kap+mm)));for(let k=0;k<=K;k++){p[k]+=w*t;t*=(k+kap)/(k+1)*q}}
+function pmf(pr,stat,fit,opt){const mu=opt&&opt.mu!=null?opt.mu:means(pr,stat,fit).F,k0=kapOf(fit,stat,mu),proj=pr.mMean,sd=pr.sdMin;
+  const K=Math.ceil(mu*3+12+4*Math.sqrt(mu*(1+mu/k0)));const p=new Float64Array(K+1);
+  for(const [z,w] of GH){const m=Math.max(1,proj+sd*z),mm=Math.max(1e-6,mu*m/proj),kap=kapOf(fit,stat,mm),q=mm/(kap+mm);let t=Math.exp(kap*Math.log(kap/(kap+mm)));for(let k=0;k<=K;k++){p[k]+=w*t;t*=(k+kap)/(k+1)*q}}
   let s=0;for(let k=0;k<=K;k++)s+=p[k];for(let k=0;k<=K;k++)p[k]/=s;return Array.from(p)}
 function summary(p){let mean=0,v=0,c=0,med=null,p10=null,p90=null;p.forEach((x,k)=>{mean+=k*x});p.forEach((x,k)=>{v+=(k-mean)*(k-mean)*x;c+=x;if(p10==null&&c>=.1)p10=k;if(med==null&&c>=.5)med=k;if(p90==null&&c>=.9)p90=k});return{mean,sd:Math.sqrt(v),median:med,p10,p90}}
 function probAt(p,L){/* over, under, push at line L (pushes only on whole numbers) */let o=0,u=0,pu=0;p.forEach((x,k)=>{if(k>L)o+=x;else if(k<L)u+=x;else pu+=x});return{over:o,under:u,push:pu}}
@@ -140,7 +144,7 @@ function poisson(R,l){if(l<30){let L=Math.exp(-l),k=0,p=1;do{k++;p*=R()}while(p>
 function simulate(pr,fit,n,seed){n=n||10000;const R=rng(seed||12345),rho=Math.max(0,Math.min(.6,(fit&&fit.rho)||0)),alpha=rho>0?1/Math.max(.01,rho*.15):1e9;
   const mu={};STATS.forEach(s=>mu[s]=means(pr,s,fit).F);const out={};STATS.forEach(s=>out[s]=new Int16Array(n));
   for(let i=0;i<n;i++){const m=Math.max(1,pr.mMean+pr.sdMin*gauss(R)),g=alpha<1e8?gamma(R,alpha)/alpha:1;
-    STATS.forEach(s=>{const kap=(fit&&fit.kap&&fit.kap[s])||10,k2=alpha<1e8?Math.max(.5,1/Math.max(1e-3,(1+1/kap)/(1+1/alpha)-1)):kap;const lam=mu[s]*m/pr.mMean*(["pts","reb","ast","tpm"].includes(s)?g:1)*gamma(R,k2)/k2;out[s][i]=poisson(R,lam)})}
+    STATS.forEach(s=>{const kap=kapOf(fit,s,mu[s]*m/pr.mMean),k2=alpha<1e8?Math.max(.5,1/Math.max(1e-3,(1+1/kap)/(1+1/alpha)-1)):kap;const lam=mu[s]*m/pr.mMean*(["pts","reb","ast","tpm"].includes(s)?g:1)*gamma(R,k2)/k2;out[s][i]=poisson(R,lam)})}
   return out}
 function simVal(S,s,i){return COMBOS[s]?COMBOS[s].reduce((a,k)=>a+S[k][i],0):S[s][i]}
 /* joint chance that every leg wins; legs: [{stat, side:"o"|"u", line}], all on the same player's simulation */

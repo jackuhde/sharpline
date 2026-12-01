@@ -28,7 +28,7 @@ if(parV){const P={...E.DEFAULTS,...parV.params},sp=pass({games:Object.fromEntrie
 /* today's slate */
 const snap=readJSON(`data/pregame/${date}.json`,{games:{}});const nameId={};hist.forEach(g=>{nameId[g.h]=String(g.hid);nameId[g.a]=String(g.aid)});
 let slate=[],sbOk=false;
-if(!offline){try{const j=await (await fetch(`${BASE}/scoreboard?dates=${date.replace(/-/g,"")}`)).json();slate=L.parseScoreboard(j).map(e=>({id:e.id,tip:e.date,hid:String(e.homeId),aid:String(e.awayId),h:e.home,a:e.away,state:e.state}));sbOk=true}catch(e){console.log("scoreboard unavailable:",String(e))}}
+if(!offline){try{const j=await (await fetch(`${BASE}/scoreboard?dates=${date.replace(/-/g,"")}`)).json();slate=L.parseScoreboard(j).map(e=>({id:e.id,tip:e.date,hid:String(e.homeId),aid:String(e.awayId),h:e.home,a:e.away,hab:e.homeAb,aab:e.awayAb,state:e.state}));sbOk=true}catch(e){console.log("scoreboard unavailable:",String(e))}}
 for(const [id,g] of Object.entries(snap.games||{}))if(!slate.find(x=>x.id===id))slate.push({id,tip:g.tip,hid:nameId[g.h],aid:nameId[g.a],h:g.h,a:g.a,state:Date.parse(g.tip)<=NOW.getTime()?"in":"pre"});
 /* injury report (ESPN). If it can't be read, every projection says so and loses confidence */
 let INJ=null;
@@ -43,7 +43,7 @@ const picksP=`${OUT}/picks/${date}.json`,ledger=readJSON(picksP)||{date,note:"Pe
 const fresh=g=>Date.parse(g.tip)>NOW.getTime()?"live":"started";
 for(const g of slate.sort((a,b)=>a.tip<b.tip?-1:1)){if(!g.hid||!g.aid)continue;const sg=(snap.games||{})[g.id],mk={};
   (sg&&sg.main||[]).forEach(r=>{const st=statOf(r[1]);if(st)(mk[String(r[0])]=mk[String(r[0])]||{})[st]={l:r[2],o:r[3],u:r[4],lOpen:r[5],oOpen:r[6],uOpen:r[7]}});
-  const G={id:g.id,tip:g.tip,home:g.h,away:g.a,state:fresh(g),linesAt:sg?sg.ts:null,players:[]};
+  const G={id:g.id,tip:g.tip,home:g.h,away:g.a,homeAb:g.hab||null,awayAb:g.aab||null,state:fresh(g),linesAt:sg?sg.ts:null,players:[]};
   for(const [team,opp,home] of [[g.hid,g.aid,true],[g.aid,g.hid,false]]){
     const roster=Object.entries(S.pl).filter(([id,P])=>P.team===team&&P.g.filter(x=>!x.dnp).slice(-10).length>=1);
     for(const [ath,P] of roster){const recent=P.g.slice(-10).filter(x=>!x.dnp),avgMin=recent.reduce((s,x)=>s+x.min,0)/(recent.length||1);
