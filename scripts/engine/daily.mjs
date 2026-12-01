@@ -1,0 +1,81 @@
+// Daily independent lines + market comparison + permanent pick ledger + Top 10 freeze.
+// Runs after scripts/snapshot-pregame.mjs in the pregame workflow (several times a day).
+//   data/engine/lines/latest.json current AI lines for the slate (rewritten each run, timestamped; the permanent copy is the ledger)
+//   data/engine/picks/DATE.json   PERMANENT: each game's projections and market comparison frozen at the first run that
+//                                 sees its lines before tip. Later runs only add an "updates" entry; originals never change.
+//   data/engine/top10/DATE.json   PERMANENT: the Pregame Top 10, frozen at the first run within 3 hours of the first
+//                                 tip. Later changes go into "revisions".
+// Independence: projections come from engine.js with box scores only. Lines and prices are read afterwards, by market.js.
+// Usage: node scripts/engine/daily.mjs [YYYY-MM-DD] [--out dir] [--now ISO] [--offline]
+import fs from "fs";import crypto from "crypto";import {createRequire} from "module";
+import {E,M,readJSON,writeJSON,loadParams,pass} from "./core.mjs";
+const require=createRequire(import.meta.url);const L=require("../../live.js");
+const arg=k=>{const i=process.argv.indexOf(k);return i>0?process.argv[i+1]:null};
+const NOW=arg("--now")?new Date(arg("--now")):new Date(),OUT=arg("--out")||"data/engine",offline=process.argv.includes("--offline");
+const date=process.argv[2]&&/^\d{4}-\d{2}-\d{2}$/.test(process.argv[2])?process.argv[2]:NOW.toLocaleDateString("en-CA",{timeZone:"America/New_York"});
+const BASE="https://site.api.espn.com/apis/site/v2/sports/basketball/nba";
+export function writeOnce(p,o){if(fs.existsSync(p))throw new Error("refusing to overwrite permanent record "+p);writeJSON(p,o)}
+const idOf=(...a)=>crypto.createHash("sha1").update(a.join("|")).digest("hex").slice(0,12);
+
+const raw=readJSON("data/props-history.json"),cur=loadParams(),reg=readJSON("data/engine/models/registry.json");
+const games=Object.values(raw.games),hist=games.filter(g=>g.d<date);/* only games before today: no peeking */
+const {state:S,rows}=pass({games:Object.fromEntries(Object.entries(raw.games).filter(([,g])=>g.d<date))},cur.params);
+let fit=readJSON("data/engine/fit.json");if(!fit||fit.version!==cur.version||fit.through>=date){const k=fit&&fit.k||{};fit=E.fitCut(rows,cur.params);fit.k=k;fit.version=cur.version}
+/* shadow: the parent version scores the same lines, so the live record can compare versions fairly */
+const curV=reg&&reg.versions.find(v=>v.id===reg.current),parV=curV&&curV.parent&&reg.versions.find(v=>v.id===curV.parent);let SH=null;
+if(parV){const P={...E.DEFAULTS,...parV.params},sp=pass({games:Object.fromEntries(Object.entries(raw.games).filter(([,g])=>g.d<date))},P);SH={id:parV.id,S:sp.state,fit:E.fitCut(sp.rows,P)}}
+
+/* today's slate */
+const snap=readJSON(`data/pregame/${date}.json`,{games:{}});const nameId={};hist.forEach(g=>{nameId[g.h]=String(g.hid);nameId[g.a]=String(g.aid)});
+let slate=[],sbOk=false;
+if(!offline){try{const j=await (await fetch(`${BASE}/scoreboard?dates=${date.replace(/-/g,"")}`)).json();slate=L.parseScoreboard(j).map(e=>({id:e.id,tip:e.date,hid:String(e.homeId),aid:String(e.awayId),h:e.home,a:e.away,state:e.state}));sbOk=true}catch(e){console.log("scoreboard unavailable:",String(e))}}
+for(const [id,g] of Object.entries(snap.games||{}))if(!slate.find(x=>x.id===id))slate.push({id,tip:g.tip,hid:nameId[g.h],aid:nameId[g.a],h:g.h,a:g.a,state:Date.parse(g.tip)<=NOW.getTime()?"in":"pre"});
+/* injury report (ESPN). If it can't be read, every projection says so and loses confidence */
+let INJ=null;
+if(!offline){try{const j=await (await fetch(`${BASE}/injuries`)).json();INJ={};for(const t of j.injuries||[])for(const x of t.injuries||[]){const a=x.athlete||{};const id=a.id||((a.links||[]).map(l=>(String(l.href).match(/id\/(\d+)/)||[])[1]).find(Boolean));if(id)INJ[String(id)]={status:x.status||(x.type&&x.type.description)||"listed",detail:x.shortComment||(x.details&&x.details.type)||""}}}catch(e){console.log("injuries unavailable:",String(e));INJ=null}}
+
+const statOf=s=>E.DK[s];const out={date,generated:NOW.toISOString(),version:cur.version,fitThrough:fit.through||null,data:{boxScoresThrough:hist.reduce((m,g)=>g.d>m?g.d:m,""),scoreboard:sbOk,injuries:INJ?Object.keys(INJ).length:null,linesSnapshot:Object.keys(snap.games||{}).length},games:[]};
+const picksP=`${OUT}/picks/${date}.json`,ledger=readJSON(picksP)||{date,note:"Permanent record. Each game is frozen at the first run that saw its lines before tip; later changes are in updates.",games:{}};
+const fresh=g=>Date.parse(g.tip)>NOW.getTime()?"live":"started";
+for(const g of slate.sort((a,b)=>a.tip<b.tip?-1:1)){if(!g.hid||!g.aid)continue;const sg=(snap.games||{})[g.id],mk={};
+  (sg&&sg.main||[]).forEach(r=>{const st=statOf(r[1]);if(st)(mk[String(r[0])]=mk[String(r[0])]||{})[st]={l:r[2],o:r[3],u:r[4],lOpen:r[5],oOpen:r[6],uOpen:r[7]}});
+  const G={id:g.id,tip:g.tip,home:g.h,away:g.a,state:fresh(g),linesAt:sg?sg.ts:null,players:[]};
+  for(const [team,opp,home] of [[g.hid,g.aid,true],[g.aid,g.hid,false]]){
+    const roster=Object.entries(S.pl).filter(([id,P])=>P.team===team&&P.g.filter(x=>!x.dnp).slice(-10).length>=1);
+    for(const [ath,P] of roster){const recent=P.g.slice(-10).filter(x=>!x.dnp),avgMin=recent.reduce((s,x)=>s+x.min,0)/(recent.length||1);
+      if(!mk[ath]&&(avgMin<10||recent.length<2))continue;
+      const inj=INJ&&INJ[ath],ctx={injury:inj&&!/active/i.test(inj.status)?inj.status:null,injuryUnknown:!INJ};
+      if(inj&&/^out/i.test(inj.status)){G.players.push({ath,name:P.name,team,out:inj.status+(inj.detail?": "+inj.detail:"")});continue}
+      const pr=S.project(ath,{team,opp,home,d:date});if(!pr)continue;const lines=E.lineFor(pr,fit,ctx);
+      const row={ath,name:P.name,team,opp,home,games:pr.games,min:+pr.mMean.toFixed(1),minC:+pr.minC.toFixed(1),sdMin:+pr.sdMin.toFixed(1),injury:ctx.injury,lines,market:{}};
+      for(const [st,x] of Object.entries(mk[ath]||{})){const p=E.pmf(pr,st,fit),mm=E.means(pr,st,fit),mPs=E.MODELS.map(k=>{const q=E.probAt(E.pmf(pr,st,fit,{mu:mm[k]}),x.l);return q.over/((q.over+q.under)||1)});
+        const kI=fit.kInfo&&fit.kInfo[st]||{},c=M.compare({pmf:p,line:x.l,over:x.o,under:x.u,k:(fit.k||{})[st]||0,kN:kI.n,conf:lines[st].conf,modelPs:mPs,fresh:G.state,inj:ctx.injury});
+        let shadow=null;if(SH){const sp=SH.S.project(ath,{team,opp,home,d:date});if(sp){const q=E.probAt(E.pmf(sp,st,SH.fit),x.l);shadow={v:SH.id,pOver:+(q.over/((q.over+q.under)||1)).toFixed(4)}}}
+        const S2=E.summary(p);
+        row.market[st]={l:x.l,o:x.o,u:x.u,lOpen:x.lOpen,pMkt:c.pMktOver==null?null:+c.pMktOver.toFixed(4),pAi:+c.pAiOver.toFixed(4),push:+c.push.toFixed(4),k:c.k,pBlend:+c.pBlendOver.toFixed(4),
+          side:c.best.side,price:c.best.price,ev:c.best.ev==null?null:+c.best.ev.toFixed(4),evLo:c.best.evLo==null?null:+c.best.evLo.toFixed(4),grade:c.grade,why:c.why,
+          ai:{side:c.aiBest.side,price:c.aiBest.price,p:+c.aiBest.pAi.toFixed(4),ev:c.aiBest.evAi==null?null:+c.aiBest.evAi.toFixed(4),near:M.near50(c.aiBest.pAi,c.aiBest.price)},
+          fairVsBook:+(lines[st].fair-x.l).toFixed(1),shadow,mean:+S2.mean.toFixed(2),median:S2.median,models:lines[st].models,conf:lines[st].conf.lv}}
+      G.players.push(row)}}
+  out.games.push(G);
+  /* permanent record: freeze each game the first time we see its lines before tip */
+  const prows=G.players.filter(p=>p.market&&Object.keys(p.market).length);
+  if(prows.length&&G.state==="live"){const recs=[];prows.forEach(p=>Object.entries(p.market).forEach(([st,m])=>{const id=idOf(date,g.id,p.ath,st,out.version);
+      recs.push({id,gid:g.id,ath:p.ath,name:p.name,team:p.team,opp:p.opp,home:p.home,st,line:m.l,over:m.o,under:m.u,proj:m.mean,median:m.median,fair:p.lines[st].fair,p10:p.lines[st].p10,p90:p.lines[st].p90,
+        pAi:m.pAi,pMkt:m.pMkt,push:m.push,k:m.k,side:m.side,price:m.price,ev:m.ev,evLo:m.evLo,grade:m.grade,ai:m.ai,conf:m.conf,models:m.models,shadow:m.shadow,minProj:p.min,
+        ctx:{injury:p.injury,games:p.games,minC:p.minC,sdMin:p.sdMin},version:out.version,ts:NOW.toISOString()})}));
+    if(!ledger.games[g.id])ledger.games[g.id]={tip:g.tip,frozen:NOW.toISOString(),picks:recs,updates:{}};
+    else{const L0=ledger.games[g.id];recs.forEach(r=>{const o=L0.picks.find(x=>x.st===r.st&&x.ath===r.ath);if(!o){L0.picks.push({...r,lateAdd:true});return}
+      if(o.line!==r.line||o.over!==r.over||o.under!==r.under||o.grade!==r.grade)L0.updates[o.id]={ts:r.ts,line:r.line,over:r.over,under:r.under,pAi:r.pAi,ev:r.ev,grade:r.grade}})}}}
+writeJSON(picksP,ledger);
+/* Pregame Top 10: Sharpline's ten strongest own opinions (AI-only EV at the real price), one per player, close to 50/50,
+   not low confidence, from games that have not started. Bets = the ones whose market-blended grade is B or better. */
+const cand=[];out.games.filter(g=>g.state==="live").forEach(g=>g.players.forEach(p=>Object.entries(p.market||{}).forEach(([st,m])=>{if(m.ai.ev==null||!m.ai.near||m.conf==="Low"||p.injury)return;cand.push({gid:g.id,ath:p.ath,name:p.name,st,team:p.team,opp:p.opp,line:m.l,side:m.ai.side,price:m.ai.price,p:m.ai.p,ev:m.ai.ev,grade:m.grade,conf:m.conf,proj:m.mean,fair:p.lines[st].fair,pMkt:m.pMkt==null?null:+(m.ai.side==="o"?m.pMkt:1-m.pMkt).toFixed(4),models:m.models})})));
+const seen=new Set(),top=[];cand.sort((a,b)=>b.ev-a.ev).forEach(c=>{if(top.length>=10||seen.has(c.ath))return;seen.add(c.ath);top.push({...c,rank:top.length+1,id:idOf(date,c.gid,c.ath,c.st,out.version),bet:["S","A","B"].includes(c.grade)})});
+out.top10=top;
+const firstTip=slate.filter(g=>g.hid).map(g=>Date.parse(g.tip)).sort((a,b)=>a-b)[0],tP=`${OUT}/top10/${date}.json`;
+if(top.length&&firstTip&&NOW.getTime()>=firstTip-3*3600e3){if(!fs.existsSync(tP))writeOnce(tP,{date,frozen:NOW.toISOString(),version:out.version,staking:"1 unit flat per pick at the listed price",rule:"ten strongest Sharpline-only opinions, one per player, 40-60% and about -150 to +150, not low confidence; bet = grade B or better after the market check",list:top,revisions:[]});
+  else{const T=readJSON(tP);const now=top.map(x=>x.id).join(),last=(T.revisions.at(-1)||{ids:T.list.map(x=>x.id)}).ids.join();if(now!==last){T.revisions.push({ts:NOW.toISOString(),ids:top.map(x=>x.id),list:top});fs.writeFileSync(tP,JSON.stringify(T))}}}
+out.top10Frozen=fs.existsSync(tP);
+writeJSON(`${OUT}/lines/latest.json`,out);
+console.log(`${date}: ${out.games.length} games, ${out.games.reduce((s,g)=>s+g.players.length,0)} players, ${cand.length} candidate sides, top10 ${top.length}${out.top10Frozen?" (frozen)":""}, ledger games ${Object.keys(ledger.games).length}`);

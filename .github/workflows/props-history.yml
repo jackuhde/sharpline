@@ -4,7 +4,7 @@ on:
     - cron: "37 9 * * *"   # daily, after the previous night's games are final
   workflow_dispatch:
   push:
-    paths: ["scripts/collect-props.mjs", "scripts/props-model/**", ".github/workflows/props-history.yml"]
+    paths: ["scripts/collect-props.mjs", "scripts/props-model/**", "scripts/engine/**", "engine.js", "market.js", ".github/workflows/props-history.yml"]
 permissions:
   contents: write
 concurrency: props-history
@@ -19,11 +19,13 @@ jobs:
           node-version: 20
       - run: node scripts/collect-props.mjs
       - run: node scripts/props-model/fit.mjs data/props-history.json model.json && node scripts/props-model/audit.mjs > /dev/null && node scripts/props-model/grades.mjs > /dev/null && node scripts/props-model/review.mjs > /dev/null
+      - name: Grade the AI ledger and Top 10, then self-improve (Mondays) and refit the independent engine
+        run: node scripts/engine/grade.mjs && node scripts/engine/improve.mjs && node scripts/engine/backtest.mjs --quiet
       - name: Commit if changed
         run: |
           git config user.name "sharpline-bot"
           git config user.email "sharpline-bot@users.noreply.github.com"
-          git add data/props-history.json data/alts-history.json model.json data/nba/audit.json data/nba/grades.json data/nba/review.json
+          git add data/props-history.json data/alts-history.json model.json data/nba/audit.json data/nba/grades.json data/nba/review.json data/engine
           git diff --cached --quiet && exit 0
           git commit -m "Update prop line history and refit the prop model"
           git pull --rebase -q origin "${{ github.ref_name }}"

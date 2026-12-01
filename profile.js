@@ -173,7 +173,7 @@ window.renderProfile=function(keep){const el=document.getElementById("prof");if(
     </header>
     <div class="pf-status">${statusHTML()}</div>
     ${chips}
-    <div id="pfBody">${window.liveForPlayer&&liveForPlayer(PF.name)||""}${propPanel()}${altsHTML()}
+    <div id="pfBody">${window.liveForPlayer&&liveForPlayer(PF.name)||""}${propPanel()}${window.AIL&&PF.id?AIL.profileBlock(PF.id,PF.st):""}${altsHTML()}
     ${!PF.id?`<div class="pf-empty">Stats aren't available for this player right now. Profiles load stats for players on tonight's slate.</div>`
       :!R||R.loading?`<div class="pf-card pf-load"><i></i><i></i><i></i><span>Loading his game log from ESPN…</span></div>`
       :R.err?`<div class="pf-empty">Couldn't reach ESPN for his game log. Pull down to refresh, or try again in a minute.</div>`
