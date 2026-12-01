@@ -1,66 +1,102 @@
-// Walk-forward backtest of the independent engine. Each week is projected with models fitted only on earlier weeks,
-// then compared with DraftKings' opening price (what you could bet) and closing price (the market's final estimate).
-// Writes data/engine/backtest.json and data/engine/fit.json (the fit used for today's lines).
-// Usage: node scripts/engine/backtest.mjs [paramsJSON] [--quiet]   (params override the current model version)
+// THE backtest (Dec 1 2026 review: it replaces the three that disagreed). One module, one method:
+//  - Strictly walk-forward. Each week's player-games are projected by engine.js from earlier games only; the market blend,
+//    calibration and model weights used in a week are fitted only on earlier weeks.
+//  - Priced at DraftKings' OPENING line and price: a number you could actually have bet when the pick was made. The closing
+//    price is used only to measure closing-line value (CLV), never to pick or price a bet.
+//  - final chance = logistic blend with the market as the prior:
+//        logit(final) = a + b * logit(market no-vig) + c * (logit(model) - logit(market))
+//    fitted per stat on earlier weeks (ridge toward a=0, b=1, c=0). c is kept only if it is positive and significant
+//    (z >= 2); otherwise c = 0 and the output is the market, recalibrated. This is Platt scaling with the model as a second input.
+//  - Grade = expected value of the final chance at the price, using the same cut points as the app (props-core.js).
+//  - Every rate comes with its sample size and a 95% interval.
+// Writes data/engine/backtest.json (shown on the Methodology page) and data/engine/fit.json (what the app uses today).
+// Usage: node scripts/engine/backtest.mjs [paramsJSON] [--quiet]
 import {E,M,readJSON,writeJSON,wk,loadParams,pass,linesOf,ll} from "./core.mjs";
+import {createRequire} from "module";const require=createRequire(import.meta.url);const PC=require("../../props-core.js");
+const lgt=PC.logit,sig=PC.sigmoid;
+/* ridge-penalised logistic regression toward theta0, Newton steps; returns theta and standard errors */
+function logit2(X,y,theta0,lam){const k=theta0.length;let th=theta0.slice();
+  for(let it=0;it<30;it++){const g=new Array(k).fill(0),H=Array.from({length:k},()=>new Array(k).fill(0));
+    X.forEach((x,i)=>{const p=sig(x.reduce((s,v,j)=>s+v*th[j],0)),w=p*(1-p);for(let a=0;a<k;a++){g[a]+=(y[i]-p)*x[a];for(let b=0;b<k;b++)H[a][b]+=w*x[a]*x[b]}});
+    for(let a=0;a<k;a++){g[a]-=lam*(th[a]-theta0[a]);H[a][a]+=lam}
+    const step=solve(H,g);th=th.map((v,j)=>v+step[j]);if(Math.max(...step.map(Math.abs))<1e-7)break}
+  const H=Array.from({length:k},()=>new Array(k).fill(0));X.forEach(x=>{const p=sig(x.reduce((s,v,j)=>s+v*th[j],0)),w=p*(1-p);for(let a=0;a<k;a++)for(let b=0;b<k;b++)H[a][b]+=w*x[a]*x[b]});for(let a=0;a<k;a++)H[a][a]+=lam;
+  const se=[];for(let j=0;j<k;j++){const e=new Array(k).fill(0);e[j]=1;se.push(Math.sqrt(Math.max(0,solve(H.map(r=>r.slice()),e)[j])))}return{th,se}}
+function solve(A,b){const n=b.length,Mx=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let m=i;for(let r=i+1;r<n;r++)if(Math.abs(Mx[r][i])>Math.abs(Mx[m][i]))m=r;[Mx[i],Mx[m]]=[Mx[m],Mx[i]];
+  for(let r=0;r<n;r++){if(r===i)continue;const f=Mx[r][i]/Mx[i][i];for(let c=i;c<=n;c++)Mx[r][c]-=f*Mx[i][c]}}return Mx.map((r,i)=>r[n]/r[i])}
+/* fit the blend for one stat from earlier lines [{pm, pAi, y}]. Each departure from "the market as is" must pass a
+   likelihood-ratio test on 1,000+ earlier lines, at p < .005 (a .05 test split across the 10 stats, since testing every stat
+   every week finds false edges otherwise: a .05 test let a one-week 3-pointer recalibration through that then lost money).
+   Recalibrating the market (a, b): 2 df; the model term c: 1 df and c > 0. Otherwise a = 0, b = 1, c = 0: the market as is. */
+const LL=(X,y,th)=>X.reduce((s,x,i)=>{const p=Math.min(1-1e-9,Math.max(1e-9,sig(x.reduce((t,v,j)=>t+v*th[j],0))));return s+(y[i]?Math.log(p):Math.log(1-p))},0);
+export function fitBlend(rows){if(!rows||rows.length<1000)return{a:0,b:1,c:0,n:rows?rows.length:0,why:"fewer than 1,000 earlier lines: the market as is"};
+  const y=rows.map(r=>r.y),X2=rows.map(r=>[1,lgt(r.pm)]),X3=rows.map(r=>[1,lgt(r.pm),lgt(r.pAi)-lgt(r.pm)]);
+  const ll0=LL(X2,y,[0,1]),f2=logit2(X2,y,[0,1],2),ll2=LL(X2,y,f2.th),f3=logit2(X3,y,[0,1,0],2),ll3=LL(X3,y,f3.th),z=f3.se[2]?f3.th[2]/f3.se[2]:0;
+  const lrCal=2*(ll2-ll0),lrModel=2*(ll3-ll2),calOk=lrCal>=10.6,modelOk=f3.th[2]>0&&lrModel>=7.88;
+  const info={n:rows.length,cRaw:+f3.th[2].toFixed(4),cSe:+f3.se[2].toFixed(4),cZ:+z.toFixed(2),lrModel:+lrModel.toFixed(2),aRaw:+f2.th[0].toFixed(4),bRaw:+f2.th[1].toFixed(4),lrCal:+lrCal.toFixed(2)};
+  if(modelOk)return{a:+f3.th[0].toFixed(4),b:+f3.th[1].toFixed(4),c:+f3.th[2].toFixed(4),...info};
+  if(calOk)return{a:+f2.th[0].toFixed(4),b:+f2.th[1].toFixed(4),c:0,...info,why:"model term not significant; market recalibrated (significant)"};
+  return{a:0,b:1,c:0,...info,why:"neither the model term nor a market recalibration is significant: the market as is"}}
+const ci=a=>{const n=a.length;if(!n)return{n:0,mean:null,lo:null,hi:null};const m=a.reduce((s,v)=>s+v,0)/n,sd=n>1?Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(n-1)):0,h=1.96*sd/Math.sqrt(n);return{n,mean:+m.toFixed(4),lo:+(m-h).toFixed(4),hi:+(m+h).toFixed(4)}};
+const wilson=(k,n)=>{if(!n)return{n:0,rate:null,lo:null,hi:null};const p=k/n,z=1.96,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return{n,rate:+p.toFixed(4),lo:+(c-h).toFixed(4),hi:+(c+h).toFixed(4)}};
 export function run(params,opt={}){
   const raw=readJSON("data/props-history.json");const {rows}=pass(raw,params);
   const weeks=[...new Set(rows.map(r=>wk(r.d)))].sort((a,b)=>a-b),evalW=weeks.filter(W=>rows.filter(r=>wk(r.d)<W).length>=2500);
   const L={};for(const [id,g] of Object.entries(raw.games))L[id]=linesOf(g);
-  const entries=[],proj=[],fits={};
-  for(const W of evalW){const fit=E.fitCut(rows.filter(r=>wk(r.d)<W),params);fits[W]=fit;
-    for(const r of rows.filter(x=>wk(x.d)===W)){const m={};E.STATS.forEach(s=>{m[s]=E.means(r,s,fit)});
-      proj.push({d:r.d,st:m,y:r.y,ath:r.ath,minErr:r.actMin-r.mMean});
+  const entries=[],proj=[];
+  for(const W of evalW){const fit=E.fitCut(rows.filter(r=>wk(r.d)<W),params);
+    for(const r of rows.filter(x=>wk(x.d)===W)){const m={};E.STATS.forEach(s=>{m[s]=E.means(r,s,fit)});proj.push({d:r.d,st:m,y:r.y});
       const lines=(L[r.gid]||{})[r.ath];if(!lines)continue;
-      for(const [st,x] of Object.entries(lines)){const p=E.pmf(r,st,fit),act=E.val(r.y,st),mm=E.means(r,st,fit),conf=E.confidence(r,st,fit);
-        const at=(Ln)=>{const q=E.probAt(p,Ln),n=q.over+q.under||1;return{p:q.over/n,push:q.push}};
-        const mPs=Ln=>E.MODELS.map(k=>{const q=E.probAt(E.pmf(r,st,fit,{mu:mm[k]}),Ln),n=q.over+q.under||1;return q.over/n});
-        const S=E.summary(p);
-        entries.push({d:r.d,w:W,gid:r.gid,ath:r.ath,name:r.name,st,act,mean:mm.F,median:S.median,fair:E.fairLine(p),models:mm,conf:conf.lv,dis:conf.disagree,home:r.home,minProj:r.mMean,minAct:r.actMin,
-          open:x.oOpen!=null&&x.uOpen!=null?{l:x.lOpen,o:x.oOpen,u:x.uOpen,pm:M.devig(x.oOpen,x.uOpen)[0],...at(x.lOpen),mPs:mPs(x.lOpen),pmf:p}:null,
-          close:x.oClose!=null&&x.uClose!=null?{l:x.lClose,o:x.oClose,u:x.uClose,pm:M.devig(x.oClose,x.uClose)[0],...at(x.lClose)}:null})}}}
-  /* k per stat, walk-forward: week W uses opening lines from earlier evaluated weeks */
-  const kBy={},yOf=(e,l)=>e.act>l?1:e.act<l?0:null;
-  for(const W of evalW){kBy[W]={};for(const st of E.ALL){const tr=entries.filter(e=>e.w<W&&e.st===st&&e.open&&yOf(e,e.open.l)!=null).map(e=>({pAi:e.open.p,pm:e.open.pm,y:yOf(e,e.open.l)}));kBy[W][st]=M.fitK(tr)}}
-  /* grades and picks at opening prices */
-  const picks=[];for(const e of entries){if(!e.open)continue;const k=kBy[e.w][e.st].k,kN=kBy[e.w][e.st].n;
-    const c=M.compare({pmf:e.open.pmf,line:e.open.l,over:e.open.o,under:e.open.u,k,kN,conf:{lv:e.conf},modelPs:e.open.mPs,fresh:"live"});e.cmp=c;
-    const b=c.best,y=yOf(e,e.open.l),res=y==null?"P":(b.side==="o"?y:1-y)?"W":"L",pl=res==="P"?0:res==="W"?M.dec(b.price)-1:-1;
-    let clv=null;if(e.close&&e.close.l===e.open.l){clv=(b.side==="o"?e.close.pm:1-e.close.pm)-(b.side==="o"?e.open.pm:1-e.open.pm)}
-    const A=c.aiBest;let aiClv=null;if(e.close&&e.close.l===e.open.l){aiClv=(A.side==="o"?e.close.pm:1-e.close.pm)-(A.side==="o"?e.open.pm:1-e.open.pm)}
-    picks.push({y,aiSide:A.side,aiPrice:A.price,aiP:A.pAi,aiEv:A.evAi,aiNear:M.near50(A.pAi,A.price),aiClv,d:e.d,ath:e.ath,name:e.name,st:e.st,line:e.open.l,side:b.side,price:b.price,p:b.p,pAi:b.pAi,pm:b.pMkt,ev:b.ev,evLo:b.evLo,grade:c.grade,k,res,pl,clv,conf:e.conf,act:e.act,mean:e.mean,near:M.near50(b.pCond,b.price),minErr:e.minAct-e.minProj})}
-  /* daily Top 10: Sharpline's strongest own opinions (AI-only EV at the real price), one per player, close to 50/50, not low confidence */
-  const top=[];const byDay={};picks.forEach(p=>(byDay[p.d]=byDay[p.d]||[]).push(p));
-  for(const [d,a] of Object.entries(byDay)){const seen=new Set();a.filter(p=>p.aiNear&&p.aiEv!=null&&p.conf!=="Low").sort((x,y)=>y.aiEv-x.aiEv).forEach(p=>{if(top.filter(t=>t.d===d).length>=10||seen.has(p.ath))return;seen.add(p.ath);
-    const y=p.y,res=y==null?"P":(p.aiSide==="o"?y:1-y)?"W":"L";top.push({...p,side:p.aiSide,price:p.aiPrice,p:p.aiP,ev:p.aiEv,res,pl:res==="P"?0:res==="W"?M.dec(p.aiPrice)-1:-1,clv:p.aiClv,rank:top.filter(t=>t.d===d).length+1})})}
-  /* summaries */
-  const sum=a=>{const g=a.filter(p=>p.res!=="P"),w=g.filter(p=>p.res==="W").length,pl=a.reduce((s,p)=>s+p.pl,0),cl=a.filter(p=>p.clv!=null);
-    return{n:a.length,won:w,lost:g.length-w,winPct:g.length?+(100*w/g.length).toFixed(1):null,roi:a.length?+(100*pl/a.length).toFixed(1):null,units:+pl.toFixed(2),
-      predicted:a.length?+(100*a.reduce((s,p)=>s+p.p/(1-0),0)/a.length).toFixed(1):null,clv:cl.length?+(100*cl.reduce((s,p)=>s+p.clv,0)/cl.length).toFixed(2):null}};
-  const by=(a,f)=>{const o={};a.forEach(x=>{const k=f(x);(o[k]=o[k]||[]).push(x)});return Object.fromEntries(Object.entries(o).map(([k,v])=>[k,sum(v)]))};
+      for(const [st,x] of Object.entries(lines)){if(x.oOpen==null||x.uOpen==null)continue;const p=E.pmf(r,st,fit),act=E.val(r.y,st),mm=E.means(r,st,fit),S=E.summary(p);
+        const q=E.probAt(p,x.lOpen),n=q.over+q.under||1;
+        entries.push({d:r.d,w:W,gid:r.gid,ath:r.ath,name:r.name,st,act,mean:mm.F,median:S.median,models:mm,
+          open:{l:x.lOpen,o:x.oOpen,u:x.uOpen,pm:M.devig(x.oOpen,x.uOpen)[0],p:q.over/n,push:q.push},
+          close:x.oClose!=null&&x.uClose!=null?{l:x.lClose,o:x.oClose,u:x.uClose,pm:M.devig(x.oClose,x.uClose)[0]}:null})}}}
+  const yOf=(e,l)=>e.act>l?1:e.act<l?0:null;
+  /* blend per stat, walk-forward */
+  const blendBy={};for(const W of evalW){blendBy[W]={};for(const st of E.ALL){const tr=entries.filter(e=>e.w<W&&e.st===st&&yOf(e,e.open.l)!=null).map(e=>({pm:e.open.pm,pAi:e.open.p,y:yOf(e,e.open.l)}));blendBy[W][st]=fitBlend(tr)}}
+  entries.forEach(e=>{e.open.final=PC.blend(blendBy[e.w][e.st],e.open.pm,e.open.p)});
+  /* picks at the opening price, from the same decision function the app uses */
+  const picks=entries.map(e=>{const R=PC.decide({pOver:e.open.final,push:e.open.push,over:e.open.o,under:e.open.u});const y=yOf(e,e.open.l);
+    const res=y==null?"P":(R.side==="o"?y:1-y)?"W":"L",pl=res==="P"?0:res==="W"?M.dec(R.price)-1:-1;
+    let clv=null;if(e.close&&e.close.l===e.open.l){clv=(R.side==="o"?e.close.pm:1-e.close.pm)-(R.side==="o"?e.open.pm:1-e.open.pm)}
+    const ai=PC.decide({pOver:e.open.p,push:e.open.push,over:e.open.o,under:e.open.u});
+    return{d:e.d,w:e.w,name:e.name,ath:e.ath,st:e.st,line:e.open.l,side:R.side,price:R.price,p:R.pCond,ev:R.ev,res,pl,clv,act:e.act,median:e.median,
+      ai:{side:ai.side,price:ai.price,p:ai.pCond,ev:ai.ev,res:y==null?"P":(ai.side==="o"?y:1-y)?"W":"L",clv:e.close&&e.close.l===e.open.l?(ai.side==="o"?e.close.pm:1-e.close.pm)-(ai.side==="o"?e.open.pm:1-e.open.pm):null}}});
+  picks.forEach(p=>{p.ai.pl=p.ai.res==="P"?0:p.ai.res==="W"?M.dec(p.ai.price)-1:-1});
+  /* grades, with the S cap (3 a day, highest EV first) */
+  const byDay={};picks.forEach(p=>(byDay[p.d]=byDay[p.d]||[]).push(p));
+  Object.values(byDay).forEach(a=>PC.gradeSlate(a,p=>p.ev).forEach((g,i)=>{a[i].grade=g}));
+  const sum=a=>{const g=a.filter(p=>p.res!=="P"),w=g.filter(p=>p.res==="W").length;return{n:a.length,won:w,lost:g.length-w,push:a.length-g.length,winRate:wilson(w,g.length),roi:ci(a.map(p=>p.pl)),clv:ci(a.filter(p=>p.clv!=null).map(p=>p.clv)),predicted:a.length?+(a.reduce((s,p)=>s+p.p,0)/a.length).toFixed(4):null}};
+  const by=(a,f)=>{const o={};a.forEach(x=>{const k=f(x);(o[k]=o[k]||[]).push(x)});return Object.fromEntries(Object.entries(o).sort().map(([k,v])=>[k,sum(v)]))};
+  /* probability quality on the same opening lines: final vs market vs the model alone */
+  const decided=entries.filter(e=>yOf(e,e.open.l)!=null);
+  const score=(a,f)=>{let l=0,b=0;a.forEach(e=>{const y=yOf(e,e.open.l),p=f(e);l+=ll(p,y);b+=(p-y)**2});return{logLoss:+(l/a.length).toFixed(4),brier:+(b/a.length).toFixed(4)}};
+  const prob=a=>a.length?{n:a.length,final:score(a,e=>e.open.final),market:score(a,e=>e.open.pm),model:score(a,e=>e.open.p),
+    finalMinusMarket:ci(a.map(e=>{const y=yOf(e,e.open.l);return ll(e.open.final,y)-ll(e.open.pm,y)})),modelMinusMarket:ci(a.map(e=>{const y=yOf(e,e.open.l);return ll(e.open.p,y)-ll(e.open.pm,y)}))}:null;
+  const calTable=(a,f)=>PC.BUCKETS.map(([lo,hi])=>{const s=a.filter(e=>f(e)>=lo&&f(e)<hi),k=s.filter(e=>yOf(e,e.open.l)).length,W=wilson(k,s.length);return{bLo:lo,bHi:hi,range:`${Math.round(lo*100)}-${Math.min(100,Math.round(hi*100))}%`,predicted:s.length?+(s.reduce((t,e)=>t+f(e),0)/s.length).toFixed(4):null,n:W.n,rate:W.rate,ciLo:W.lo,ciHi:W.hi}});
+  /* projection accuracy by model */
   const accStat={};E.STATS.forEach(s=>{const o={};E.MODELS.concat("F").forEach(mk=>{let ae=0,se=0,b=0;proj.forEach(p=>{const e=p.y[s]-p.st[s][mk];ae+=Math.abs(e);se+=e*e;b+=e});o[mk]={mae:+(ae/proj.length).toFixed(3),rmse:+Math.sqrt(se/proj.length).toFixed(3),bias:+(b/proj.length).toFixed(3)}});accStat[s]=o});
-  const prob=(sel,which)=>{const a=entries.filter(e=>e[which]&&e.act!==e[which].l&&(!sel||sel(e)));if(!a.length)return null;let ai=0,mk=0,ba=0,bm=0;a.forEach(e=>{const y=e.act>e[which].l?1:0;ai+=ll(e[which].p,y);mk+=ll(e[which].pm,y);ba+=(e[which].p-y)**2;bm+=(e[which].pm-y)**2});
-    return{n:a.length,logLossAI:+(ai/a.length).toFixed(4),logLossMarket:+(mk/a.length).toFixed(4),brierAI:+(ba/a.length).toFixed(4),brierMarket:+(bm/a.length).toFixed(4)}};
-  const calib=[[0,.3],[.3,.4],[.4,.45],[.45,.5],[.5,.55],[.55,.6],[.6,.7],[.7,1.01]].map(([lo,hi])=>{const a=entries.filter(e=>e.close&&e.act!==e.close.l&&e.close.p>=lo&&e.close.p<hi);return{range:`${Math.round(lo*100)}-${Math.min(100,Math.round(hi*100))}%`,n:a.length,predicted:a.length?+(100*a.reduce((s,e)=>s+e.close.p,0)/a.length).toFixed(1):null,won:a.length?+(100*a.filter(e=>e.act>e.close.l).length/a.length).toFixed(1):null}});
-  const perModel={};E.MODELS.forEach((mk,j)=>{const a=entries.filter(e=>e.open&&e.act!==e.open.l);let s=0;a.forEach(e=>s+=ll(e.open.mPs[j],e.act>e.open.l?1:0));perModel[mk]={n:a.length,logLoss:+(s/a.length).toFixed(4)}});
-  /* the distribution checked on its own terms: does 80% of results land in the 10th-90th range, and half above the fair line? */
-  const cov=entries.filter(e=>e.open),inRange=cov.filter(e=>{const S=E.summary(e.open.pmf);return e.act>=S.p10&&e.act<=S.p90}).length,overFair=cov.filter(e=>e.act>e.fair).length,underFair=cov.filter(e=>e.act<e.fair).length;
-  const dkMae=entries.filter(e=>e.close&&e.st==="pts"),aiMae=dkMae.reduce((a,e)=>a+Math.abs(e.act-e.mean),0)/(dkMae.length||1),mkMae=dkMae.reduce((a,e)=>a+Math.abs(e.act-e.close.l),0)/(dkMae.length||1);
-  const selfCheck={n:cov.length,in10to90:+(100*inRange/cov.length).toFixed(1),overFairLine:+(100*overFair/(overFair+underFair)).toFixed(1),pointsMaeAI:+aiMae.toFixed(2),pointsMaeDKline:+mkMae.toFixed(2),pointsN:dkMae.length};
-  const fairVsDk=entries.filter(e=>e.close).map(e=>e.fair-e.close.l),gap=fairVsDk.length?+(fairVsDk.reduce((a,b)=>a+Math.abs(b),0)/fairVsDk.length).toFixed(2):null;
-  const bets=picks.filter(p=>["S","A","B"].includes(p.grade));
-  const out={updated:new Date().toISOString(),version:opt.version||null,params,method:"walk-forward by week; each week priced by models fitted only on earlier weeks; market lines joined after projection",
-    weeks:evalW.map(W=>({w:W,from:rows.find(r=>wk(r.d)===W).d,trainRows:rows.filter(r=>wk(r.d)<W).length,k:Object.fromEntries(Object.entries(kBy[W]).map(([s,v])=>[s,v.k]))})),
-    playerGames:proj.length,lines:entries.length,projection:accStat,probability:{close:prob(null,"close"),open:prob(null,"open"),byStat:Object.fromEntries(E.ALL.map(s=>[s,prob(e=>e.st===s,"close")]))},
-    calibration:calib,perModel,selfCheck,avgFairGapFromDK:gap,
-    bets:{all:sum(bets),byGrade:by(picks,p=>p.grade||"none"),bySide:by(bets,p=>p.side==="o"?"Over":"Under"),byStat:by(bets,p=>p.st)},
-    allSides:{bySide:by(picks,p=>p.side==="o"?"Over":"Under")},
-    top10:{all:sum(top),byRank:by(top,p=>String(p.rank)),top3:sum(top.filter(p=>p.rank<=3)),bottom7:sum(top.filter(p=>p.rank>3)),rank1:sum(top.filter(p=>p.rank===1)),rest:sum(top.filter(p=>p.rank>1)),days:Object.keys(byDay).length,list:top.slice(-60).map(p=>({d:p.d,rank:p.rank,name:p.name,st:p.st,side:p.side,line:p.line,price:p.price,p:+p.p.toFixed(3),ev:+p.ev.toFixed(3),grade:p.grade,res:p.res,act:p.act,mean:+p.mean.toFixed(1)}))}};
-  const last=evalW.at(-1),fit=E.fitCut(rows,params),kAll={};
-  for(const st of E.ALL){const tr=entries.filter(e=>e.st===st&&e.open&&yOf(e,e.open.l)!=null).map(e=>({pAi:e.open.p,pm:e.open.pm,y:yOf(e,e.open.l)}));kAll[st]=M.fitK(tr)}
-  fit.k=Object.fromEntries(Object.entries(kAll).map(([s,v])=>[s,v.k]));fit.kInfo=kAll;fit.through=rows.at(-1).d;fit.version=opt.version||null;fit.params=params;
+  /* does rank predict results? ten a day, one per player, sides within 40-60%, ranked by calibrated EV and by the model alone */
+  const rankCheck=view=>{const top=[];Object.values(byDay).forEach(a=>{const seen=new Set();let r=0;const V=a.map(p=>view(p)).filter(v=>v.p>=.4&&v.p<=.6);V.sort((x,y)=>y.ev-x.ev).forEach(v=>{if(r>=10||seen.has(v.ath))return;seen.add(v.ath);r++;top.push({...v,rank:r})})});
+    const g=top.filter(p=>p.res!=="P");let corr=null;if(g.length>=20){const xs=g.map(p=>p.rank),ys=g.map(p=>p.pl),mx=xs.reduce((s,v)=>s+v,0)/xs.length,my=ys.reduce((s,v)=>s+v,0)/ys.length;
+      corr=+(xs.reduce((s,v,i)=>s+(v-mx)*(ys[i]-my),0)/Math.sqrt(xs.reduce((s,v)=>s+(v-mx)**2,0)*ys.reduce((s,v)=>s+(v-my)**2,0))).toFixed(3)}
+    return{days:Object.keys(byDay).length,all:sum(top),rank1:sum(top.filter(p=>p.rank===1)),top3:sum(top.filter(p=>p.rank<=3)),rest:sum(top.filter(p=>p.rank>3)),byRank:by(top,p=>String(p.rank).padStart(2,"0")),corrRankVsReturn:corr}};
+  const calibByStat={};E.ALL.forEach(st=>{calibByStat[st]=calTable(decided.filter(e=>e.st===st),e=>e.open.final)});
+  const blendNow={};for(const st of E.ALL){blendNow[st]=fitBlend(decided.filter(e=>e.st===st).map(e=>({pm:e.open.pm,pAi:e.open.p,y:yOf(e,e.open.l)})))}
+  const out={updated:new Date().toISOString(),version:opt.version||null,params,
+    method:"Walk-forward by week. Projections from earlier games only; the market blend, calibration and model weights from earlier weeks only. Bets priced at DraftKings' opening line and price; the closing price is used only for closing-line value. Grades from expected value at the price (S 8%+, at most 3 a day; A 4%+; B 2%+; C -1.5% to 2%; D -5% to -1.5%; F below). Intervals are 95%.",
+    weeks:evalW.map(W=>({w:W,from:rows.find(r=>wk(r.d)===W).d,trainGames:rows.filter(r=>wk(r.d)<W).length,blend:Object.fromEntries(Object.entries(blendBy[W]).map(([s,v])=>[s,{c:v.c,z:v.cZ??null,n:v.n}]))})),
+    playerGames:proj.length,lines:entries.length,projection:accStat,
+    probability:{all:prob(decided),byStat:Object.fromEntries(E.ALL.map(st=>[st,prob(decided.filter(e=>e.st===st))]))},
+    calibration:{final:calTable(decided,e=>e.open.final),model:calTable(decided,e=>e.open.p),market:calTable(decided,e=>e.open.pm)},
+    bets:{all:sum(picks.filter(p=>["S","A","B"].includes(p.grade))),byGrade:by(picks,p=>p.grade),bySide:by(picks.filter(p=>["S","A","B"].includes(p.grade)),p=>p.side==="o"?"Over":"Under")},
+    rankCheck:{calibratedEv:rankCheck(p=>p),modelOnly:rankCheck(p=>({...p,...p.ai,ath:p.ath,d:p.d}))},blendNow};
+  const fit=E.fitCut(rows,params);fit.blend=blendNow;fit.calib=calibByStat;fit.through=rows.at(-1).d;fit.version=opt.version||null;fit.params=params;
+  out.ensembleWeights=fit.w;
   return{out,fit,entries,picks,rows}}
 if(process.argv[1]&&process.argv[1].endsWith("backtest.mjs")){
   const cur=loadParams(),over=process.argv[2]&&process.argv[2].startsWith("{")?JSON.parse(process.argv[2]):{};const params={...cur.params,...over};
-  const t0=Date.now(),R=run(params,{version:cur.version});writeJSON("data/engine/backtest.json",R.out);const F=R.fit;writeJSON("data/engine/fit.json",F);
-  if(!process.argv.includes("--quiet"))console.log(JSON.stringify({secs:((Date.now()-t0)/1000).toFixed(1),lines:R.out.lines,prob:R.out.probability.close,open:R.out.probability.open,proj:R.out.projection.pts,perModel:R.out.perModel,bets:R.out.bets.all,top10:R.out.top10.all,self:R.out.selfCheck,k:F.k,w:F.w.pts,kap:F.kap,rho:F.rho},null,1))}
+  const t0=Date.now(),R=run(params,{version:cur.version});writeJSON("data/engine/backtest.json",R.out);writeJSON("data/engine/fit.json",R.fit);
+  if(!process.argv.includes("--quiet")){const o=R.out;console.log(JSON.stringify({secs:((Date.now()-t0)/1000).toFixed(1),lines:o.lines,prob:o.probability.all,proj:o.projection.pts,w:o.ensembleWeights,bets:o.bets.byGrade,
+    blend:Object.fromEntries(Object.entries(o.blendNow).map(([k,v])=>[k,[v.a,v.b,v.c,v.cZ]])),rank:o.rankCheck},null,1))}}

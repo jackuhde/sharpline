@@ -148,9 +148,7 @@ function accHTML(){const A=LSg("sl_pred_agg",{}),days=Object.keys(A).sort();cons
 
 /* sections under the tracker: your performance vs the model's numbers, the model's own Top List record, prediction accuracy, backtest */
 function extras(box){if(!box)return;try{if(BETS.length)box.insertAdjacentHTML("beforeend",perfHTML(filter(BETS)))}catch(e){console.warn(e)}
-  try{if(window.SLRecs)box.insertAdjacentHTML("beforeend",SLRecs.html())}catch(e){console.warn(e)}
-  try{box.insertAdjacentHTML("beforeend",accHTML())}catch(e){console.warn(e)}
-  try{if(window.SLRecs)box.insertAdjacentHTML("beforeend",SLRecs.backtestHTML())}catch(e){console.warn(e)}}
+  /* Dec 1 review: the Tracker shows your own bets and record only. The model's record and backtest live on the Methodology page. */}
 function addLegObj(R){if(!R)return;if(R.odds==null){toast("Enter your book's price first");return}if(SLIP.some(l=>l.key===R.key)){toast("Already in the slip");return}
   SLIP.push({...R,id:Date.now()+Math.random(),res:null});saveSlip();paintSlip();toast(`Added to parlay slip (${SLIP.length} leg${SLIP.length===1?"":"s"})`)}
 /* ---------- add a bet by hand: any NBA game on today's slate or any NFL game this week, including games already underway or

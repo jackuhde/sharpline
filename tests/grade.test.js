@@ -60,9 +60,9 @@ t("grades are symmetric in side: an Under is graded like an Over",G({p:.57,o:+10
 /* the live app and the published model agree */
 {const root=path.join(__dirname,".."),html=fs.readFileSync(path.join(root,"index.html"),"utf8"),M=JSON.parse(fs.readFileSync(path.join(root,"model.json"),"utf8"));
  const def=html.match(/const PM_DEFAULT=(\{[^}]*\})/);const keys=def?Object.keys(Function("return "+def[1])()).sort().join():"";
- t("index.html built-in weights have the same terms as model.json",keys===Object.keys(M.weights).sort().join());
+ t("the old market-anchored prop model (model.json) is gone from the app",!/fetch\("model\.json/.test(html));
  t("model.json has no level terms (intercept 0, market weight 1)",M.weights.b0===0&&M.weights.mkt===1);
- t("every centered feature is computed by the app",Object.values(M.center||{}).every(c=>Object.keys(c).every(k=>new RegExp("\\b"+k+":").test(html))));
+ t("props take their numbers from the canonical record",/function propRec\(/.test(html)&&/SLProps\.build\(/.test(html));
  t("model.json has per-stat k and market calibration for every stat",["Points","Rebounds","Assists","3-Pointers","Pts+Reb+Ast"].every(st=>M.catK[st]!=null&&M.mktCal&&M.mktCal[st]));
  t("k never above 1 or below 0",Object.values(M.catK).every(k=>k>=0&&k<=1));
  t("app loads rank.js before using it",/<script src="rank\.js\?v=\d+"><\/script>/.test(html));
@@ -75,10 +75,10 @@ t("grades are symmetric in side: an Under is graded like an Over",G({p:.57,o:+10
  t("NFL no longer drops grades above 62%",!/x\.p<=\.62/.test(src));}
 {const h=require("fs").readFileSync(require("path").join(__dirname,"..","index.html"),"utf8");
  /* Nov 23 2026: no share of the slate is forced into any tier; the slate rank is shown with the real grade */
- t("slate grades use every tier, S to F, by share of the slate",/let g=q<\.03\?"S":q<\.12\?"A":q<\.30\?"B":q<\.60\?"C":q<\.85\?"D":"F";if\(r\.near===false&&"SAB"\.includes\(g\)\)g="C"/.test(h));
- t("near-50/50 sides rank first so S/A/B go to them",/b\.near!==false\)-\(a\.near!==false\)\|\|b\.ev-a\.ev/.test(h));
+ t("no slate-grade letters: one grade, from EV",!/q<\.03\?"S"/.test(h)&&/SLProps\.gradeSlate\(L,r=>r\.ev\)/.test(h));
+ t("ranking uses the displayed EV",/L\.sort\(\(a,b\)=>b\.ev-a\.ev\)/.test(h));
  t("top list requires a near-50/50 side",/SLRank\.near50\(c\.p,c\.price,SET\.band\)&&TOP_GRADES/.test(h));
- t("slate rank shown as plain text, never as a second letter",/ranked \$\{ordinal\(REL\[x\.base\]\.rank\)\} of \$\{REL_N\} priced props tonight/.test(h)&&!/value grade \$\{gradeNow\(x\.base\)\}/.test(h));}
+ t("slate rank shown as plain text, never as a second letter",/ranked \$\{ordinal\(rk\.rank\)\} of \$\{REL_N\}/.test(h)&&!/value grade \$\{gradeNow\(x\.base\)\}/.test(h));}
 {const h=require("fs").readFileSync(require("path").join(__dirname,"..","index.html"),"utf8");
  t("row refresh keeps the slate grade on props",/if\(key\[0\]==="p"&&REL\[key\]\)gt\.outerHTML=relTag\(key\)/.test(h));}
 console.log(`${pass} passed, ${fail} failed`);process.exitCode=fail?1:0;

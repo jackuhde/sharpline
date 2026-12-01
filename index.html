@@ -591,6 +591,10 @@ header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,rgba(7
 .sheet{position:fixed;inset:0;z-index:60;display:none}
 .addbtn.mine-btn{border-color:rgba(232,184,75,.45);color:var(--acc2)}
 .sheet.on{display:block}
+.pricebtn{font:800 13px Archivo;color:var(--ink);background:var(--s2);border:1px solid var(--line2);border-radius:10px;padding:8px 12px;cursor:pointer}.pricebtn i{font-style:normal;color:var(--mute);font-size:11px}
+.act-body{display:flex;flex-direction:column;gap:8px;padding:6px 0 4px}.act-b{font:800 15px Archivo;color:var(--ink);background:var(--s2);border:1px solid var(--line2);border-radius:12px;padding:14px;text-align:left;cursor:pointer}.act-b.in{border-color:var(--acc)}
+.tipq{display:inline-block;margin-left:4px;width:15px;height:15px;border-radius:50%;border:1px solid var(--line2);font:800 10px/13px Archivo;text-align:center;color:var(--mute);cursor:help;vertical-align:1px}
+.grade.g-na{background:transparent;border:1px dashed var(--line2);color:var(--mute)}
 /* ---------- fantasy football (Nov 26 2026) ---------- */
 #v-ff .ff-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .ff-lgs,.ff-wk,.ff-f{display:flex;flex-direction:column;gap:4px;font:800 10.5px Archivo;letter-spacing:.6px;text-transform:uppercase;color:var(--mute)}
@@ -1047,6 +1051,8 @@ html,body{overscroll-behavior-y:none}
   <p class="sheet-p" id="oddsNote"></p><div id="oddsBody"></div>
   <div class="addall" style="justify-content:flex-end;margin-top:12px"><button class="addbtn" data-oddsclear="1">Clear my odds</button><button class="addbtn in" data-oddsclose="1">Done</button></div>
 </div></div>
+<div class="sheet" id="actSheet"><div class="sheet-bg" data-actclose="1"></div><div class="sheet-in act-in">
+  <div class="sheet-h"><div><div class="eyebrow" id="actEyebrow">Bet</div><h2 id="actTitle">Choose</h2></div><button class="x" data-actclose="1">×</button></div><div id="actBody" class="act-body"></div></div></div>
 <div class="sheet" id="setSheet"><div class="sheet-bg" data-setclose="1"></div><div class="sheet-in">
   <div class="sheet-h"><div><div class="eyebrow">Sharpline</div><h2>Settings</h2></div><button class="x" data-setclose="1">×</button></div>
   <div id="acctBox"></div>
@@ -1062,28 +1068,29 @@ html,body{overscroll-behavior-y:none}
   <button data-v="ff"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9.5" ry="5.6" transform="rotate(-40 12 12)"/><path d="M9.6 14.4l4.8-4.8M10.3 11.6l2.1 2.1M11.8 10.1l2.1 2.1"/></svg>Fantasy</button>
 </nav>
 <div class="toast" id="toast"></div>
-<script src="teams.js?v=1796154879"></script>
-<script src="ocrparse.js?v=1796154879"></script>
-<script src="rank.js?v=1796154879"></script>
-<script src="nfl-model.js?v=1796154879"></script>
-<script src="live.js?v=1796154879"></script>
-<script src="profile.js?v=1796154879"></script>
-<script src="follow.js?v=1796154879"></script>
-<script src="sync.js?v=1796154879"></script>
-<script src="fantasy.js?v=1796154879"></script>
-<script src="engine.js?v=1796154879"></script>
-<script src="ailines.js?v=1796154879"></script>
-<script src="tracker2.js?v=1796154879"></script>
-<script src="recs.js?v=1796154879"></script>
-<script src="gamemodel.js?v=1796154879"></script>
-<script src="corr.js?v=1796154879"></script>
-<script src="livegame.js?v=1796154879"></script>
-<script src="nfl.js?v=1796154879"></script>
-<script src="nfl-profile.js?v=1796154879"></script>
-<script src="betparse.js?v=1796154879"></script>
-<script src="layout.js?v=1796154879"></script>
-<script src="vision.js?v=1796154879"></script>
-<script src="scanner.js?v=1796154879"></script>
+<script src="props-core.js?v=1796156073"></script>
+<script src="teams.js?v=1796156073"></script>
+<script src="ocrparse.js?v=1796156073"></script>
+<script src="rank.js?v=1796156073"></script>
+<script src="nfl-model.js?v=1796156073"></script>
+<script src="live.js?v=1796156073"></script>
+<script src="profile.js?v=1796156073"></script>
+<script src="follow.js?v=1796156073"></script>
+<script src="sync.js?v=1796156073"></script>
+<script src="fantasy.js?v=1796156073"></script>
+<script src="engine.js?v=1796156073"></script>
+<script src="ailines.js?v=1796156073"></script>
+<script src="tracker2.js?v=1796156073"></script>
+<script src="recs.js?v=1796156073"></script>
+<script src="gamemodel.js?v=1796156073"></script>
+<script src="corr.js?v=1796156073"></script>
+<script src="livegame.js?v=1796156073"></script>
+<script src="nfl.js?v=1796156073"></script>
+<script src="nfl-profile.js?v=1796156073"></script>
+<script src="betparse.js?v=1796156073"></script>
+<script src="layout.js?v=1796156073"></script>
+<script src="vision.js?v=1796156073"></script>
+<script src="scanner.js?v=1796156073"></script>
 <script>
 
 const TEAMS={"Atlanta Hawks":["ATL","#E03A3E","#C1D32F"],"Boston Celtics":["BOS","#007A33","#BA9653"],"Brooklyn Nets":["BKN","#222","#888"],"Charlotte Hornets":["CHA","#1D1160","#00788C"],"Chicago Bulls":["CHI","#CE1141","#111"],"Cleveland Cavaliers":["CLE","#860038","#FDBB30"],"Dallas Mavericks":["DAL","#00538C","#B8C4CA"],"Denver Nuggets":["DEN","#0E2240","#FEC524"],"Detroit Pistons":["DET","#C8102E","#1D42BA"],"Golden State Warriors":["GSW","#1D428A","#FFC72C"],"Houston Rockets":["HOU","#CE1141","#C4CED4"],"Indiana Pacers":["IND","#002D62","#FDBB30"],"Los Angeles Clippers":["LAC","#C8102E","#1D428A"],"Los Angeles Lakers":["LAL","#552583","#FDB927"],"Memphis Grizzlies":["MEM","#5D76A9","#12173F"],"Miami Heat":["MIA","#98002E","#F9A01B"],"Milwaukee Bucks":["MIL","#00471B","#EEE1C6"],"Minnesota Timberwolves":["MIN","#0C2340","#78BE20"],"New Orleans Pelicans":["NOP","#0C2340","#C8102E"],"New York Knicks":["NYK","#006BB6","#F58426"],"Oklahoma City Thunder":["OKC","#007AC1","#EF3B24"],"Orlando Magic":["ORL","#0077C0","#C4CED4"],"Philadelphia 76ers":["PHI","#006BB6","#ED174C"],"Phoenix Suns":["PHX","#1D1160","#E56020"],"Portland Trail Blazers":["POR","#E03A3E","#222"],"Sacramento Kings":["SAC","#5A2D81","#63727A"],"San Antonio Spurs":["SAS","#8a96a0","#111"],"Toronto Raptors":["TOR","#CE1141","#111"],"Utah Jazz":["UTA","#002B5C","#F9A01B"],"Washington Wizards":["WAS","#002B5C","#E31837"]};
@@ -1194,8 +1201,13 @@ function recHTML(key){const gi0=key[0]==="l"?LINES[+key.slice(1)].g:key[0]==="p"
   let a=sgd("a"),b=sgd("b");const assumed=[];
   if(a==null||(a>-100&&a<100)){a=-110;assumed.push("a")}if(b==null||(b>-100&&b<100)){b=-110;assumed.push("b")}
   let sides,far=false,Lshow,disagree=null;const oneSide=assumed.length===1?(assumed[0]==="a"?1:0):null;
-  let ouPush=null;
-  if(m.type==="ou"){const L=num(v.L)!=null?Math.abs(num(v.L)):m.l;Lshow=L;far=Math.abs(L-m.l)>(m.per>=.07?1.5:3);const anc=anchorsOf(key,m);
+  let ouPush=null,R=null;
+  /* props: the canonical record at your line and prices, with DraftKings' two-sided price as the market prior */
+  if(m.type==="ou"&&key[0]==="p"){const L=num(v.L)!=null?Math.abs(num(v.L)):m.l;Lshow=L;far=Math.abs(L-m.l)>(m.per>=.07?1.5:3);
+    R=propRec(+key.slice(1),{line:L,over:a,under:b,book:BOOK});
+    if(R.pOverFinal==null){recCls[key]="na";recBest[key]=null;return`<b>Can't grade this yet</b><small>${esc2(R.why.join("; "))}. Enter both sides of ${poss(BOOK)} price, or wait for DraftKings' two-sided line.</small>`}
+    ouPush=R.push;sides=[{lbl:"Over "+L,p:R.pOverFinal*(1-R.push),o:a,c:"o"},{lbl:"Under "+L,p:(1-R.pOverFinal)*(1-R.push),o:b,c:"u"}]}
+  else if(m.type==="ou"){const L=num(v.L)!=null?Math.abs(num(v.L)):m.l;Lshow=L;far=Math.abs(L-m.l)>(m.per>=.07?1.5:3);const anc=anchorsOf(key,m);
     /* exact Over / Under / push at the entered line from the stat's own distribution (rank.js probsAt), anchored at each posted line */
     const PR=anc.map(a=>SLRank.probsAt(m.st,a,m.pO,L)),pO=Math.min(...PR.map(r=>r.over)),pU=Math.min(...PR.map(r=>r.under));ouPush=Math.max(...PR.map(r=>r.push));
     if(anc.length>1)disagree=[Math.min(...anc),Math.max(...anc)];sides=[{lbl:"Over "+L,p:pO,o:a,c:"o"},{lbl:"Under "+L,p:pU,o:b,c:"u"}]}
@@ -1204,7 +1216,7 @@ function recHTML(key){const gi0=key[0]==="l"?LINES[+key.slice(1)].g:key[0]==="p"
     sides=[{lbl:m.A+" ML",p:m.pA,o:a,c:"n"},{lbl:m.B+" ML",p:1-m.pA,o:b,c:"n"}]}
   let push=0;if(m.type==="ou")push=ouPush||0;
   else if(m.type!=="ml"){const Lp=sgd("L")??m.lnA;if(Number.isInteger(Lp)){push=Math.min(.15,pushAt(m.pA,-m.lnA,-Lp,m.sd));sides.forEach(x=>x.p=Math.max(.01,x.p-push/2))}}
-  sides.forEach(x=>{x.push=push;x.ev=evPush(x.p,push,x.o)});const best=oneSide!=null?sides[oneSide]:(sides[0].ev>=sides[1].ev?sides[0]:sides[1]);
+  sides.forEach(x=>{x.push=push;x.ev=evPush(x.p,push,x.o)});const best=oneSide!=null?sides[oneSide]:(sides[0].ev>=sides[1].ev?sides[0]:sides[1]);best.rec=R;
   const evs=x=>(x.ev>=0?"+":"")+(x.ev*100).toFixed(1)+"%";
   const real=!assumed.length||oneSide!=null;
   const fo=key[0]==="c"&&(custOf(+key.slice(1))||{}).fo&&!m.proj;
@@ -1241,11 +1253,13 @@ function threeNums(key,best,m,real){const k=key[0],i=+key.slice(1),out={mkt:null
       if(q){pO=devig(q.o,q.u)[0];l0=q.l;out.mktSrc=q.src+" "+fmtAm(q.o)+"/"+fmtAm(q.u);out.mk1=2}else if(qc){pO=qc.oc/(qc.oc+qc.uc);l0=qc.l;out.mktSrc=qc.src+" "+qc.oc+"¢/"+qc.uc+"¢";out.mk1=1}
       else if(q1){pO=q1.o!=null?imp(q1.o)-.02:1-(imp(q1.u)-.02);l0=q1.l;out.mktSrc=q1.src+" one side only";out.mk1=1}}
     else{const C=custOf(i);if(!C.fo){pO=devig(C.o,C.u)[0];l0=C.l;out.mktSrc=C.bk+" "+fmtAm(C.o)+"/"+fmtAm(C.u)}}
-    if(pO!=null){const po=shiftP(pO,l0,L,sdFor(st,l0));out.mkt=adj(isOver(best.lbl)?po:1-po)}
-    if(k==="p"&&SUG[i].pt){const pt=SUG[i].pt,MDx=PROPS[i]&&propModel(PROPS[i],L),MD0=SUG[i].model,po=MDx?MDx.pm+catK(PROPS[i].st)*(MDx.p-MDx.pm):MD0?SLRank.probsAt(PROPS[i].st,SUG[i].l,MD0.pm+catK(PROPS[i].st)*(MD0.p-MD0.pm),L).over:pt.pOver(L);out.proj=adj(isOver(best.lbl)?po:1-po);out.projSrc=`projects ${pt.m}`;out.disagree=pt.disagree;out.pt=pt}
+    if(pO!=null&&k!=="p"){const po=shiftP(pO,l0,L,sdFor(st,l0));out.mkt=adj(isOver(best.lbl)?po:1-po)}
+    if(k==="p"){const R=best.rec||(SUG[i]&&SUG[i].rec);if(R){const so=isOver(best.lbl),cv=p=>p==null?null:so?p:1-p;
+        out.mkt=cv(R.pOverMarket);out.mktSrc=R.market_line!=null&&R.market_line!==L?`DraftKings at ${R.market_line}, moved to ${L}`:"DraftKings, vig removed";out.mk1=out.mkt!=null?2:0;
+        out.proj=cv(R.pOverModel);out.projSrc=R.model_median!=null?`median ${R.model_median}`:"no distribution";out.final=cv(R.pOverFinal);out.rec=R}}
     else{const pr=projP(name,st,L);if(pr){out.proj=adj(isOver(best.lbl)?pr.pO:1-pr.pO);out.projSrc=`avg ${pr.m}${pr.basis?" ("+pr.basis+")":""}`}}
     if(k==="c")out.basis=custOf(i).fo?"projection only (no other book)":"market price you entered";
-    else{const priced=PROPS[i].q.some(q=>q.o!=null||q.u!=null||q.oc!=null||q.uc!=null);out.basis=out.mk1===2?"market price":out.mk1===1?"one-sided or thin market price":priced?"market price":SUG[i].proj!=null?"blend: 70% book line, 30% projection":"book line only (50/50)"}
+    else out.basis=out.rec&&out.rec.model_weight&&out.rec.model_weight.c>0?"the market price blended with Sharpline's model at its tested weight":"the market's no-vig price (the model has no tested edge on this stat)";
     return out}
   if(k==="l"){const Ln=LINES[i],G=SNAP[Ln.g],mk=G.mk.find(x=>x.k.startsWith(Ln.m));out.basis="market price";out.projSrc="no team model yet";
     if(!mk)return out;let fp=null;
@@ -1259,12 +1273,13 @@ function threeNums(key,best,m,real){const k=key[0],i=+key.slice(1),out={mkt:null
     return out}
   return out}
 /* Confidence = how much to trust the estimate, separate from how big the edge is. */
-function confFor(key,best,T3,far,disagree){let sc=0;const why=[];if(disagree){sc--;why.push("books disagree on the line")}const k=key[0],i=+key.slice(1);
+function confFor(key,best,T3,far,disagree){if(key[0]==="p"){const R=T3&&T3.rec;const c=R&&R.confidence;return c&&c.lv?{lv:c.lv,why:[c.text]}:{lv:null,why:[c?c.text:"no record"]}}
+  let sc=0;const why=[];if(disagree){sc--;why.push("books disagree on the line")}const k=key[0],i=+key.slice(1);
   if(T3.mkt!=null&&T3.mk1===1){sc+=1;why.push("thin or one-sided price")}else if(T3.mkt!=null){sc+=k==="l"?3:2;why.push("market price available")}else why.push("no market price");
   if(k==="p"&&SUG[i]&&SUG[i].model){sc++;why.push("backtested prop model")}
   else if(T3.pt){if(T3.pt.disagree){sc--;why.push(`player averages (${T3.pt.mPlayer}) and market (${T3.pt.mMarket}) disagree`)}else if(T3.pt.mPlayer!=null){sc++;why.push("player averages and market agree")}}
   else if(T3.proj!=null){const d=Math.abs(T3.proj-best.p);if(d<=.07){sc++;why.push("projection agrees")}else if(d>.12){sc--;why.push("projection disagrees")}}
-  const st=k==="p"?PROPS[i].st:k==="c"?(custOf(i)||{}).st:null;if(VOLATILE.includes(st)){sc--;why.push("volatile stat")}
+  const st=k==="c"?(custOf(i)||{}).st:null;if(["Steals","Blocks","Turnovers"].includes(st)){sc--;why.push("volatile stat")}
   if(far){sc--;why.push("far from posted line")}
   if(STALE){sc--;why.push("lines may be old")}
   {const f=freshOf(key);if(f.lv==="aging"||f.lv==="stale"){sc--;why.push("market data needs verifying")}}
@@ -1272,9 +1287,9 @@ function confFor(key,best,T3,far,disagree){let sc=0;const why=[];if(disagree){sc
   if(k==="p"&&PROPS[i].mates){sc--;why.push(PROPS[i].mates.join(" and ")+" out, role may change")}
   const fl=k==="p"?(PROPS[i].flag||""):"";if(/ruled out|questionable|doubtful/i.test(fl)){sc=Math.min(sc,0);why.push("injury status")}
   return{lv:sc>=3?"High":sc>=2?"Medium":"Low",why}}
-const confTag=c=>c?`<span class="conf c-${c.lv}">${c.lv} confidence</span>`:"";
+const confTag=c=>c&&c.lv?`<span class="conf c-${c.lv}" title="${esc2((c.why||[]).join("; "))}">${c.lv} confidence</span>`:"";
 function t3HTML(T,best,conf){const cell=(lbl,v,sub)=>`<div class="n3"><div class="k">${lbl}</div><div class="v">${v==null?"–":pct(v)}</div><div class="s">${sub||""}</div></div>`;
-  return`<div class="three3">${cell("Market fair",T.mkt,T.mkt==null?"no price":T.mktSrc)}${cell("Sharpline proj",T.proj,T.proj==null?(T.projSrc||"no averages"):T.projSrc)}${cell("Book implied",T.book,T.book==null?"enter odds":"incl. vig")}</div>
+  return`<div class="three3">${cell("Market no-vig",T.mkt,T.mkt==null?"no price":T.mktSrc)}${cell("Model alone",T.proj,T.proj==null?(T.projSrc||"no averages"):T.projSrc)}${T.final!==undefined?cell("Final chance",T.final,"used for EV"):""}${cell("Book implied",T.book,T.book==null?"enter odds":"incl. vig")}</div>
   <div class="cfrow">${confTag(conf)}<span>Edge uses ${T.basis}. ${(w=>w.charAt(0).toUpperCase()+w.slice(1))(conf.why.join(", "))}.</span></div>`}
 /* market reference line, and how many points Fliff's line beats it by for the chosen side */
 /* every line a source has posted for this prop (plus my suggestion's line) */
@@ -1347,8 +1362,6 @@ const SAVED=LS0("sl_saved",{});
 function nameOf(key){const k=key[0],i=+key.slice(1);if(k==="c"){const C=custOf(i);return{name:C.p,g:C.g,icon:()=>avatar(C.p,C.tm),stat:C.st}}if(k==="p")return{name:PROPS[i].p,g:PROPS[i].g,icon:()=>avatar(PROPS[i].p,PROPS[i].tm),stat:PROPS[i].st};
   const L=LINES[i],G=SNAP[L.g];return{name:mu(G)+" · "+L.m,g:L.g,icon:()=>logo(G.home),stat:L.m}}
 /* a researched spot only stands if tonight's projection picks the same side at the same line */
-function topAgrees(x){if(x.k!=="p")return true;const g=SUG[x.i];if(!g.pt)return true;const w=x.pick.split(" "),side=/^Over/.test(w[0])?"o":"u";return g.s===side&&+w[1]===g.l}
-const topP=x=>x.k==="p"&&SUG[x.i].pt?SUG[x.i].p:x.p;
 /* ================= Top List ranking (reworked Nov 19, 2026) =================
    Every DraftKings prop Sharpline's backtested model can price is a candidate: one row per player and stat, at the
    line DraftKings posts (or your book's line and odds when you entered them), on the side the model prefers at the
@@ -1361,21 +1374,17 @@ const topP=x=>x.k==="p"&&SUG[x.i].pt?SUG[x.i].p:x.p;
    added when its edge is exceptional (2x your minimum and 5%+, High confidence), labeled as correlated.
    Nothing is added to fill space: if few bets qualify, the list is short and says so. */
 const CAT_K_DEF=0; /* a stat with no tested record is priced at DraftKings' no-vig chance */
-const catK=st=>{const k=PM_META&&PM_META.catK&&PM_META.catK[st];return k==null?CAT_K_DEF:k};
-const catRec=st=>PM_META&&PM_META.catRec&&PM_META.catRec[st]||null;
+
 function oppOf(x){const G=SNAP[x.g];if(!G)return"";return nick(x.tm)===nick(G.home)?G.away:G.home}
+/* a Top List candidate: the prop's canonical record (or the record at your entered odds), nothing recomputed */
 function propCand(i){const x=PROPS[i],g=SUG[i],k="p"+i;if(!x||!g||!g.model||YN[x.st]||OUT.has(normN(x.p)))return null;
   const fresh=freshOf(k);if(fresh.lv==="started")return null;
-  let side=g.s,p=g.p,price=g.bp,line=g.l,mine=false,book="DraftKings";
-  if(hasMine(k)){recHTML(k);const b=recBest[k];if(b&&!b.assumed){side=/^Over/.test(b.lbl)?"o":"u";p=b.p;price=b.o;line=b.L;mine=true;book=BOOK}}
-  if(price==null)return null;
-  /* g.p already counts only the share of the model's move that held up for this category (applyProjections) */
-  const MD=g.model,kk=catK(x.st),pmS=side==="o"?MD.pm:1-MD.pm,pA=p,pRawS=side==="o"?MD.p:1-MD.p;
-  const lbl=(side==="o"?"Over ":"Under ")+line,conf=baseConf(k,lbl,pA,price,line);
-  const q=x.q.find(q=>q.live&&q.l===line)||x.q.find(q=>q.l===line)||{};
-  const GB=gradeOf(k,{lbl,p:pA,o:price,push:mine&&recBest[k]?recBest[k].push||0:0},conf,{L:line,l0:g.l});
-  return{grade:GB.g,evLo:GB.evLo,gb:GB,src:mine?"saved":"live",key:k,base:k,ath:normN(x.p),name:x.p,tm:x.tm,opp:oppOf(x),gi:x.g,st:x.st,side,line,price,book,mine,
-    ev:evOf(pA,price),evRaw:line===g.l?evOf(pRawS,price):null,p:pA,pRaw:pRawS,pm:pmS,imp:imp(price),kk,proj:g.proj,conf,fresh,parts:MD.parts,hits:MD.hits,n10:MD.n,
+  let R=g.rec,mine=false,book="DraftKings";
+  if(hasMine(k)){recHTML(k);const b=recBest[k];if(b&&!b.assumed&&b.rec){R={...b.rec,side:/^Over/.test(b.lbl)?"o":"u",price:b.o,ev:b.ev,grade:b.grade,final_prob:b.p/(1-(b.push||0))};mine=true;book=BOOK}}
+  if(!R||R.price==null||R.ev==null)return null;
+  const q=x.q.find(q=>q.live&&q.l===R.line)||x.q.find(q=>q.l===R.line)||{},lbl=(R.side==="o"?"Over ":"Under ")+R.line;
+  return{rec:R,grade:R.grade,evLo:null,src:mine?"saved":"live",key:k,base:k,ath:normN(x.p),name:x.p,tm:x.tm,opp:oppOf(x),gi:x.g,st:x.st,side:R.side,line:R.line,price:R.price,book,mine,
+    ev:R.ev,p:R.final_prob,pRaw:R.model_prob,pm:R.market_novig_prob,imp:imp(R.price),proj:R.model_median,conf:R.confidence&&R.confidence.lv?{lv:R.confidence.lv,why:[R.confidence.text]}:null,fresh,
     inj:x.live&&x.live.lv!=="out"?x.live.txt:null,mates:x.mates,lOpen:q.lOpen??null,oOpen:q.oOpen??null,uOpen:q.uOpen??null,
     head:`${x.p} ${lbl} ${STAT[x.st]||x.st}`,why:g.why}}
 /* ================= slate coverage report =================
@@ -1414,44 +1423,25 @@ function slateReport(shown){const R={games:[],raw:0,alts:0,markets:[],byReason:{
   return R}
 /* only B, A and S grades are recommended; C is borderline and D/F are never listed (they stay visible on the Props board) */
 const TOP_GRADES=["B","A","S"];
-function gradeOfCand(c){if(c.grade)return c.grade;try{c.grade=gradeNow(c.base)}catch(e){c.grade="F"}return c.grade}
+function gradeOfCand(c){try{return gradeNow(c.base)||c.grade||null}catch(e){return c.grade||null}}
 function topItems(){
+  computeRel();
   const pool=[];PROPS.forEach((x,i)=>{const c=propCand(i);if(c)pool.push(c)});
   const have=new Set(pool.map(c=>c.base));
-  /* other sources keep their own numbers: researched spots (game lines, props the model can't price) and your saved finds on custom rows or lines */
-  TOP.forEach((x,n)=>{const base=x.k+x.i;if(have.has(base)||SAVED[base]||!topAgrees(x))return;const E=EDV[base];if(E&&E.a&&E.b)return;
-    const lv=topLive(x);if(lv===false)return;const bp=lv?lv.bp:x.bp!==undefined?x.bp:(x.k==="p"?SUG[x.i].bp:LINES[x.i].bp);if(bp==null||(!lv&&/^only if/i.test(x.cond||"")))return;
-    const N=nameOf(base);have.add(base);pool.push({src:"built",n,key:"t"+n,base,ath:x.k==="p"?normN(N.name):"line:"+base,name:N.name,gi:N.g,st:N.stat,price:bp,book:lv?"DraftKings":"research",ev:evOf(topP(x),bp),p:topP(x),imp:imp(bp),conf:builtConf(x,bp),fresh:freshOf(base),head:x.head,why:x.why})});
-  Object.values(SAVED).forEach(S=>{if(have.has(S.key))return;if(S.key[0]==="c"&&!custOf(+S.key.slice(1)))return;const N=nameOf(S.key);have.add(S.key);
+  /* your saved finds on custom rows and game lines keep the numbers you entered */
+  Object.values(SAVED).forEach(S=>{if(have.has(S.key))return;if(S.key[0]==="c"&&!custOf(+S.key.slice(1)))return;if(S.key[0]==="p")return;const N=nameOf(S.key);have.add(S.key);
     pool.push({src:"saved",key:"f"+S.key,base:S.key,ath:S.key[0]==="l"?"line:"+S.key:normN(N.name),name:N.name,gi:N.g,st:N.stat,price:S.o,book:BOOK,mine:true,ev:S.ev,p:S.p,imp:imp(S.o),conf:S.conf,fresh:freshOf(S.key),head:(S.key[0]!=="l"?N.name+" ":"")+S.lbl+(S.key[0]!=="l"?" "+(STAT[N.stat]||N.stat):""),why:S.why||""})});
-  /* coverage: what was scanned, and why anything couldn't be priced */
-  const live=PROPS.filter(x=>x.lp&&!YN[x.st]),gi=new Set(live.map(x=>x.g));
-  topItems.scan={props:live.length,players:new Set(live.map(x=>normN(x.p))).size,games:gi.size,priced:pool.filter(c=>c.src!=="built"&&c.parts).length,
-    noLog:live.filter(x=>{const P=projOf(x.p);return!P||!P.g10||P.g10.length<3}).length,started:live.filter(x=>started(x.g)).length};
   topItems.verify=pool.filter(c=>c.ev>=SET.minEdge&&(c.fresh.lv==="stale"||c.inj));
-  const ok=pool.filter(c=>c.ev>0&&c.fresh.lv!=="stale"&&c.fresh.lv!=="started"&&!c.inj),Q=ok.filter(c=>c.ev>=SET.minEdge&&passConf(c.conf)&&SLRank.near50(c.p,c.price,SET.band)&&TOP_GRADES.includes(gradeOfCand(c))).sort((a,b)=>(b.evLo??b.ev)-(a.evLo??a.ev)||b.ev-a.ev);
-  topItems.hidden=ok.filter(c=>c.ev>=SET.minEdge&&!passConf(c.conf)).length;
-  topItems.lopsided=ok.filter(c=>c.ev>=SET.minEdge&&!SLRank.near50(c.p,c.price,SET.band)).length;
-  /* selection rules live in rank.js (selectTop) so they can be tested on their own */
-  Q.forEach(c=>{c.confLv=c.conf&&c.conf.lv});
-  const SEL=SLRank.selectTop(Q.map(c=>({...c,conf:c.confLv})),{max:10,perPlayer:SET.perPlayer,perGame:SET.perGame,minEdge:SET.minEdge});
+  const ok=pool.filter(c=>c.fresh.lv!=="stale"&&c.fresh.lv!=="started"&&!c.inj);
+  const Q=ok.filter(c=>c.ev>=SET.minEdge&&passConf(c.conf)&&SLRank.near50(c.p,c.price,SET.band)&&TOP_GRADES.includes(gradeOfCand(c))).sort((a,b)=>b.ev-a.ev);
+  topItems.hidden=ok.filter(c=>c.ev>=SET.minEdge&&TOP_GRADES.includes(gradeOfCand(c))&&!passConf(c.conf)).length;
+  topItems.lopsided=ok.filter(c=>c.ev>=SET.minEdge&&TOP_GRADES.includes(gradeOfCand(c))&&!SLRank.near50(c.p,c.price,SET.band)).length;
+  const SEL=SLRank.selectTop(Q.map(c=>({...c,conf:c.conf&&c.conf.lv})),{max:10,perPlayer:SET.perPlayer,perGame:SET.perGame,minEdge:SET.minEdge});
   const byBase=Object.fromEntries(Q.map(c=>[c.base,c])),out=SEL.out.map(o=>{const c=byBase[o.base];if(o.corr){const first=SEL.out.find(x=>x.ath===o.ath&&x.base!==o.base);c.corr=first?byBase[first.base].head:null}return c}),taken=new Set(out.map(c=>c.base));
-  topItems.qual=Q;topItems.held=SEL.held;
-  /* below the line: the closest bets that don't qualify yet, players not already listed, one each, never counted as picks */
-  /* below the line: the closest options tonight by expected return, graded C or better on their own value (no forced tiers), overlap-aware, never counted as picks */
-  computeRel();
-  const BA=ok.concat(pool).filter(c=>!taken.has(c.base)&&REL[c.base]&&["S","A","B"].includes(REL[c.base].g)&&c.fresh.lv!=="stale"&&c.fresh.lv!=="started"&&c.fresh.lv!=="aging"&&!c.inj&&SLRank.near50(c.p,c.price,SET.band))
-    .sort((a,b)=>REL[a.base].rank-REL[b.base].rank).map(c=>({...c,ev:REL[c.base].ev}));
-  topItems.watch=SLRank.selectTop(BA.filter((c,j,a)=>a.findIndex(d=>d.base===c.base)===j),{max:Math.max(0,10-out.length),perPlayer:"1x",perGame:"3",minEdge:-1}).out;
-  topItems.qualified=Q.length;
+  topItems.qual=Q;topItems.held=SEL.held;topItems.qualified=Q.length;
+  /* closest, not recommended: the best EVs that don't qualify, one per player, sides close to 50/50; shown collapsed and muted */
+  const seen=new Set();topItems.watch=ok.filter(c=>!taken.has(c.base)&&SLRank.near50(c.p,c.price,SET.band)).sort((a,b)=>b.ev-a.ev).filter(c=>{if(seen.has(c.ath))return false;seen.add(c.ath);return true}).slice(0,5);
   return out}
-function builtConf(x,price){try{const base=x.k+x.i,m=model(base),w=x.pick.split(" ");const lbl=w[1]==="ML"?w[0]+" ML":w[0]+" "+w[1];
-  const best={lbl,p:x.p,o:price,L:parseFloat(w[1]),push:0};return confFor(base,best,threeNums(base,best,m,true),false)}catch(e){return null}}
-/* board spots with no posted price: shown as a watch list, never ranked on a guessed -110 */
-/* a researched spot on a prop DraftKings now posts: same line -> use the live price; line moved -> the live row replaces it */
-function topLive(x){if(x.k!=="p")return null;const P=PROPS[x.i],g=SUG[x.i];if(!P||!P.lp)return null;const L=parseFloat(x.pick.split(" ")[1]);
-  if(L!==g.l)return false;return g.bp!=null?{bp:g.bp}:false}
-function watchItems(){const out=[];TOP.forEach((x,n)=>{const base=x.k+x.i;if(SAVED[base]||!topAgrees(x))return;const E=EDV[base];if(E&&E.a&&E.b)return;if(topLive(x)!=null)return;const bp=x.bp!==undefined?x.bp:(x.k==="p"?SUG[x.i].bp:LINES[x.i].bp);if(bp==null||/^only if/i.test(x.cond||""))out.push({n,base,key:"t"+n,p:topP(x),head:x.head,cond:x.cond,why:x.why})});return out}
 function saveFind(key){const b=recBest[key];
   if(!b){toast("Enter both odds first");return}
   if(b.assumed){toast("Enter the odds first");return}
@@ -1640,193 +1630,55 @@ const STAT_COMP={"Points":["pts"],"Rebounds":["reb"],"Assists":["ast"],"3-Pointe
 const COUNT_ST={"3-Pointers":1,"Steals":1,"Blocks":1,"Turnovers":1};
 function gameSpread(gi){const e=LIVE.ev&&LIVE.ev[gi];if(e&&e.odds&&e.odds.spread&&e.odds.spread.home!=null)return Math.abs(e.odds.spread.home);
   const G=SNAP[gi],mk=G&&G.mk.find(m=>m.k.startsWith("Spread"));return mk?Math.abs(parseFloat(mk.k.split(" ").pop())):0}
-function projTonight(i){const x=PROPS[i];if(!x)return null;const st=x.st,comp=STAT_COMP[st],P=projOf(x.p),why=[];
-  if(OUT.has(normN(x.p)))return null;
-  if(YN[st])return projYN(x,P);
-  /* market estimate */
-  const ls=x.q.filter(q=>typeof q.l==="number").map(q=>q.l).sort((a,b)=>a-b);if(!ls.length)return null;
-  const lv=x.q.find(q=>q.live&&q.o!=null&&q.u!=null);
-  const Lm=lv?lv.l:ls[Math.floor((ls.length-1)/2)],sdM=sdFor(st,Lm);let mMarket=Lm,mkt="book line "+Lm;
-  const q2=lv||x.q.find(q=>q.l===Lm&&q.o!=null&&q.u!=null),qc=x.q.find(q=>q.l===Lm&&q.oc!=null&&q.uc!=null);
-  const pm=q2?devig(q2.o,q2.u)[0]:qc?qc.oc/(qc.oc+qc.uc):null;
-  if(pm!=null){mMarket=COUNT_ST[st]?poisMean(pm,Lm):Lm-sdM*invPhi(1-pm);mkt=`market ${Math.round(mMarket*10)/10} (${Lm} at ${q2?fmtAm(q2.o)+"/"+fmtAm(q2.u):qc.oc+"¢/"+qc.uc+"¢"})`}
-  /* player estimate */
-  let mPlayer=null,w=0;
-  if(P&&comp&&comp.every(c=>P[c]!=null)){mPlayer=comp.reduce((a,c)=>a+projMean(P,c),0);
-    const l10=P.l10&&comp.every(c=>P.l10[c]!=null);w=pm==null?(l10?.6:.5):(l10?.45:.35);why.push(l10?"season and last 10":"season average");if(P.min&&P.l10min)why.push("minutes trend");
-    const sp=gameSpread(x.g);if(sp>7){const f=Math.max(.94,1-.006*(sp-7));mPlayer*=f;if(f<=.99)why.push(`blowout risk (${sp}-pt spread, -${Math.round((1-f)*100)}%)`)}
-    if(x.mates&&(P.pts||0)>=10){let b=0;x.mates.forEach(n=>{const o=projOf(n);if(o&&o.pts>=15)b+=.05*o.pts/20});b=Math.min(.1,b);if(b>0){mPlayer*=1+b;why.push(`${x.mates.join(", ")} out (+${Math.round(b*100)}%)`)}}}
-  const m=mPlayer==null?mMarket:w*mPlayer+(1-w)*mMarket;
-  const disagree=mPlayer!=null&&Math.abs(mPlayer-mMarket)>Math.max(2,.1*Lm)&&Math.sign(mPlayer-Lm)!==Math.sign(mMarket-Lm||-(mPlayer-Lm));
-  return{pm,m:Math.round(m*10)/10,mPlayer:mPlayer==null?null:Math.round(mPlayer*10)/10,mMarket:Math.round(mMarket*10)/10,Lm,w,why,mkt,disagree,
-    pOver:L=>{const raw=COUNT_ST[st]?poisOver(m,L):1-Phi((L-m)/sdFor(st,m));return Math.min(.95,Math.max(.05,.5+.85*(raw-.5)))}}}
-/* double double / triple double: Yes is stored as Over 0.5.
-   Player estimate = how often he has done it this season (his game log), market estimate = DraftKings' Yes price minus about 4 points of vig. */
-function projYN(x,P){const q=x.q.find(q=>q.o!=null),rate=P?(x.st==="Double Double"?P.dd:P.td):null;
-  const pm=q?Math.max(.01,imp(q.o)-.04):null;if(rate==null&&pm==null)return null;
-  const w=rate!=null&&pm!=null?(P.gp>=8?.5:.35):rate!=null?1:0,p=w*(rate||0)+(1-w)*(pm||0);
-  const why=[rate!=null?`done it in ${Math.round(rate*100)}% of his games${P.gp?` (${P.gp} played)`:""}`:"no game log"],mkt=pm!=null?`DraftKings Yes ${fmtAm(q.o)} (about ${Math.round(pm*100)}% after vig)`:"no market price";
-  return{yn:1,m:null,mPlayer:rate,mMarket:pm,Lm:.5,w,why,mkt,disagree:rate!=null&&pm!=null&&Math.abs(rate-pm)>.2,
-    pOver:()=>Math.min(.95,Math.max(.01,p))}}
-/* every board prop takes its pick, chance and tier from tonight's projection */
-/* ================= prop model (since Nov 19, 2026; rebuilt Nov 22) =================
-   Fit on every DraftKings pregame prop line this season (scripts/props-model, refit nightly into model.json).
-   It starts exactly at DraftKings' own no-vig chance and adjusts it only by how this player, tonight, differs from the typical
-   prop of the same stat (season and recent averages against the line, recent hit rate, minutes, bench role, back-to-back,
-   teammates out). Each stat then counts only the share of those moves that held up when tested week by week on games the
-   model hadn't seen (catK). There is no term that moves every prop one way: the old ones produced about 95% Unders. */
-const PM_DEFAULT={b0:0,mkt:1,gapS:0.038,gap10:0.0398,hot:-0.1025,bench:-0.0526,minTr:0.1455,b2b:0.0447};
-let PMW=PM_DEFAULT,PM_META=null;
-fetch("model.json?t="+Math.floor(Date.now()/36e5),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.weights&&j.weights.mkt!=null){PMW=j.weights;PM_META=j;if(PROPS.length){applyProjections();renderAll()}}}).catch(()=>{});
-const etDay=t=>new Date(t).toLocaleDateString("en-CA",{timeZone:"America/New_York"});
-function propModel(x,L){const st=x.st,c=STAT_COMP[st];if(!c||YN[st]||L==null)return null;
-  const q=x.q.find(q=>q.live&&q.l===L&&q.o!=null&&q.u!=null)||x.q.find(q=>/draftkings/i.test(q.src||"")&&q.l===L&&q.o!=null&&q.u!=null);if(!q)return null;
-  const P=projOf(x.p);if(!P||!P.g10||P.g10.length<3||!P.min||c.some(k=>P[k]==null))return null;
-  const sum=r=>c.reduce((a,k)=>a+(r[k]||0),0),s=sum(P),s10=P.l10?sum(P.l10):s,sd=sdFor(st,L),cl=(v,a)=>Math.max(-a,Math.min(a,v));
-  const hits=P.g10.filter(r=>sum(r)>L).length,hr=hits/P.g10.length,min3=P.g10.slice(0,3).reduce((a,r)=>a+r.min,0)/Math.min(3,P.g10.length);
-  const yday=etDay(new Date(DATA_DATE+"T12:00:00Z").getTime()-864e5),b2b=!!P.g10[0].t&&etDay(P.g10[0].t)===yday;
-  const outMates=Object.values(LIVE.inj||{}).filter(j=>j.level==="out"&&nick(j.team)===nick(x.tm)&&normN(j.name)!==normN(x.p)&&((projOf(j.name)||{}).min||0)>=25).map(j=>j.name);
-  const pm=devig(q.o,q.u)[0],lgt=p=>Math.log(p/(1-p)),sg=z=>1/(1+Math.exp(-z)),W=PMW;
-  /* ---- corrected model (Nov 23 2026 review, data/nba/review.json) ----
-     DraftKings' opening NBA prop lines are slow to absorb the player's averages and teammates who are out; by tip the price has
-     moved toward them in every period this season. The same information does not beat the closing price. So the chance is
-     DraftKings' current no-vig chance, moved only by the part of the predicted move still to come: what DraftKings has already
-     moved since it opened is subtracted, a move the other way defers to DraftKings, and the rest fades to nothing by tip. */
-  const MOVE=PM_META&&PM_META.move&&PM_META.move.weights;
-  if(MOVE){const s5=P.g10.slice(0,5).reduce((a,r)=>a+sum(r),0)/Math.min(5,P.g10.length),clp=v=>Math.min(.97,Math.max(.03,v));
-    const fx={gapS:cl((s-L)/sd,2),gap10:cl((s10-L)/sd,2),gap5:cl((s5-L)/sd,2),miss:Math.min(3,outMates.length)};
-    const pred=Object.keys(MOVE).reduce((a,k)=>a+(MOVE[k]||0)*(fx[k]||0),0);
-    let obs=0,pOpen=null;if(q.oOpen!=null&&q.uOpen!=null){const p0=devig(q.oOpen,q.uOpen)[0],l0=q.lOpen!=null?q.lOpen:L;
-      pOpen=l0===L?p0:(r=>r.over/(1-(r.push||0)))(SLRank.probsAt(st,l0,p0,L));obs=lgt(clp(pm))-lgt(clp(pOpen))}
-    const G=SNAP[x.g],hrs=G&&G.tip?(Date.parse(G.tip)-Date.now())/36e5:8,full=(PM_META.move.fullMoveHoursBeforeTip||8),tf=Math.max(0,Math.min(1,hrs/full));
-    const left=!pred?0:!obs?pred:Math.sign(obs)!==Math.sign(pred)?0:Math.sign(pred)*Math.max(0,Math.abs(pred)-Math.abs(obs)),rem=left*tf;
-    const p=sg(lgt(clp(pm))+rem),r1=v=>Math.round(v*10)/10,parts=[];
-    const lab={gapS:`season average ${r1(s)}`,gap10:`last-10 average ${r1(s10)}`,gap5:`last-5 average ${r1(s5)}`,miss:`${outMates.join(", ")} out`};
-    if(pred&&rem)Object.keys(lab).forEach(k=>{const v=(MOVE[k]||0)*(fx[k]||0)/pred*(p-pm);if(Math.abs(v)>=.003)parts.push([v,lab[k]])});parts.sort((a,b)=>Math.abs(b[0])-Math.abs(a[0]));
-    return{p,pm,q,parts,hits,n:P.g10.length,move:1,pred,obs,tf,left,pOpen,pClose:sg(lgt(clp(pm))+left)}}
-  const f={mkt:lgt(Math.min(.97,Math.max(.03,pm))),gapS:cl((s-L)/sd,2),gap10:cl((s10-L)/sd,2),hot:hr-.5,bench:P.min<24?1:0,miss:Math.min(3,outMates.length),
-    minTr:cl(min3/P.min-1,.5),b2b:b2b?1:0,combo:c.length>1?1:0,count:COUNT_ST[st]?1:0};
-  /* each feature is measured against its average for this stat (model.json center), so nothing shifts every prop one way */
-  const C=(PM_META&&PM_META.center&&PM_META.center[st])||{};Object.keys(C).forEach(k=>{if(f[k]!=null)f[k]-=C[k]});
-  const z=Object.keys(f).reduce((a,k)=>a+(W[k]||0)*f[k],W.b0||0),p=sg(z);
-  /* what moved it, in points of Over chance */
-  const d=k=>p-sg(z-(W[k]||0)*f[k]),r1=v=>Math.round(v*10)/10,parts=[];
-  const base=sg((W.b0||0)+(W.mkt||0)*f.mkt)-pm;if(Math.abs(base)>=.005)parts.push([base,"DraftKings Overs hit less often than priced"]);
-  const lab={gapS:`season average ${r1(s)}`,gap10:`last-10 average ${r1(s10)}`,hot:`cleared ${L} in ${hits} of his last ${P.g10.length} (books overprice streaks)`,bench:"bench minutes",
-    miss:`${outMates.join(", ")} out`,minTr:`minutes trend (${r1(min3)} last 3 vs ${r1(P.min)})`,b2b:"second night of a back-to-back",combo:"combo stat"};
-  Object.keys(lab).forEach(k=>{if(!f[k]||Math.abs(f[k])<1e-9)return;const v=d(k);if(Math.abs(v)>=.005)parts.push([v,lab[k]])});parts.sort((a,b)=>Math.abs(b[0])-Math.abs(a[0]));
-  return{p,pm,q,parts,hits,n:P.g10.length}}
-function applyProjections(){PROPS.forEach((x,i)=>{const g=SUG[i];if(g.why0==null)g.why0=g.why;
-  const pt=projTonight(i);g.pt=pt;if(!pt){g.proj=null;return}
-  /* stay within 7 points of the books' no-vig chance at the same line: bigger gaps usually mean news the averages don't know yet */
-  /* the side always follows the projection; the chance is then held near the market, so a side can show under 50% (only worth it at a long enough price) */
-  const raw=pt.pOver(g.l);let pO=raw;g.capped=false;if(!pt.yn&&pt.pm!=null&&pt.Lm===g.l){pO=Math.min(pt.pm+.07,Math.max(pt.pm-.07,raw));g.capped=pO!==raw}
-  if(pt.yn){const q=x.q.find(q=>q.o!=null);if(q&&pt.mMarket!=null)pO=Math.min(pt.mMarket+.07,Math.max(pt.mMarket-.07,pO))}
-  const MD=pt.yn?null:propModel(x,g.l);g.model=MD;
-  const bestAt=side=>{const lv=x.q.some(q=>q.live&&q.l===g.l&&(side==="o"?q.o:q.u)!=null);const pr=x.q.filter(q=>q.l===g.l&&(!lv||q.live)).map(q=>side==="o"?q.o:q.u).filter(v=>v!=null);return pr.length?pr.reduce((b,o)=>dec(o)>dec(b)?o:b,pr[0]):null};
-  let so;if(MD){pO=MD.move?MD.p:MD.pm+catK(x.st)*(MD.p-MD.pm);MD.pAdj=pO;g.capped=false;const bo=bestAt("o"),bu=bestAt("u");so=bo==null?false:bu==null?true:evOf(pO,bo)>=evOf(1-pO,bu)}
-  /* no player model (short game log, or no DraftKings two-sided price at this line): with a market price, use it as is rather than
-     the averages-only projection, which ran low (it lost about 6% in the backtest and leaned Under) */
-  else if(!pt.yn&&pt.pm!=null&&pt.Lm===g.l){pO=pt.pm;g.noModel=true;const bo=bestAt("o"),bu=bestAt("u");so=bo==null?false:bu==null?true:evOf(pO,bo)>=evOf(1-pO,bu)}
-  else so=pt.yn?pO>=.5:raw>=.5;
-  g.s=so?"o":"u";g.p=Math.round((so?pO:1-pO)*1000)/1000;g.proj=pt.m;
-  /* No lean: the chance is DraftKings' own no-vig price (the model's move rounds to nothing, or there is no model) and both
-     sides lose to the vig. Then the "side" would only be the less-bad price, which leaned Under (about 60% of props, from how
-     DraftKings shades Overs), so the board shows "No edge" instead of a side. */
-  g.noLean=!pt.yn&&(g.noModel||(MD&&Math.abs(pO-MD.pm)<.005))&&(()=>{const bo=bestAt("o"),bu=bestAt("u");return!(bo!=null&&evOf(pO,bo)>0)&&!(bu!=null&&evOf(1-pO,bu)>0)})();
-  /* best posted price for the chosen side at this line */
-  /* when DraftKings has a live price at this line, research prices from earlier in the day are out of date */
-  const liveAt=x.q.some(q=>q.live&&q.l===g.l&&(so?q.o:q.u)!=null);
-  const prices=x.q.filter(q=>q.l===g.l&&(!liveAt||q.live)).map(q=>so?q.o:q.u).filter(v=>v!=null);g.bp=prices.length?Math.max(...prices.map(o=>o)):undefined;
-  if(g.bp!=null)g.bp=prices.reduce((b,o)=>dec(o)>dec(b)?o:b,prices[0]);
-  const ev=g.bp!=null?evOf(g.p,g.bp):null;
-  /* backtest: the model's edges held up from about 4% EV; the old average-based method had none, so it can only reach "lean" */
-  g.t=ev==null?"pass":MD?(ev>=.04?"strong":ev>=.02?"lean":"pass"):(ev>=.04&&!pt.disagree?"lean":"pass");
-  if(pt.yn){g.proj=null;g.why=`${so?"Yes":"No"} is about ${pct(g.p)}: ${x.p.split(" ").pop()} has ${pt.why[0]}; ${pt.mkt}.`+(pt.disagree?" His history and the market disagree, so treat it with caution.":"");return}
-  if(MD&&MD.move){const sg2=v=>(v>0?"+":"−")+Math.abs(v*100).toFixed(1),hr=MD.tf>=1?"8+ hours":Math.round(MD.tf*8*10)/10+" hours";
-    g.why=`DraftKings' no-vig price makes Over ${g.l} ${pct1(MD.pm)}${MD.pOpen!=null&&Math.abs(MD.pOpen-MD.pm)>=.005?` (it opened at ${pct1(MD.pOpen)})`:""}. `+
-      (Math.abs(MD.p-MD.pm)>=.001?`DraftKings' opening lines are slow to absorb a player's averages and teammates out, and this season its price has moved toward them by tip. Sharpline expects Over ${pct1(MD.pClose)} by tip`+(MD.parts.length?` (${MD.parts.slice(0,3).map(([v,t])=>`${t} ${sg2(v)}`).join("; ")})`:"")+`; with ${hr} to tip, ${Math.round(MD.tf*100)}% of the part still to come counts, so Over is ${pct1(MD.p)}.`
-        :MD.pred&&MD.left===0&&MD.obs?`DraftKings has already moved as far as his numbers suggest (or the other way), so Sharpline stays at its price.`:MD.pred&&MD.tf===0?`It's close to tip, so Sharpline stays at DraftKings' price.`:`His numbers don't point away from the line, so Sharpline stays at DraftKings' price.`)+
-      ` That makes ${so?"Over":"Under"} ${g.l} about ${pct(g.p)}. Averages-based projection: ${pt.m}.`+(g.why0?` Morning research said: ${g.why0}`:"");return}
-  if(MD){const sg2=v=>(v>0?"+":"−")+Math.abs(v*100).toFixed(1);
-    g.why=`DraftKings' no-vig price makes Over ${g.l} ${pct1(MD.pm)}. Sharpline's model moves that to ${pct1(MD.p)}`+(MD.parts.length?`: ${MD.parts.slice(0,4).map(([v,t])=>`${t} (${sg2(v)})`).join("; ")}.`:".")+
-      (Math.abs(MD.pAdj-MD.p)>=.001?(catK(x.st)<=0?` None of that move is counted for ${STAT_LBL[x.st]||x.st}: tested week by week on games it hadn't seen, the model's moves on this stat did not beat DraftKings' price, so Over stays ${pct1(MD.pAdj)}.`:` Only ${Math.round(catK(x.st)*100)}% of that move is counted for ${STAT_LBL[x.st]||x.st}, the share that held up when tested week by week on games the model hadn't seen, so Over is ${pct1(MD.pAdj)}.`):"")+
-      ` That makes ${so?"Over":"Under"} ${g.l} about ${pct(g.p)}. Averages-based projection: ${pt.m}.`+(g.why0?` Morning research said: ${g.why0}`:"");return}
-  g.why=`Projects ${pt.m} tonight${pt.mPlayer!=null?` (player estimate ${pt.mPlayer} from ${pt.why.join(", ")}; ${pt.mkt})`:` (${pt.mkt}; no player averages on file)`}. That makes ${so?"Over":"Under"} ${g.l} about ${pct(g.p)}.`+
-    (g.capped?` The raw projection was further from DraftKings than that, so the chance is held within 7 points of the market.`:"")+(g.p<.5?` DraftKings leans the other way, so this side only pays off at a long enough price (${fmtAm(toAm(g.p))} or better).`:"")+(pt.disagree?` Player averages and the market disagree here, so treat it with caution.`:"")+(g.why0?` Morning research said: ${g.why0}`:"")});pickSKeys()}
-/* ---------- letter grades: S (best) to F ----------
-   Start from the difference (edge), then drop a step for each reason the estimate is shaky:
-   no posted price behind my estimate, a thin prediction market, a volatile stat, or a line far from the market. */
+/* (Dec 1 2026 review) The old averages projection (projTonight/projYN) and the market-anchored MOVE model (propModel, model.json)
+   were removed: every prop now takes its numbers from the canonical record below. */
+/* ================= the canonical prop record (Dec 1 2026 review) =================
+   Every prop's numbers come from one place: props-core.js build(), fed by Sharpline's own distribution for the player and stat
+   (data/engine/lines/latest.json, built from box scores only), the market's two-sided price as the prior, and the per-stat blend
+   and calibration fitted walk-forward (scripts/engine/backtest.mjs). Top List, Props, the model-only view, profiles and
+   entered odds all read SUG[i].rec or propRec(); nothing else computes a chance, a projection, an EV or a grade for a prop. */
+let ENG=null,ENGP=new Map();
+function loadEngine(){return fetch("data/engine/lines/latest.json?t="+Math.floor(Date.now()/3e5),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;ENG=j;window.ENG=j;ENGP=new Map();
+  (j.games||[]).forEach(g=>(g.players||[]).forEach(p=>{ENGP.set(normN(p.name),{p,g})}));if(PROPS.length){applyProjections();renderAll()}}).catch(()=>{})}
+loadEngine();setInterval(loadEngine,15*6e4);
+const engOf=name=>ENGP.get(normN(name))||null;
+/* DraftKings' two-sided price at the prop's main line: the market prior */
+function dkMarket(i){const x=PROPS[i],g=SUG[i];const q=x.q.find(q=>q.live&&q.l===g.l&&q.o!=null&&q.u!=null)||x.q.find(q=>/draftkings/i.test(q.src||"")&&q.l===g.l&&q.o!=null&&q.u!=null);return q?{line:q.l,over:q.o,under:q.u}:null}
+function propRec(i,o){o=o||{};const x=PROPS[i],g=SUG[i];if(!x||!g)return null;const st=SLProps.DK[x.st],E=engOf(x.p),L=E&&!E.p.out&&st?E.p.lines&&E.p.lines[st]:null;
+  const M=dkMarket(i),line=o.line!=null?o.line:g.l;
+  const why=!ENG?"Sharpline's lines haven't loaded yet":!st?"this stat isn't modeled":!E?"no Sharpline projection for this player today (fewer than 2 recent games, or outside tonight's rotation)":E.p.out?"ruled out on the injury report":!L?"this stat isn't modeled":null;
+  return SLProps.build({player:x.p,team:team(x.tm)[0],opponent:SNAP[x.g]?team(oppOf(x))[0]:null,stat:x.st,line,over:o.over!==undefined?o.over:(M?M.over:null),under:o.under!==undefined?o.under:(M?M.under:null),
+    market:M,pmf:L?L.pmf:null,blend:ENG&&ENG.blend,calib:ENG&&ENG.calib,ts:LIVE.propsTs?new Date(LIVE.propsTs).toISOString():null,version:ENG&&ENG.version,modelMissing:why,book:o.book})}
+window.SLRec=(name,stKey)=>{const i=PROPS.findIndex(x=>normN(x.p)===normN(name)&&SLProps.DK[x.st]===stKey);return i>=0&&SUG[i]?SUG[i].rec:null};
+const pc1=v=>v==null?"–":pct1(v);
+function recWhy(R,x){const sideW=R.side==="o"?"Over":"Under",bits=[];
+  if(R.model_median!=null)bits.push(`Sharpline's own distribution puts ${x.p.split(" ").pop()} at a median of ${R.model_median} ${(STAT_LBL[x.st]||x.st).toLowerCase()} (80% range ${R.model_p10} to ${R.model_p90}), so its fair line is ${R.fair_line} and the model alone gives ${sideW} ${R.line} ${pc1(R.model_prob)}.`);
+  else bits.push(`No Sharpline distribution: ${R.why[0]||"not modeled"}.`);
+  if(R.market_novig_prob!=null)bits.push(`DraftKings' no-vig price says ${pc1(R.market_novig_prob)}.`);
+  if(R.final_prob!=null)bits.push(R.model_weight&&R.model_weight.c>0?`The blend fitted on earlier weeks gives the model weight ${R.model_weight.c}, so the final chance is ${pc1(R.final_prob)}.`:`In walk-forward testing the model hasn't added anything to DraftKings' price on this stat, so the final chance is the market's: ${pc1(R.final_prob)}.`);
+  if(R.ev!=null)bits.push(`At ${fmtAm(R.price)} that is ${fmtEv(R.ev)} expected value (grade ${R.grade}).`);
+  return bits.join(" ")}
+function applyProjections(){PROPS.forEach((x,i)=>{const g=SUG[i];if(g.why0==null)g.why0=g.why;const R=propRec(i);g.rec=R;g.pt=null;
+  g.s=R.side||g.s||"o";g.p=R.final_prob;g.bp=R.price==null?undefined:R.price;g.proj=R.model_median;
+  g.model=R.final_prob!=null&&R.pOverModel!=null?{p:R.pOverModel,pm:R.pOverMarket,pAdj:R.pOverFinal,parts:[]}:null;
+  g.noLean=R.final_prob!=null&&!(R.ev>0);g.t=R.grade&&"SAB".includes(R.grade)?"strong":"pass";g.why=recWhy(R,x)})}
+/* ---------- grades: one per bet, from the final chance's expected value at the displayed price ----------
+   S 8%+ (at most 3 a night), A 4%+, B 2%+, C -1.5% to +2%, D -5% to -1.5%, F below. No second "slate grade" letter. */
 const GRADES=["F","D","C","B","A","S"];
-/* a grade can't outrank its confidence: Low tops out at C, Medium at B, only High can be A or S */
-const capGrade=(g,c)=>{if(!c||!c.lv)return g;const cap=c.lv==="Low"?2:c.lv==="Medium"?3:5;return GRADES[Math.min(GRADES.indexOf(g),cap)]};
-const VOLATILE=["Steals","Blocks","Turnovers"];
-function reliability(key){const k=key[0],i=+key.slice(1);let pen=0,why=[];
-  if(k==="p"){const x=PROPS[i];const priced=x.q.some(q=>q.o!=null||q.u!=null);const thin=x.q.some(q=>q.oc!=null||q.uc!=null);
-    if(!priced&&!thin){pen++;why.push("no posted price")}else if(!priced&&thin){pen++;why.push("thin market")}
-    if(VOLATILE.includes(x.st)){pen++;why.push("volatile stat")}}
-  else if(k==="c"){const C=custOf(i);if(!C)return{pen:9,why:[]};if(C.fo){if(!projP(C.p,C.st,C.l))return{pen:9,why:["no outside line"]};pen++;why.push("projection only")}if(VOLATILE.includes(C.st)){pen++;why.push("volatile stat")}}
-  else{const L=LINES[i];const G=SNAP[L.g];const mk=G.mk.find(m=>m.k.startsWith(L.m));if(!mk||!mk.fair){pen++;why.push("no market fair line")}}
-  return{pen,why}}
-/* Grades come from rank.js gradeBet: the expected return at the LOW end of the win chance, where the low end subtracts
-   (1) how much DraftKings' no-vig price has overrated this side of this stat this season, plus 1.28 standard errors
-       (model.json mktCal), (2) half of the model's own move away from DraftKings (only partly proven, catK),
-   (3) extra room when the line is away from the posted one. S 7%+, A 3.5%+, B 1%+, C -1%+, D down to -5%, F below.
-   S and A also need confidence, a current price and no injury question. No per-night limit on A or S. */
-let S_KEYS=new Set();function pickSKeys(){}
-function uncOf(st,side,p,pm,L,l0){const C=PM_META&&PM_META.mktCal&&PM_META.mktCal[st];let u=0;
-  if(C){u+=Math.max(0,-(side==="o"?C.overGap:C.underGap))+1.28*C.se}else u+=.03;
-  if(pm!=null)u+=.5*Math.abs(p-pm);
-  if(L!=null&&l0!=null&&L!==l0)u+=.02*Math.abs(L-l0)/SLRank.sdFit(st,l0);
-  return u}
-function gradeOf(key,best,conf,o){o=o||{};const k=key[0],i=+key.slice(1);if(k==="l"){const g=gradeFor(key,best.ev,o.far);return{g:capGrade(g,conf),ev:best.ev,evLo:null,why:[]}}
-  const st=o.st||(k==="p"?PROPS[i].st:(custOf(i)||{}).st),side=/^Over/.test(best.lbl)?"o":"u";
-  let pm=null;if(k==="p"&&SUG[i]&&SUG[i].model){const MD=SUG[i].model;pm=(side==="o"?MD.pm:1-MD.pm);if(o.L!=null&&o.l0!=null&&o.L!==o.l0){const r=SLRank.probsAt(st,o.l0,MD.pm,o.L);pm=side==="o"?r.over:r.under}}
-  const f=freshOf(key),inj=k==="p"&&(PROPS[i].live&&PROPS[i].live.lv!=="out"||/questionable|doubtful/i.test(PROPS[i].flag||""));
-  const C=PM_META&&PM_META.mktCal&&PM_META.mktCal[st];
-  const gb=SLRank.gradeBet({p:best.p,push:best.push||0,o:best.o,u:uncOf(st,side,best.p,pm,o.L,o.l0),conf:conf&&conf.lv,fresh:f.lv==="aging"?"aging":f.lv==="stale"?"stale":f.lv==="started"?"started":"live",inj,validated:!!(C&&C.validated)&&!STALE,cuts:(PM_META&&PM_META.tiers)||SLRank.NBA_TIERS});
-  if(["S","A"].includes(gb.g)&&C&&C.n<300){gb.g="B";gb.why.push("fewer than 300 graded lines for this stat")}
-  if(COUNT_ST[st]&&o.L!=null&&o.l0!=null&&o.L!==o.l0&&["S","A"].includes(gb.g)){gb.g="B";gb.why.push("3-pointer, steal and block prices away from the posted line are unproven (overconfident in testing)")}
-  if(o.far&&gb.g!=="F"){gb.g=SLRank.GRADE_ORDER[Math.max(0,SLRank.GRADE_ORDER.indexOf(gb.g)-1)];gb.why.push("line far from the posted one")}
-  return gb}
-function gradeWhy(GB,best){const sg=v=>(v>=0?"+":"")+(v*100).toFixed(1)+"%";
-  return`Grade ${GB.g}: ${sg(GB.ev)} expected return at ${fmtAm(best.o)}${GB.evLo!=null?`; ${sg(GB.evLo)} if the true chance is only ${pct(GB.pLo)}, the low end of the estimate`:""}.`+
-    (GB.pLo!=null?` Still worth it at ${fmtAm(SLRank.fairPrice(GB.pLo,best.push||0))} or better.`:"")+(GB.why&&GB.why.length?` Held back: ${GB.why.join("; ")}.`:"")}
-/* game lines keep the old EV scale (their own backtest is separate) */
-function gradeFor(key,ev,far){if(ev==null)return"F";
-  let g=ev>=.08?5:ev>=.04?4:ev>=.02?3:ev>=-.015?2:ev>=-.04?1:0;const r=reliability(key);g-=r.pen;if(far)g--;return GRADES[Math.max(0,Math.min(4,g))]}
-function baseGrade(key){const k=key[0],i=+key.slice(1);
-  if(k==="p"){const g=SUG[i];if(g.bp==null)return"F";const lbl=(g.s==="o"?"Over ":"Under ")+g.l;const G=gradeOf(key,{lbl,p:g.p,o:g.bp,push:0},baseConf(key,lbl,g.p,g.bp,g.l),{L:g.l,l0:g.l}).g;
-    /* without the player model the chance is only a price or an average: never above C */
-    return g.model?G:GRADES[Math.min(2,GRADES.indexOf(G))]}
-  if(k==="l"){const L=LINES[i];if(L.bp==null)return"F";return capGrade(gradeFor(key,evOf(L.p,L.bp)),baseConf(key,L.pick,L.p,L.bp,parseFloat(L.pick.split(" ")[1])))}
-  return"F"}
-function baseConf(key,lbl,p,o,L){try{const best={lbl,p,o,L,push:0};return confFor(key,best,threeNums(key,best,model(key),true),false)}catch(e){return null}}
-function gradeNow0(key){const E=EDV[key];if(E&&E.a&&E.b){recHTML(key);const b=recBest[key];if(b&&b.grade)return b.grade}return baseGrade(key)}
-/* props on one player win or lose together: only his strongest prop keeps S or A on a slate, the others show B (computeRel) */
-let DEMOTE=new Set();function gradeNow(key){const g=gradeNow0(key);return DEMOTE.has(key)&&(g==="S"||g==="A")?"B":g}
-const gradeTag=(g,sz)=>`<span class="grade g-${g}${sz?" "+sz:""}">${g}</span>`;
-/* ---------- slate ranking (Nov 23 2026) ----------
-   Props are ranked against each other by expected return at the best price you can get, and each shows its real grade. No
-   share of the slate is forced into any tier: on a night with nothing good, nothing is S, A or B. (Until Nov 23 the top 3%
-   of every slate was labeled S and the top 30% reached the closest-options list regardless of value.) */
+function gradeOf(key,best){return{g:SLProps.gradeFromEv(best.ev),ev:best.ev,evLo:null,pLo:null,why:[]}}
+function gradeWhy(GB,best){return`Grade ${GB.g}: ${fmtEv(GB.ev)} expected value at ${fmtAm(best.o)}. Cut points: S 8%+ (at most 3 a night), A 4%+, B 2%+, C -1.5% to +2%, D -5% to -1.5%, F below.`}
+function gradeFor(key,ev){return SLProps.gradeFromEv(ev)||"F"}
+function baseGrade(key){const k=key[0],i=+key.slice(1);if(k==="p"){const R=SUG[i]&&SUG[i].rec;return R&&R.grade||null}
+  if(k==="l"){const L=LINES[i];return L.bp==null?null:SLProps.gradeFromEv(evOf(L.p,L.bp))}return null}
+function gradeNow0(key){const E=EDV[key];if(E&&(E.a||E.b)){recHTML(key);const b=recBest[key];if(b&&b.grade)return b.grade}return baseGrade(key)}
+function gradeNow(key){const R=REL[key];return R&&R.g?R.g:gradeNow0(key)}
+const gradeTag=(g,sz)=>g?`<span class="grade g-${g}${sz?" "+sz:""}">${g}</span>`:`<span class="grade g-na${sz?" "+sz:""}" title="No grade: needs a two-sided price">–</span>`;
+/* slate pass: rank every priced prop by the EV shown on it, and enforce the S cap (3 a night) */
 let REL={},REL_N=0;
 const ordinal=n=>{const s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
-function relScore(i){const g=SUG[i],key="p"+i;if(!g||g.p==null||started(PROPS[i].g))return null;if(!g.model&&!hasMine(key))return null;
-  if(hasMine(key)){recHTML(key);const b=recBest[key];if(b&&!b.assumed)return{ev:b.ev,side:/^Over/.test(b.lbl)?"o":"u",near:SLRank.near50(b.p,b.o,SET.band)}}
-  if(g.bp==null||YN[PROPS[i].st])return null;const MD=g.model;return{ev:evOf(g.p,g.bp),side:g.s,near:SLRank.near50(g.p,g.bp,SET.band),mv:MD?(g.s==="o"?1:-1)*((MD.pAdj??MD.pm)-MD.pm):0}}
-function computeRel(){REL={};const L=[];PROPS.forEach((x,i)=>{const r=relScore(i);if(r)L.push({key:"p"+i,...r})});
-  /* Nov 28: sides close to a coin flip rank ahead of lopsided ones, so S, A and B go to near-50/50 bets on every slate */
-  L.sort((a,b)=>(b.near!==false)-(a.near!==false)||b.ev-a.ev||(b.mv||0)-(a.mv||0));REL_N=L.length;
-  /* one S/A per player: keep the best-ranked, the rest drop to B */
-  DEMOTE=new Set();const seenP=new Set();L.forEach(r=>{const g=gradeNow0(r.key);if(g!=="S"&&g!=="A")return;const pl=normN(PROPS[+r.key.slice(1)].p);if(seenP.has(pl))DEMOTE.add(r.key);else seenP.add(pl)});
-  /* slate grade (Nov 23, at the user's request): each prop's place against tonight's board, S top 3%, A next 9%, B next 18%,
-     C next 30%, D next 25%, F the rest, so every tier is used on every slate. Shown with a dashed outline; the value grade
-     (does it beat the vig?) is shown next to it on cards and in the tooltip. */
-  /* Nov 28: S, A and B are only for sides close to a coin flip (SET.band); a lopsided side tops out at C */
-  L.forEach((r,j)=>{const q=(j+.5)/L.length;let g=q<.03?"S":q<.12?"A":q<.30?"B":q<.60?"C":q<.85?"D":"F";if(r.near===false&&"SAB".includes(g))g="C";REL[r.key]={g,v:gradeNow(r.key),rank:j+1,ev:r.ev,side:r.side,near:r.near}})}
-function relTag(key,sz){const R=REL[key],v=gradeNow(key);if(!R)return gradeTag(v,sz);
-  return`<span class="grade g-${R.g} rel${sz?" "+sz:""}" title="Slate grade ${R.g}: #${R.rank} of ${REL_N} props tonight by expected return. Value grade ${v}.">${R.g}</span>`}
+function computeRel(){REL={};const L=[];PROPS.forEach((x,i)=>{const key="p"+i;if(started(x.g))return;const v=rowVals(key);if(v.ev==null||!v.priced)return;L.push({key,ev:v.ev,side:v.side})});
+  L.sort((a,b)=>b.ev-a.ev);const G=SLProps.gradeSlate(L,r=>r.ev);REL_N=L.length;L.forEach((r,j)=>{REL[r.key]={rank:j+1,ev:r.ev,side:r.side,g:G[j]}})}
+function relTag(key,sz){return gradeTag(gradeNow(key),sz)}
 
 /* ---------- helpers ---------- */
 const sideCls=s=>s==="o"?"o":s==="u"?"u":"n";
@@ -1847,6 +1699,25 @@ const baseOf=key=>key[0]==="t"?(TOP[+key.slice(1)].k+TOP[+key.slice(1)].i):key[0
 const tracked=key=>{const b=baseOf(key);return BETS.some(x=>x.key===b&&x.date===DATA_DATE)};
 const hasMine=k=>{const E=EDV[k];return!!(E&&E.a&&E.b)};
 function oddsBtn(base){return`<button class="addbtn mine-btn${hasMine(base)?" in":""}" data-myodds="${base}">${hasMine(base)?"✎ Edit "+poss(BOOK)+" odds":"✎ Enter "+poss(BOOK)+" odds"}</button>`}
+/* one-line glossary behind every jargon term (tap the "?" on a phone) */
+const GLOSS={ev:"Expected value: average profit per $1 bet if the chance shown is right. Negative means the price is worse than fair.",
+  final:"Final chance: the market's no-vig chance, moved toward Sharpline's model only as far as walk-forward testing supports.",
+  implied:"Price implies: the chance the odds charge you for, with the sportsbook's cut (vig) included.",
+  novig:"No-vig: the book's two prices with its cut removed, so the two sides add to 100%.",vig:"Vig: the sportsbook's cut, built into both sides of a price.",
+  median:"Median: half of Sharpline's simulated outcomes land at or below this number. The 80% range is the middle 80%.",
+  fair:"Fair price: the odds at which this bet would break even at the final chance.",
+  clv:"Closing-line value: how much the market moved toward your side between your bet and tip-off. Positive CLV is the best early sign of a real edge.",
+  brier:"Brier score: average squared error of the chances (lower is better; always guessing 50% scores 0.25).",
+  logloss:"Log loss: how surprised the chances were by what happened (lower is better; a coin flip scores 0.693)."};
+const tipQ=k=>GLOSS[k]?`<span class="tipq" tabindex="0" role="button" data-gloss="${k}" title="${esc2(GLOSS[k])}">?</span>`:"";
+document.addEventListener("click",e=>{const q=e.target.closest("[data-gloss]");if(q){e.preventDefault();e.stopPropagation();toast(GLOSS[q.dataset.gloss])}},true);
+/* the price itself is the button (Dec 1 review): it opens a small sheet with Track / Add to parlay / Enter my book's odds */
+function priceBtn(key,price,label){return`<button class="pricebtn" data-psheet="${key}" aria-haspopup="dialog">${label?esc2(label)+" ":""}${fmtAm(price)} <i>▾</i></button>`}
+function openAct(key){const N=nameOf(key),on=tracked(key),pl=window.TR2&&TR2.inSlip(key);document.getElementById("actTitle").textContent=N.name+(key[0]==="l"?"":" · "+(STAT_LBL[N.stat]||N.stat));
+  document.getElementById("actBody").innerHTML=`<button class="act-b ${on?"in":""}" data-track="${key}" data-actclose="1">${on?"✓ Tracked":"Track this bet"}</button><button class="act-b ${pl?"in":""}" data-pleg="${key}" data-actclose="1">${pl?"✓ In parlay":"Add to parlay"}</button><button class="act-b" data-myodds="${key}" data-actclose="1">${hasMine(key)?"Edit":"Enter"} ${poss(BOOK)} odds</button>`;
+  document.getElementById("actSheet").classList.add("on")}
+document.addEventListener("click",e=>{const p=e.target.closest("[data-psheet]");if(p){e.preventDefault();openAct(p.dataset.psheet);return}
+  if(e.target.closest("[data-actclose]"))setTimeout(()=>document.getElementById("actSheet").classList.remove("on"),0)});
 function addBtn(key){const on=tracked(key),pl=window.TR2&&TR2.inSlip(key);return`<button class="addbtn ${on?"in":""}" data-track="${key}">${on?"✓ Tracked":"+ Track"}</button><button class="addbtn leg ${pl?"in":""}" data-pleg="${key}">${pl?"✓ In parlay":"+ Parlay"}</button>`}
 function trackBet(key){const base=baseOf(key);if(tracked(key)){go("track");return}
   const R=betRec(key);if(!R)return;BETS.unshift(R);saveBets();renderAll();toast(R.odds==null?"Tracked. Add the odds you got in the Tracker":"Tracked")}
@@ -1894,14 +1765,8 @@ function renderTrack(){const box=document.getElementById("trackBox");if(!box)ret
      ${b.type==="parlay"&&window.TR2?TR2.legsHTML(b):""}<div class="tb-in"><div><label>${b.type==="parlay"?"Parlay odds you got":"Odds you got"}</label>${oddsBox(b)}</div><div><label>Stake $</label><input type="number" inputmode="decimal" data-tstake="${b.id}" value="${b.stake}"></div></div>
      ${b.spec&&!b.noAuto?`<div class="hint" style="margin-top:8px">Grades itself when the game is final.</div>`:""}<div class="tb-res"><button data-res="${b.id}|W" class="w">Won</button><button data-res="${b.id}|L" class="l">Lost</button><button data-res="${b.id}|P">Push</button><button data-res="${b.id}|V">Void</button></div></div><aside class="tpanel" data-tpanel="${b.id}"></aside></div>`).join("")}</div>`:""}
   ${Object.keys(byM).length?`<div class="eyebrow tk-h">By market</div><div class="list tk-t">${Object.entries(byM).map(([m,l])=>{const x=trackStats(l);return`<div class="tr"><span>${m}</span><span>${x.W}-${x.L}${x.P?"-"+x.P:""}</span><span style="color:${x.net>0?"var(--over)":x.net<0?"var(--under)":"var(--mute)"}">${x.n?money(x.net):"–"}</span><span>${x.roi==null?"–":(x.roi>=0?"+":"")+(x.roi*100).toFixed(0)+"%"}</span></div>`}).join("")}</div>`:""}
-  ${C?`<div class="eyebrow tk-h">Is Sharpline accurate?</div><div class="tsum">
-     <div class="hint" style="margin:0 0 8px">Compares Sharpline's estimate when you tracked each bet with what actually happened. Lower score is better. ${C.n<50?`<b style="color:var(--gold)">Only ${C.n} settled bet${C.n===1?"":"s"}, too few to judge yet. Aim for 50+.</b>`:""}</div>
-     <div class="stats">${cell("Sharpline score",C.brier.toFixed(3))}${cell("Book price score",C.bookB==null?"–":C.bookB.toFixed(3))}${cell("Coin flip",".250")}</div>
-     <div class="list tk-t" style="margin-top:10px"><div class="tr th"><span>Estimate</span><span>Bets</span><span>Expected</span><span>Actual</span></div>${C.bins.filter(x=>x.n).map(x=>`<div class="tr"><span>${x.lb}</span><span>${x.n}</span><span>${pct(x.est)}</span><span>${pct(x.act)}</span></div>`).join("")}</div>
-     <div class="hint" style="margin-top:8px">If "Actual" keeps landing well below "Expected", Sharpline is overconfident and its edges should be trusted less.</div></div>`:""}
   ${done.length?`<div class="eyebrow tk-h">Settled · ${done.length}</div><div class="list">${done.slice(0,40).map(b=>`<div class="tb done"><div class="tb-top"><div><div class="nm">${b.key[0]==="l"?"":`<span class="pfn" ${pfAttr({sp:b.sport==="nfl"?"nfl":"",n:b.name,t:b.tm,s:b.mkt,k:b.sport!=="nfl"&&b.date===DATA_DATE&&b.key[0]==="p"&&PROPS[+b.key.slice(1)]&&normN(PROPS[+b.key.slice(1)].p)===normN(b.name)?b.key:"",a:b.ath})}>${b.name}</span> · `}${b.pick}${b.late?'<span class="late-tag">added late</span>':""} <span class="rc r-${b.res}">${{W:"Won",L:"Lost",P:"Push",V:"Void"}[b.res]}</span></div>
      ${b.type==="parlay"&&window.TR2?TR2.legsHTML(b):""}<div class="sub">${b.auto?`<span class="autog">Auto-graded</span> ${b.gnote} · `:""}${b.date} · ${b.odds!=null?fmtAm(b.odds):"no odds"} · $${b.stake} · <b style="color:${profitOf(b)>0?"var(--over)":profitOf(b)<0?"var(--under)":"var(--mute)"}">${money(profitOf(b))}</b></div></div><button class="x" data-treopen="${b.id}" title="Reopen">↺</button></div></div>`).join("")}</div>`:""}
-  ${unitHTML()}
   <div class="addall" style="justify-content:center;margin-top:14px"><button class="addbtn" data-csv="1">Export CSV</button></div>`;if(window.TR2&&TR2.extras)TR2.extras(box);if(window.LiveUI)LiveUI.paintTracker()}
 const unitHTML=()=>`<div class="tsum" style="margin-top:14px"><div class="f two"><div><label>Default stake for new bets ($)</label><input type="number" inputmode="decimal" data-unit="1" value="${UNIT}"></div><div class="hint" style="align-self:end">Flat stakes. Sharpline never raises your stake after a loss.</div></div></div>`;
 function exportCSV(){const cols=["date","name","game","mkt","pick","odds","book","stake","res","profit","p","ev","grade","conf","src"];
@@ -1950,63 +1815,47 @@ function saveSettings(){const v=id=>document.getElementById(id).value;
 
 /* ---------- top list ---------- */
 /* the price at which the conservative chance pLo earns expected return t (grade B 1%, A 3.5%, S 7%) */
-function needFor(pLo,t,push){return toAm(1+(t+1-pLo-(push||0))/pLo)}
 function needAm(p,e){let a=toAm(p/(1+Math.max(e,.005)));a=Math.ceil(a);if(a>-100&&a<100)a=a<0?100:-100;for(let i=0;i<40&&evOf(p,a)<e;i++){a=a<0?(a+1>-100?100:a+1):a+1}return a}
 /* one color rule everywhere: green = positive EV past your minimum, amber = small or zero, red = negative */
 const r1=v=>Math.round(v*1000)/1000,fmtEv=v=>{const x=r1(v)*100;return(x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(1)+"%"};
 const evCls=v=>v==null?"ev-na":r1(v)>=SET.minEdge?"ev-pos":r1(v)>-.01?"ev-mid":"ev-neg";
-function topCard(x,n,watch){const N=nameOf(x.base),G=SNAP[N.g],isProp=x.base[0]!=="l",sgn=v=>(v>=0?"+":"")+(v*100).toFixed(1)+"%";
+/* one Top List card. Props read the canonical record (x.rec); nothing is recomputed here. `n` is the list position for
+   qualified bets; near misses (watch) get no number and no letter badge. */
+function topCard(x,n,watch){const N=nameOf(x.base),G=SNAP[N.g],isProp=x.base[0]!=="l",R=x.rec;
   const tm=x.tm?team(x.tm)[0]:"",op=x.opp?team(x.opp)[0]:"",home=G&&x.tm&&nick(x.tm)===nick(G.home);
   const sub=isProp&&tm?`${tm} ${home?"vs":"@"} ${op} · ${STAT_LBL[x.st]||x.st} · ${tipT(G)}`:`${G?mu(G)+" · "+tipT(G):""}`;
-  const cell=(k,v,c)=>`<div class="st"><div class="k">${k}</div><div class="v"${c?` style="color:${c}"`:""}>${v}</div></div>`;
-  const rec=x.st&&catRec(x.st),mv=x.lOpen!=null&&x.line!=null&&x.lOpen!==x.line?`Line opened ${x.lOpen}, now ${x.line}.`:x.oOpen!=null&&x.side?`Price opened ${fmtAm(x.side==="o"?x.oOpen:x.uOpen)}, now ${fmtAm(x.side==="o"?x.price:x.price)}${x.mine?" at DraftKings":""}.`:"";
-  const det=x.parts?`<details class="tdet"><summary>Why Sharpline rates it</summary>
+  const cell=(k,v,c,tip)=>`<div class="st"><div class="k">${k}${tip?tipQ(tip):""}</div><div class="v"${c?` style="color:${c}"`:""}>${v}</div></div>`;
+  const g=gradeOfCand(x),rk=REL[x.base];
+  const det=R?`<details class="tdet" data-lazy="1"><summary>Why Sharpline rates it</summary>
       <p>${esc2(x.why)}</p>
       <ul>
-        <li><b>Edge:</b> ${x.evRaw!=null?`the model's raw chance is ${pct1(x.pRaw)} (${sgn(x.evRaw)} EV at ${fmtAm(x.price)}). `:""}In the season backtest, ${Math.round(x.kk*100)}% of the model's moves away from DraftKings' price held up for ${STAT_LBL[x.st]||x.st}, so only that share is counted: ${pct1(x.p)} to win, ${sgn(x.ev)} EV.</li>
-        ${rec&&rec.n?`<li><b>${STAT_LBL[x.st]||x.st} track record:</b> the model's 2%+ EV picks in this category went ${Math.round(rec.hit*100)}% over ${rec.n} out-of-sample bets (${sgn(rec.roi)} ROI). Small sample.</li>`:""}
-        <li><b>Price:</b> ${x.mine?`your ${BOOK} odds ${fmtAm(x.price)}`:`DraftKings ${fmtAm(x.price)}, the best price posted for this side`}; it implies ${pct1(x.imp)} with the vig. ${mv}</li>
-        ${x.hits!=null?`<li><b>Recent form:</b> cleared ${x.line} in ${x.hits} of his last ${x.n10}.</li>`:""}
+        <li><b>Model alone:</b> ${pc1(R.model_prob)} for ${R.side==="o"?"Over":"Under"} ${R.line} (median ${R.model_median}, fair line ${R.fair_line}).</li>
+        <li><b>Market:</b> DraftKings no-vig ${pc1(R.market_novig_prob)}${R.market_line!=null&&R.market_line!==R.line?` (at ${R.market_line}, moved to ${R.line})`:""}.</li>
+        <li><b>Final chance:</b> ${pc1(R.final_prob)}${R.model_weight?` · model weight ${R.model_weight.c} on this stat${R.model_weight.n?`, fitted on ${R.model_weight.n.toLocaleString()} earlier lines`:""}`:""}.</li>
+        <li><b>Price:</b> ${x.mine?`your ${BOOK} odds ${fmtAm(x.price)}`:`DraftKings ${fmtAm(x.price)}`}, which implies ${pct1(x.imp)} with the vig.</li>
+        ${R.confidence&&R.confidence.text?`<li><b>Track record:</b> ${esc2(R.confidence.text)}.</li>`:""}
         ${x.mates?`<li><b>Lineup:</b> ${esc2(x.mates.join(", "))} out tonight.</li>`:""}
-        ${x.gb&&x.gb.ev!=null?`<li><b>Grade:</b> ${gradeWhy(x.gb,{o:x.price,push:0})}</li>`:""}
-        ${x.pm!=null?`<li><b>Versus the market:</b> DraftKings' no-vig price says ${pct1(x.pm)}; Sharpline says ${pct1(x.p)}${Math.abs(x.p-x.pm)<.005?". No model difference: the edge is entirely the price you're getting":`, a ${(Math.abs(x.p-x.pm)*100).toFixed(1)}-point difference from the inputs above`}.</li>`:""}
-        <li><b>What would end it:</b> the price moving past ${x.gb&&x.gb.pLo!=null?fmtAm(SLRank.fairPrice(x.gb.pLo,0)):"fair"}, a minutes or role change, or an injury update. Grades recalculate on every refresh.</li>
         <li><b>Freshness:</b> ${esc2(x.fresh.txt)}.</li>
-        ${x.corr?`<li><b>Same player:</b> also listed as ${esc2(x.corr)}. These tend to win or lose together.</li>`:""}
       </ul></details>`:`<div class="why"><b style="color:var(--ink)">Why:</b> ${x.why||""}</div>`;
-  return`<div class="top${watch?" lean":""}" data-key="${x.key}"><div class="rank">${n}</div>${freshTag(x.fresh)}
-    <div class="kind">${relTag(x.base,"md")}${REL[x.base]?`<span class="mine">ranked ${ordinal(REL[x.base].rank)} of ${REL_N} priced props tonight</span>`:""} ${watch?'<span class="lean-tag">Not an edge yet</span>':confTag(x.conf)} ${isProp?(x.side?(x.side==="o"?"Over":"Under")+" · ":"")+(STAT_LBL[x.st]||x.st):"Game line · "+x.st} ${x.mine?'<span class="mine">Your odds</span>':""}${x.corr?'<span class="mine">2nd prop · correlated</span>':""}</div>
+  const nb=needAm(x.p,.02);
+  return`<div class="top${watch?" lean":""}" data-key="${x.key}">${watch?"":`<div class="rank">${n}</div>`}${freshTag(x.fresh)}
+    <div class="kind">${watch?"":gradeTag(g,"md")}${rk?`<span class="mine">ranked ${ordinal(rk.rank)} of ${REL_N} priced props tonight</span>`:""} ${watch?'<span class="lean-tag">Not recommended</span>':confTag(x.conf)} ${isProp?(x.side?(x.side==="o"?"Over":"Under")+" · ":"")+(STAT_LBL[x.st]||x.st):"Game line · "+x.st} ${x.mine?'<span class="mine">Your odds</span>':""}</div>
     <div class="face" ${pfKeyAttr(x.base)}>${N.icon()}<div><h3 style="margin:0">${esc2(x.head)}</h3><div style="font:700 12px Archivo;color:var(--mute);margin-top:3px">${esc2(sub)}</div></div></div>
-    <div style="margin-top:10px"><span class="pick n">${watch?(()=>{const nb=needAm(x.p,.02),na=needAm(x.p,.04);return`${x.book} ${fmtAm(x.price)} now · ${amOk(nb)?`grade B at ${fmtAm(nb)} or better${amOk(na)?`, A at ${fmtAm(na)}`:""}`:"no price reaches B"}`})():`Best price: ${x.book} ${fmtAm(x.price)}`}</span></div>
-    <div class="stats">${cell("Sharpline",pct(x.p))}${cell("Price implies",pct(x.imp))}${cell("Expected value",sgn(x.ev),x.ev>=0?"var(--over)":"var(--under)")}</div>
-    <div class="stats s2">${(()=>{if(!isProp||x.line==null||x.p==null)return cell("Projection",x.proj!=null?x.proj:"–");const r=SLRank.probsAt(x.st,x.line,x.side==="o"?x.p:1-x.p,x.line);return cell("Projection",`${r.mean.toFixed(1)} <small>(${Math.round(r.lo)}-${Math.round(r.hi)})</small>`)})()}${cell("Fair price",fmtAm(toAm(x.p)))}${x.conf&&x.conf.lv?cell("Confidence",x.conf.lv):""}</div>
+    <div style="margin-top:10px"><span class="pick n">${watch?`${x.book} ${fmtAm(x.price)} now · ${amOk(nb)?`grade B at ${fmtAm(nb)} or better`:"no price reaches B"}`:`${x.book} ${fmtAm(x.price)}`}</span></div>
+    <div class="stats">${cell("Final chance",pct(x.p),null,"final")}${cell("Price implies",pct(x.imp),null,"implied")}${cell("Expected value",fmtEv(x.ev),x.ev>=0?"var(--over)":"var(--under)","ev")}</div>
+    <div class="stats s2">${R?cell("Median",`${R.model_median??"–"} <small>(${R.model_p10??"–"}-${R.model_p90??"–"})</small>`,null,"median"):cell("Projection",x.proj!=null?x.proj:"–")}${cell("Fair price",fmtAm(R?R.fair_price:toAm(x.p)),null,"fair")}${R&&R.fair_line!=null?cell("Sharpline line",R.fair_line):""}</div>
     ${det}
-    <div class="act">${addBtn(x.key)}${oddsBtn(x.base)}${x.src==="saved"&&SAVED[x.base]?`<button class="rmsave" data-unsave="${x.base}">Remove</button>`:""}</div></div>`}
+    ${watch?"":`<div class="act">${priceBtn(x.key,x.price)}${x.src==="saved"&&SAVED[x.base]?`<button class="rmsave" data-unsave="${x.base}">Remove</button>`:""}</div>`}</div>`}
 /* is a short list a quiet night, missing data, or the model not running as fitted? checked in that order of seriousness */
-function slateVerdict(R,c){const days=PM_META&&PM_META.updated?(Date.now()-new Date(PM_META.updated))/864e5:null;
-  if(!PM_META)return{k:"bad",t:"Model fallback.",d:"Tonight's fitted model file didn't load, so props are priced with built-in default weights. Treat every edge as unverified and refresh."};
-  if(days!=null&&days>3)return{k:"bad",t:"Model out of date.",d:`The model was last refit ${Math.floor(days)} days ago; the nightly job may have failed.`};
+function slateVerdict(R,c){const hrs=ENG&&ENG.generated?(Date.now()-Date.parse(ENG.generated))/36e5:null;
+  if(!ENG)return{k:"bad",t:"Sharpline's lines didn't load.",d:"Props show DraftKings' prices only, with no model distribution. Refresh."};
+  if(hrs!=null&&hrs>18)return{k:"bad",t:"Sharpline's lines are old.",d:`They were generated ${Math.round(hrs)} hours ago; the scheduled job may have failed.`};
   if(SNAP.length&&R.games.every(g=>g.state==="in"||g.state==="post"))return{k:"ok",t:"Slate underway.",d:"Every game has started, so pregame props are closed. Live prices are in Live."};
   if(c.loaded<SNAP.length)return{k:"warn",t:"Data gap.",d:`DraftKings props loaded for ${c.loaded} of ${SNAP.length} games, so the list may be missing bets. Refresh, or check back closer to tip.`};
   if(c.modelable&&c.priced/c.modelable<.7)return{k:"warn",t:"Data gap.",d:`Only ${c.priced} of ${c.modelable} markets could be priced (missing game logs).`};
   const age=(Date.now()-(LIVE.propsTs||LIVE.oddsTs||Date.now()))/6e4;if(age>45)return{k:"warn",t:"Stale prices.",d:`Props were last refreshed ${Math.round(age)} minutes ago. Refresh before betting.`};
   if(c.shown<5)return{k:"ok",t:"Thin slate.",d:`Data and model are working; DraftKings simply has few mispriced props tonight${c.qual>c.shown?`, and the ${c.qual} that clear the bar belong to ${c.shown} player${c.shown===1?"":"s"}`:""}. That is normal on small slates.`};
   return{k:"ok",t:"Normal slate.",d:"Data loaded for every game and the model is current."}}
-/* Side-balance monitor. It only reports and flags; it never changes a price, a side or the list. A one-sided slate can be real
-   (Overs won 47.7% this season against 49.5% priced), so each flag sits next to what the backtest measured. */
-function biasHTML(R){const P=R.markets.filter(m=>m.side),lo=P.filter(m=>m.lean==="o").length,lu=P.filter(m=>m.lean==="u").length,
-    Q=R.markets.filter(m=>["shown","capP","overlap","capG","capN"].includes(m.why)),qo=Q.filter(m=>m.side==="o").length,qu=Q.length-qo,
-    per={};Q.forEach(m=>(per[m.name]=per[m.name]||[]).push(m));const many=Object.entries(per).filter(([,a])=>a.length>=3);
-  const B=PM_META&&PM_META.bias,wk=B&&B.byWeek&&B.byWeek[B.byWeek.length-1],flags=[];
-  if(lo+lu>=20&&Math.max(lo,lu)/(lo+lu)>=.8)flags.push(`${Math.max(lo,lu)} of ${lo+lu} markets the model moves off DraftKings' price lean ${lu>lo?"Under":"Over"}.`);
-  if(Q.length>=5&&Math.max(qo,qu)/Q.length>=.8)flags.push(`${Math.max(qo,qu)} of ${Q.length} qualified bets are ${qu>qo?"Unders":"Overs"}.`);
-  many.forEach(([nm,a])=>flags.push(`${esc2(nm)} has ${a.length} qualified props (${a.map(m=>(m.side==="o"?"Over ":"Under ")+(STAT_LBL[m.st]||m.st)).join(", ")}). They move together; only the strongest non-overlapping one can be listed.`));
-  return`<div class="cv-t"><div class="cv-h">Side balance check</div>
-    <div class="cv-why"><div><span>Priced markets the model moves toward Over / Under / leaves at DraftKings' price</span><b>${lo} / ${lu} / ${P.length-lo-lu}</b></div>
-    <div><span>Qualified bets, Over / Under</span><b>${qo} / ${qu}</b></div>
-    <div><span>Prop model in use</span><b>${PM_META&&PM_META.updated?"fit "+new Date(PM_META.updated).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"built-in fallback (model.json not loaded)"}</b></div>
-    ${wk?`<div><span>Last week of results: Overs won / DraftKings priced Overs at</span><b>${(wk.overWon*100).toFixed(1)}% / ${(wk.overPriced*100).toFixed(1)}%</b></div>`:""}</div>
-    ${flags.length?`<p class="warn">Flag (for review, nothing was changed): ${flags.join(" ")}</p>`:`<p class="hint">No one-sided lean or stacked player tonight.</p>`}</div>`}
 /* the slate counts, defined once (Dec 1 review: the Top List showed 731, 717 + 7, 724 and 852 for the same slate).
    markets = every DraftKings player-prop market in the feed; props = the two-sided over/under markets in modeled stats,
    matched to a player, in games not started; priced + unpriced = props; positive EV, qualified and shown are subsets of priced. */
@@ -2038,35 +1887,26 @@ function coverageHTML(R,shownN){if(!R||!R.raw)return"";const n=k=>R.byReason[k]|
     </div>
     <div class="cv-h">Where each market stopped</div>
     <div class="cv-why">${order.filter(k=>n(k)).map(k=>`<div><span>${REASONS[k]}</span><b>${n(k)}</b></div>`).join("")}</div>
-    ${biasHTML(R)}${tbl("By game",R.by.game)}${tbl("By stat",R.by.stat)}${tbl("By side (the side the model prefers)",R.by.side)}${tbl("By sportsbook",R.by.book)}
+    ${tbl("By game",R.by.game)}${tbl("By stat",R.by.stat)}${tbl("By side (the side the model prefers)",R.by.side)}${tbl("By sportsbook",R.by.book)}
     <p class="hint" style="margin-top:10px">Only DraftKings' prices are in ESPN's free feed, so there's no cross-book comparison here. Enter or scan ${poss(BOOK)} odds and that price is used for the bet instead.</p>
     ${R.games.some(g=>g.loaded&&g.markets===0)||loaded<R.games.filter(g=>g.state==="pre").length?`<p class="warn">Some games have no DraftKings props loaded yet, so this slate is incomplete. That's a data gap, not a lack of value.</p>`:""}
   </details>`}
 function renderTop(){
-  const prevPos={};document.querySelectorAll("#topList .top[data-key]").forEach(el=>prevPos[el.dataset.key]=el.getBoundingClientRect().top);
-  const items=topItems(),WL=topItems.watch||[],S=topItems.scan||{},box=document.getElementById("topList");
+  const items=topItems(),WL=topItems.watch||[],box=document.getElementById("topList");
   let REP=null;try{REP=slateReport(items);topItems.report=REP}catch(e){console.warn("report",e)}
   const C=REP?slateCounts(REP,items.length):null;topItems.counts=C;
-  const scanTxt=C&&C.markets?`${C.markets} DraftKings prop markets: ${C.props} two-sided props in modeled stats before tip, ${C.priced} priced by the model and ${C.unpriced} not (fewer than 3 games or no game log). ${C.posEV} positive EV, ${C.qualified} qualified, ${C.shown} shown.`:"";
-  const head=`<div class="hint tscan">${scanTxt}</div>`;
   try{window.SLRecs&&SLRecs.log(items)}catch(e){console.warn("recs",e)}
-  box.innerHTML=head+coverageHTML(REP,items.length)+items.map((x,n)=>topCard(x,n+1,false)).join("");
-  if(items.length<5)box.insertAdjacentHTML("beforeend",`<div class="hint" style="margin:${items.length?14:4}px 4px 10px"><b style="color:var(--ink)">${items.length?`Only ${items.length} bet${items.length===1?"":"s"} qualif${items.length===1?"ies":"y"} tonight.`:"No bet qualifies right now."}</b> Sharpline won't fill the list with weak bets. At DraftKings' own price a prop is rarely better than C: early in the day Sharpline can see where DraftKings' price is heading (players' averages and teammates out, which its opening lines absorb slowly), but DraftKings' vig is usually bigger than that move. A, B and S grades come from another book's price that hasn't caught up. Tested on old lines DraftKings had already moved away from, in a final week the model never saw: S +24.5% return (99 bets), A +21.3% (118), B +13.9% (775), C -0.9%, D and F negative. Enter or scan ${poss(BOOK)} odds on any prop and it is graded at once.${WL.length?" Closest options tonight, ranked by expected return and shown with their real grade (C or better; one per player). They are not picks:":""}</div>`+WL.map((x,n)=>topCard(x,items.length+n+1,true)).join(""));
-  if(!items.length&&!WL.length&&!S.props)box.innerHTML=`<div class="empty"><b>No priced props yet</b>DraftKings posts player props through the day. Scan screenshots or enter a book's odds meanwhile.</div>`;
+  const none=!items.length;
+  const lead=`<div class="tlead"><b>${none?"No bets qualify tonight.":`${items.length} bet${items.length===1?" qualifies":"s qualify"} tonight.`}</b> ${none?`Scan or enter ${poss(BOOK)} odds to check for an edge.`:""} <details class="why-d"><summary>Why?</summary><p>A bet qualifies when its final chance beats the price by ${(SET.minEdge*100).toFixed(0)}% or more (grade B or better). The final chance is DraftKings' no-vig price, moved toward Sharpline's own model only as far as walk-forward testing supports. So far that testing hasn't found an edge for the model on any stat, which means at DraftKings' own price a prop loses to the vig. Real edges come from another book's price that hasn't caught up: scan a screenshot or enter that book's odds and the prop is graded at that price. <button class="lnk" data-v="more">How it's tested</button></p></details></div>
+    <div class="cta"><button class="cta-b" data-scan="1">Scan a screenshot</button><button class="cta-b sec" data-v="props">Enter ${poss(BOOK)} odds</button></div>`;
+  box.innerHTML=lead+(C&&C.markets?`<div class="hint tscan">${C.markets} DraftKings prop markets: ${C.props} two-sided props in modeled stats before tip, ${C.priced} priced by the model and ${C.unpriced} not. ${C.posEV} positive EV, ${C.qualified} qualified, ${C.shown} shown.</div>`:"")+coverageHTML(REP,items.length)+items.map((x,n)=>topCard(x,n+1,false)).join("");
+  if(!items.length&&!WL.length&&!(C&&C.markets))box.innerHTML=lead+`<div class="empty"><b>No priced props yet</b>DraftKings posts player props through the day.</div>`;
+  if(WL.length)box.insertAdjacentHTML("beforeend",`<details class="closest"><summary>Closest, not recommended (${WL.length})</summary><p class="hint">The best expected values tonight that don't clear your minimum, one per player. None is a bet at these prices.</p>${WL.map(x=>topCard(x,0,true)).join("")}</details>`);
   if(topItems.verify&&topItems.verify.length)box.insertAdjacentHTML("beforeend",`<div class="eyebrow" style="margin:22px 4px 8px">Needs verification</div><div class="list">${topItems.verify.map(x=>
     `<div class="vrow"><div><b>${esc2(x.head)}</b><div class="sub">${x.inj?esc2(x.inj):`Price from ${esc2(x.fresh.txt.toLowerCase())}. It may have moved.`}</div></div><button class="addbtn" data-jump="${x.base}">Check</button></div>`).join("")}</div>`);
-  if(topItems.lopsided)box.insertAdjacentHTML("afterbegin",`<div class="hint" style="margin:0 4px 12px">${topItems.lopsided} positive-EV bet${topItems.lopsided===1?" is":"s are"} left off because ${topItems.lopsided===1?"it is":"they are"} lopsided. Best picks only use sides close to 50/50 (40% to 60%, about -150 to +150).</div>`);
-  if(topItems.hidden)box.insertAdjacentHTML("afterbegin",`<div class="hint" style="margin:0 4px 12px">${topItems.hidden} qualifying bet${topItems.hidden===1?" is":"s are"} hidden by your confidence filter. <button class="lnk" data-settings="1">Settings</button></div>`);
-  renderDash();
-  document.querySelectorAll("#topList .top[data-key]").forEach(el=>{const y0=prevPos[el.dataset.key];if(y0==null){if(Object.keys(prevPos).length)el.classList.add("enter");return}
-    const dy=y0-el.getBoundingClientRect().top;if(Math.abs(dy)>2){el.style.transform=`translateY(${dy}px)`;el.style.transition="none";requestAnimationFrame(()=>{el.style.transition="transform .38s cubic-bezier(.2,.7,.2,1)";el.style.transform=""})}});
-  const W=watchItems();if(W.length)document.getElementById("topList").insertAdjacentHTML("beforeend",`<div class="eyebrow" style="margin:22px 4px 8px">Watch list · needs a price</div><div class="hint" style="margin:0 4px 10px">These have no current price, or only an old one that may have moved, so there is no real edge number yet. Enter ${poss(BOOK)} odds on the row (or scan it) and it gets graded and ranked.</div>`+W.map(x=>{const N=nameOf(x.base),G=SNAP[N.g];
-    return`<div class="top watch"><div class="kind">${N.stat==="Moneyline"||N.stat==="Spread"||N.stat==="Total"?"Game line · "+N.stat:"Prop · "+N.stat}</div>
-      <div class="face" ${pfKeyAttr(x.base)}>${N.icon()}<div><h3 style="margin:0">${x.head}</h3><div style="font:700 12px Archivo;color:var(--mute);margin-top:3px">${mu(G)} · ${tipT(G)}</div></div></div>
-      <div style="margin-top:10px"><span class="pick n">${x.cond}</span></div>
-      <div class="stats"><div class="st"><div class="k">Est. chance</div><div class="v">${pct(x.p)}</div></div><div class="st"><div class="k">Bet only at</div><div class="v">${fmtAm(toAm(x.p))} or better</div></div><div class="st"><div class="k">Edge</div><div class="v" style="color:var(--mute)">needs price</div></div></div>
-      <div class="why">${x.why}</div><div class="act"><button class="addbtn" data-jump="${x.base}">Enter price</button></div></div>`}).join(""));
-}
+  if(topItems.lopsided)box.insertAdjacentHTML("beforeend",`<p class="hint" style="margin:10px 4px">${topItems.lopsided} bet${topItems.lopsided===1?" is":"s are"} graded B or better but left off because ${topItems.lopsided===1?"it is":"they are"} lopsided (best picks are sides close to 50/50).</p>`);
+  if(topItems.hidden)box.insertAdjacentHTML("beforeend",`<p class="hint" style="margin:10px 4px">${topItems.hidden} qualifying bet${topItems.hidden===1?" is":"s are"} hidden by your confidence filter. <button class="lnk" data-settings="1">Settings</button></p>`);
+  renderDash()}
 
 /* ---------- props ---------- */
 let propGame="all",propStat="all";
@@ -2104,8 +1944,8 @@ let PSORT=LS0("sl_psort3","ev"),PSIDE=LS0("sl_pside","all"),GCOL=LS0("sl_gcol",[
 const projVal=it=>{if(it.key&&it.key[0]==="p"){const g=SUG[+it.key.slice(1)];return g.proj!=null?g.proj:it.line}const pr=projP(it.name,it.st,it.line);return pr?pr.m:it.line};
 /* the numbers each prop row is ranked on: the model's side at the best price (your entered odds when you have them) */
 function rowVals(key){const k=key[0],i=+key.slice(1);if(k==="p"){const g=SUG[i],x=PROPS[i];
-    if(hasMine(key)){recHTML(key);const b=recBest[key];if(b&&!b.assumed)return{ev:b.ev,p:b.p,price:b.o,side:/^Over/.test(b.lbl)?"o":"u",mine:1,priced:1}}
-    if(g&&g.bp!=null&&!YN[x.st])return{ev:evOf(g.p,g.bp),p:g.p,price:g.bp,side:g.s,priced:!!g.model}
+    if(hasMine(key)){recHTML(key);const b=recBest[key];if(b&&!b.assumed){const so=/^Over/.test(b.lbl);return{ev:b.ev,p:b.rec&&b.rec.pOverFinal!=null?(so?b.rec.pOverFinal:1-b.rec.pOverFinal):b.p,price:b.o,side:so?"o":"u",mine:1,priced:1}}}
+    if(g&&g.rec&&g.rec.ev!=null)return{ev:g.rec.ev,p:g.rec.final_prob,price:g.rec.price,side:g.rec.side,priced:!!g.model}
     return{ev:null,p:g?g.p:null,price:null,side:g?g.s:null,priced:0}}
   const b=recBest[key];return b&&!b.assumed?{ev:b.ev,p:b.p,price:b.o,side:/^Over/.test(b.lbl)?"o":"u",mine:1,priced:1}:{ev:null,p:null,price:null,side:null,priced:0}}
 const edgeOf=key=>{const b=recBest[key];if(b&&!b.assumed)return b.ev;if(key[0]==="p"){const g=SUG[+key.slice(1)];return g.bp!=null?evOf(g.p,g.bp):-1}return-1};

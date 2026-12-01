@@ -111,10 +111,16 @@ function mixLogLik(y,mu,proj,sdMin,disp){let p=0;for(const [z,w] of GH){const m=
 const KGRID=[1.5,2.5,4,6,9,14,22,35,60,100,250],CGRID=[.08,.15,.25,.4,.6,.9,1.4,2.2,3.5];
 function fitCut(rows,P){/* rows: earlier player-games {pr-like: feat, mu, y, mMean, sdMin} */
   const fit={trees:{},w:{},kap:{},n:rows.length};
+  /* Dec 1 review fix (stacking): the weights used to be fitted on the same games Model D was trained on, so D always looked
+     best in-sample and took 100% weight on every stat. Now D is trained on the older 70% of games, the weights are chosen on the
+     newer 30% (games D never saw), and D is then refit on everything for use. */
+  const ds=[...new Set(rows.map(r=>r.d))].sort(),cutD=ds[Math.floor(ds.length*.7)]||ds[0],older=rows.filter(r=>r.d<cutD),newer=rows.filter(r=>r.d>=cutD);
+  const treesOld={};STATS.forEach(s=>{treesOld[s]=fitStumps(older.length>=300?older:rows,s,P)});
   STATS.forEach(s=>{fit.trees[s]=fitStumps(rows,s,P)});
-  /* ensemble weights: simplex grid (step 0.1), minimise Poisson deviance on the earlier games */
+  /* ensemble weights: simplex grid (step 0.1), minimise Poisson deviance on the held-out newer games */
   const grid=[];for(let a=0;a<=10;a++)for(let b=0;a+b<=10;b++)for(let c=0;a+b+c<=10;c++)grid.push({A:a/10,B:b/10,C:c/10,D:(10-a-b-c)/10});
-  STATS.forEach(s=>{const M=rows.map(r=>{const u=r.mu[s];return{A:Math.log(u.A+.05),B:Math.log(u.B+.05),C:Math.log(u.C+.05),D:Math.log(u.base*Math.exp(applyStumps(fit.trees[s],r,s))+.05),y:r.y[s]}});
+  const WR=newer.length>=200?newer:rows;fit.wRows=WR.length;
+  STATS.forEach(s=>{const M=WR.map(r=>{const u=r.mu[s];return{A:Math.log(u.A+.05),B:Math.log(u.B+.05),C:Math.log(u.C+.05),D:Math.log(u.base*Math.exp(applyStumps(treesOld[s],r,s))+.05),y:r.y[s]}});
     let best=null;for(const w of grid){let dev=0;for(const m of M){const mu=Math.max(.05,Math.exp(w.A*m.A+w.B*m.B+w.C*m.C+w.D*m.D)-.05);dev+=mu-m.y*Math.log(mu)}if(!best||dev<best.dev)best={dev,w}}
     fit.w[s]=best?best.w:{A:.1,B:.3,C:.2,D:.4}});
   /* dispersion given minutes uncertainty, per stat and per combo */
