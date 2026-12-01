@@ -26,7 +26,7 @@ function render(){const el=box();if(!el)return;if(st.loading&&!st.D&&!st.B){el.i
 
 /* ---------- AI Lines ---------- */
 function freshness(D){const stale=Date.now()-Date.parse(D.generated)>18*36e5,d=D.data||{};
-  return`<div class="ai-fresh ${stale?"old":""}"><b>${stale?"Stale: ":""}Lines generated ${ago(D.generated)}</b> · model ${esc(D.version)} · box scores through ${esc(d.boxScoresThrough||"?")} · ${d.injuries==null?`<span class="ai-warn">injury report unavailable (confidence lowered)</span>`:`${d.injuries} on the injury report`} · DraftKings lines for ${d.linesSnapshot||0} games</div>`}
+  return`<div class="ai-fresh ${stale?"old":""}"><b>${stale?"Stale: ":""}Lines generated ${ago(D.generated)}</b> · model ${esc(D.version)} · box scores through ${esc(d.boxScoresThrough||"?")} · ${d.injuries==null?`<span class="ai-warn">injury report unavailable (confidence lowered)</span>`:`${d.injuries} on the injury report`} · DraftKings lines for ${d.linesSnapshot||0} games${d.complete===false?` · <span class="ai-warn">${d.missingYesterday} of last night's games not in the box scores yet: picks are not frozen until they are</span>`:""}</div>`}
 function linesView(){const D=st.D;if(!D)return`<div class="hint" style="margin:14px 2px">No slate published yet. The engine runs before every NBA slate (noon to 9 PM Eastern).</div>`;
   const games=D.games||[];const gch=`<div class="chips">${[["all","All games"]].concat(games.map(g=>[g.id,`${abOf(g.away)} @ ${abOf(g.home)}`])).map(([k,l])=>`<button class="chip ${st.game===k?"on":""}" data-aigame="${k}">${esc(l)}</button>`).join("")}</div>`;
   const sch=`<div class="chips">${STATS.map(s=>`<button class="chip ${st.stat===s?"on":""}" data-aistat="${s}">${E.LABEL[s]}</button>`).join("")}</div>`;

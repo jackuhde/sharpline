@@ -34,6 +34,10 @@ for(const [id,g] of Object.entries(snap.games||{}))if(!slate.find(x=>x.id===id))
 let INJ=null;
 if(!offline){try{const j=await (await fetch(`${BASE}/injuries`)).json();INJ={};for(const t of j.injuries||[])for(const x of t.injuries||[]){const a=x.athlete||{};const id=a.id||((a.links||[]).map(l=>(String(l.href).match(/id\/(\d+)/)||[])[1]).find(Boolean));if(id)INJ[String(id)]={status:x.status||(x.type&&x.type.description)||"listed",detail:x.shortComment||(x.details&&x.details.type)||""}}}catch(e){console.log("injuries unavailable:",String(e));INJ=null}}
 
+/* freeze gates: a permanent record is written only from complete data. Every game from yesterday must already be in the
+   box-score history, and the game must tip within 12 hours (early-morning lines and stale stats are not frozen). */
+const yest=new Date(Date.parse(date+"T12:00:00Z")-864e5).toISOString().slice(0,10),ySnap=readJSON(`data/pregame/${yest}.json`,{games:{}});
+const missingYest=Object.keys(ySnap.games||{}).filter(id=>!raw.games[id]||raw.games[id].hs==null);const dataComplete=!missingYest.length;
 const statOf=s=>E.DK[s];const out={date,generated:NOW.toISOString(),version:cur.version,fitThrough:fit.through||null,data:{boxScoresThrough:hist.reduce((m,g)=>g.d>m?g.d:m,""),scoreboard:sbOk,injuries:INJ?Object.keys(INJ).length:null,linesSnapshot:Object.keys(snap.games||{}).length},games:[]};
 const picksP=`${OUT}/picks/${date}.json`,ledger=readJSON(picksP)||{date,note:"Permanent record. Each game is frozen at the first run that saw its lines before tip; later changes are in updates.",games:{}};
 const fresh=g=>Date.parse(g.tip)>NOW.getTime()?"live":"started";
@@ -45,7 +49,9 @@ for(const g of slate.sort((a,b)=>a.tip<b.tip?-1:1)){if(!g.hid||!g.aid)continue;c
     for(const [ath,P] of roster){const recent=P.g.slice(-10).filter(x=>!x.dnp),avgMin=recent.reduce((s,x)=>s+x.min,0)/(recent.length||1);
       if(!mk[ath]&&(avgMin<10||recent.length<2))continue;
       const inj=INJ&&INJ[ath],ctx={injury:inj&&!/active/i.test(inj.status)?inj.status:null,injuryUnknown:!INJ};
-      if(inj&&/^out/i.test(inj.status)){G.players.push({ath,name:P.name,team,out:inj.status+(inj.detail?": "+inj.detail:"")});continue}
+      /* ESPN's status can lag its own note ("Out" with "probable for Tuesday"): treat that as a question, not an absence */
+      if(inj&&/^out/i.test(inj.status)&&/probable|expected to play|will play|available/i.test(inj.detail||"")){ctx.injury="Questionable (status Out, note says "+(inj.detail.match(/probable|expected to play|will play|available/i)||[""])[0]+")"}
+      else if(inj&&/^out/i.test(inj.status)){G.players.push({ath,name:P.name,team,out:inj.status+(inj.detail?": "+inj.detail:"")});continue}
       const pr=S.project(ath,{team,opp,home,d:date});if(!pr)continue;const lines=E.lineFor(pr,fit,ctx);
       const row={ath,name:P.name,team,opp,home,games:pr.games,min:+pr.mMean.toFixed(1),minC:+pr.minC.toFixed(1),sdMin:+pr.sdMin.toFixed(1),injury:ctx.injury,lines,market:{}};
       for(const [st,x] of Object.entries(mk[ath]||{})){const p=E.pmf(pr,st,fit),mm=E.means(pr,st,fit),mPs=E.MODELS.map(k=>{const q=E.probAt(E.pmf(pr,st,fit,{mu:mm[k]}),x.l);return q.over/((q.over+q.under)||1)});
@@ -60,7 +66,8 @@ for(const g of slate.sort((a,b)=>a.tip<b.tip?-1:1)){if(!g.hid||!g.aid)continue;c
   out.games.push(G);
   /* permanent record: freeze each game the first time we see its lines before tip */
   const prows=G.players.filter(p=>p.market&&Object.keys(p.market).length);
-  if(prows.length&&G.state==="live"){const recs=[];prows.forEach(p=>Object.entries(p.market).forEach(([st,m])=>{const id=idOf(date,g.id,p.ath,st,out.version);
+  const canFreeze=dataComplete&&Date.parse(g.tip)-NOW.getTime()<=12*3600e3;
+  if(prows.length&&G.state==="live"&&canFreeze){const recs=[];prows.forEach(p=>Object.entries(p.market).forEach(([st,m])=>{const id=idOf(date,g.id,p.ath,st,out.version);
       recs.push({id,gid:g.id,ath:p.ath,name:p.name,team:p.team,opp:p.opp,home:p.home,st,line:m.l,over:m.o,under:m.u,proj:m.mean,median:m.median,fair:p.lines[st].fair,p10:p.lines[st].p10,p90:p.lines[st].p90,
         pAi:m.pAi,pMkt:m.pMkt,push:m.push,k:m.k,side:m.side,price:m.price,ev:m.ev,evLo:m.evLo,grade:m.grade,ai:m.ai,conf:m.conf,models:m.models,shadow:m.shadow,minProj:p.min,
         ctx:{injury:p.injury,games:p.games,minC:p.minC,sdMin:p.sdMin},version:out.version,ts:NOW.toISOString()})}));
@@ -74,8 +81,8 @@ const cand=[];out.games.filter(g=>g.state==="live").forEach(g=>g.players.forEach
 const seen=new Set(),top=[];cand.sort((a,b)=>b.ev-a.ev).forEach(c=>{if(top.length>=10||seen.has(c.ath))return;seen.add(c.ath);top.push({...c,rank:top.length+1,id:idOf(date,c.gid,c.ath,c.st,out.version),bet:["S","A","B"].includes(c.grade)})});
 out.top10=top;
 const firstTip=slate.filter(g=>g.hid).map(g=>Date.parse(g.tip)).sort((a,b)=>a-b)[0],tP=`${OUT}/top10/${date}.json`;
-if(top.length&&firstTip&&NOW.getTime()>=firstTip-3*3600e3){if(!fs.existsSync(tP))writeOnce(tP,{date,frozen:NOW.toISOString(),version:out.version,staking:"1 unit flat per pick at the listed price",rule:"ten strongest Sharpline-only opinions, one per player, 40-60% and about -150 to +150, not low confidence; bet = grade B or better after the market check",list:top,revisions:[]});
+if(top.length&&firstTip&&dataComplete&&NOW.getTime()>=firstTip-3*3600e3){if(!fs.existsSync(tP))writeOnce(tP,{date,frozen:NOW.toISOString(),version:out.version,staking:"1 unit flat per pick at the listed price",rule:"ten strongest Sharpline-only opinions, one per player, 40-60% and about -150 to +150, not low confidence; bet = grade B or better after the market check",list:top,revisions:[]});
   else{const T=readJSON(tP);const now=top.map(x=>x.id).join(),last=(T.revisions.at(-1)||{ids:T.list.map(x=>x.id)}).ids.join();if(now!==last){T.revisions.push({ts:NOW.toISOString(),ids:top.map(x=>x.id),list:top});fs.writeFileSync(tP,JSON.stringify(T))}}}
-out.top10Frozen=fs.existsSync(tP);
+out.top10Frozen=fs.existsSync(tP);out.data.complete=dataComplete;out.data.missingYesterday=missingYest.length;
 writeJSON(`${OUT}/lines/latest.json`,out);
 console.log(`${date}: ${out.games.length} games, ${out.games.reduce((s,g)=>s+g.players.length,0)} players, ${cand.length} candidate sides, top10 ${top.length}${out.top10Frozen?" (frozen)":""}, ledger games ${Object.keys(ledger.games).length}`);
