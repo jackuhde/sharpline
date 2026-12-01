@@ -1,13 +1,13 @@
 {
- "updated": "2026-11-30T22:53:52.775Z",
- "lines": 25255,
+ "updated": "2026-12-01T05:52:25.117Z",
+ "lines": 25901,
  "walkForwardFrom": "2026-11-09",
  "facts": {
   "all": {
-   "n": 25255,
-   "overWon": 48,
+   "n": 25901,
+   "overWon": 47.9,
    "overPriced": 49.5,
-   "lineMinusActual": -0.1,
+   "lineMinusActual": -0.09,
    "seasonAvgMinusActual": -0.3,
    "last10MinusActual": -0.21,
    "appProjMinusActual": -0.2,
@@ -15,103 +15,103 @@
   },
   "byStat": {
    "Points": {
-    "n": 3533,
+    "n": 3625,
     "overWon": 48,
     "overPriced": 50,
     "lineMinusActual": -0.18,
     "seasonAvgMinusActual": -0.42,
     "last10MinusActual": -0.3,
     "appProjMinusActual": -0.3,
-    "appProjMinusLine": -0.13
+    "appProjMinusLine": -0.12
    },
    "Assists": {
-    "n": 2608,
-    "overWon": 49.5,
+    "n": 2676,
+    "overWon": 49.6,
     "overPriced": 49.4,
     "lineMinusActual": -0.16,
-    "seasonAvgMinusActual": -0.12,
-    "last10MinusActual": -0.08,
+    "seasonAvgMinusActual": -0.13,
+    "last10MinusActual": -0.09,
     "appProjMinusActual": -0.17,
     "appProjMinusLine": -0.01
    },
    "Rebounds": {
-    "n": 3288,
-    "overWon": 48.2,
+    "n": 3370,
+    "overWon": 47.9,
     "overPriced": 49.1,
-    "lineMinusActual": -0.14,
-    "seasonAvgMinusActual": -0.1,
+    "lineMinusActual": -0.13,
+    "seasonAvgMinusActual": -0.09,
     "last10MinusActual": -0.08,
-    "appProjMinusActual": -0.17,
+    "appProjMinusActual": -0.16,
     "appProjMinusLine": -0.03
    },
    "3-Pointers": {
-    "n": 2852,
+    "n": 2928,
     "overWon": 48.7,
-    "overPriced": 48.2,
+    "overPriced": 48.1,
     "lineMinusActual": -0.14,
     "seasonAvgMinusActual": -0.07,
     "last10MinusActual": -0.04,
-    "appProjMinusActual": -0.04,
+    "appProjMinusActual": -0.05,
     "appProjMinusLine": 0.1
    },
    "Steals": {
-    "n": 1024,
-    "overWon": 43.5,
-    "overPriced": 48.7,
+    "n": 1047,
+    "overWon": 43.6,
+    "overPriced": 48.6,
     "lineMinusActual": -0.01,
     "seasonAvgMinusActual": 0.15,
-    "last10MinusActual": 0.15,
-    "appProjMinusActual": 0.13,
+    "last10MinusActual": 0.14,
+    "appProjMinusActual": 0.12,
     "appProjMinusLine": 0.13
    },
    "Blocks": {
-    "n": 473,
-    "overWon": 44.2,
-    "overPriced": 47.4,
+    "n": 481,
+    "overWon": 44.3,
+    "overPriced": 47.3,
     "lineMinusActual": -0.06,
-    "seasonAvgMinusActual": 0.13,
-    "last10MinusActual": 0.12,
-    "appProjMinusActual": 0.09,
-    "appProjMinusLine": 0.15
+    "seasonAvgMinusActual": 0.12,
+    "last10MinusActual": 0.11,
+    "appProjMinusActual": 0.08,
+    "appProjMinusLine": 0.14
    },
    "Pts+Ast": {
-    "n": 2705,
-    "overWon": 48,
-    "overPriced": 49.9,
-    "lineMinusActual": -0.04,
-    "seasonAvgMinusActual": -0.56,
-    "last10MinusActual": -0.39,
-    "appProjMinusActual": -0.3,
-    "appProjMinusLine": -0.26
+    "n": 2776,
+    "overWon": 47.9,
+    "overPriced": 50,
+    "lineMinusActual": -0.05,
+    "seasonAvgMinusActual": -0.55,
+    "last10MinusActual": -0.38,
+    "appProjMinusActual": -0.29,
+    "appProjMinusLine": -0.25
    },
    "Pts+Reb": {
-    "n": 3323,
+    "n": 3410,
     "overWon": 47.7,
     "overPriced": 50,
     "lineMinusActual": -0.06,
     "seasonAvgMinusActual": -0.51,
-    "last10MinusActual": -0.38,
+    "last10MinusActual": -0.37,
     "appProjMinusActual": -0.29,
-    "appProjMinusLine": -0.23
+    "appProjMinusLine": -0.22
    },
    "Reb+Ast": {
-    "n": 2665,
-    "overWon": 48.9,
+    "n": 2732,
+    "overWon": 48.8,
     "overPriced": 49.9,
-    "lineMinusActual": -0.15,
-    "seasonAvgMinusActual": -0.2,
+    "lineMinusActual": -0.14,
+    "seasonAvgMinusActual": -0.19,
     "last10MinusActual": -0.14,
     "appProjMinusActual": -0.19,
     "appProjMinusLine": -0.04
    },
    "Pts+Reb+Ast": {
-    "n": 2784,
+    "n": 2856,
     "overWon": 47.4,
     "overPriced": 50,
-    "lineMinusActual": 0.08,
-    "seasonAvgMinusActual": -0.61,
-    "last10MinusActual": -0.44,
-    "appProjMinusActual": -0.26,
+    "lineMinusActual": 0.09,
+    "seasonAvgMinusActual": -0.59,
+    "last10MinusActual": -0.42,
+    "appProjMinusActual": -0.24,
     "appProjMinusLine": -0.34
    }
   },
@@ -181,25 +181,36 @@
     "last10MinusActual": -0.14,
     "appProjMinusActual": -0.28,
     "appProjMinusLine": 0.01
+   },
+   {
+    "from": "2026-11-30",
+    "n": 646,
+    "overWon": 45.4,
+    "overPriced": 49,
+    "lineMinusActual": -0.02,
+    "seasonAvgMinusActual": -0.19,
+    "last10MinusActual": -0.02,
+    "appProjMinusActual": -0.05,
+    "appProjMinusLine": -0.03
    }
   ]
  },
  "deployed": {
-  "lines": 25255,
-  "marketsLeaningUnder": 82.2,
-  "picks": 152,
-  "overPicks": 8,
-  "underShare": 94.7
+  "lines": 25901,
+  "marketsLeaningUnder": 81.8,
+  "picks": 158,
+  "overPicks": 12,
+  "underShare": 92.4
  },
  "before": {
   "rowSide": {
-   "over": 14.7,
-   "under": 85.3
+   "over": 15.1,
+   "under": 84.9
   },
-  "lines": 15218,
+  "lines": 15864,
   "from": "2026-11-09",
-  "marketsLeaningOver": 13.1,
-  "marketsLeaningUnder": 86.9,
+  "marketsLeaningOver": 13.5,
+  "marketsLeaningUnder": 86.5,
   "picks2": {
    "all": {
     "n": 121,
@@ -356,16 +367,16 @@
   ],
   "leanCalibration": {
    "leanUnder": {
-    "n": 10933,
+    "n": 11234,
     "predictedUnder": 51.7,
-    "actualUnder": 50.4,
+    "actualUnder": 50.5,
     "dkUnder": 49.9
    },
    "leanOver": {
-    "n": 749,
-    "predictedOver": 47.4,
-    "actualOver": 44.7,
-    "dkOver": 46.4
+    "n": 790,
+    "predictedOver": 47.6,
+    "actualOver": 44.4,
+    "dkOver": 46.6
    }
   },
   "shiftByWeek": [
@@ -386,60 +397,66 @@
     "modelShiftPts": -0.91,
     "rawShiftPts": -1.51,
     "realizedOverMinusDkPts": 0.1
+   },
+   {
+    "from": "2026-11-30",
+    "modelShiftPts": -0.5,
+    "rawShiftPts": -0.91,
+    "realizedOverMinusDkPts": -3.63
    }
   ],
-  "brier": 0.247,
-  "brierMarket": 0.2467,
-  "logLoss": 0.687,
-  "logLossMarket": 0.6865,
+  "brier": 0.2468,
+  "brierMarket": 0.2466,
+  "logLoss": 0.6867,
+  "logLossMarket": 0.6862,
   "calibration": [
    {
     "range": "0.4-0.5",
-    "n": 3568,
+    "n": 3719,
     "predicted": 47.6,
     "actual": 46.8
    },
    {
     "range": "0.5-0.52",
-    "n": 3261,
+    "n": 3406,
     "predicted": 51,
     "actual": 49.1
    },
    {
     "range": "0.52-0.54",
-    "n": 3299,
+    "n": 3452,
     "predicted": 53,
-    "actual": 52.3
+    "actual": 52.6
    },
    {
     "range": "0.54-0.56",
-    "n": 2003,
+    "n": 2049,
     "predicted": 54.9,
-    "actual": 55.4
+    "actual": 55.3
    },
    {
     "range": "0.56-0.6",
-    "n": 1676,
+    "n": 1762,
     "predicted": 57.7,
-    "actual": 55.9
+    "actual": 56.4
    },
    {
     "range": "0.6-1",
-    "n": 1327,
-    "predicted": 63.6,
-    "actual": 62.6
+    "n": 1392,
+    "predicted": 63.7,
+    "actual": 62.9
    }
   ]
  },
  "after": {
   "rowSide": {
-   "over": 48.4,
-   "under": 51.6
+   "over": 48.2,
+   "under": 51.8
   },
-  "lines": 15218,
+  "lines": 15864,
   "from": "2026-11-09",
-  "marketsLeaningOver": 10,
-  "marketsLeaningUnder": 9.1,
+  "marketsLeaningOver": 9.9,
+  "marketsLeaningUnder": 8.9,
   "picks2": {
    "all": {
     "n": 0,
@@ -520,12 +537,18 @@
     "modelShiftPts": 0,
     "rawShiftPts": 0.02,
     "realizedOverMinusDkPts": 0.1
+   },
+   {
+    "from": "2026-11-30",
+    "modelShiftPts": 0,
+    "rawShiftPts": 0.23,
+    "realizedOverMinusDkPts": -3.63
    }
   ],
-  "brier": 0.2467,
-  "brierMarket": 0.2467,
-  "logLoss": 0.6865,
-  "logLossMarket": 0.6865,
+  "brier": 0.2466,
+  "brierMarket": 0.2466,
+  "logLoss": 0.6862,
+  "logLossMarket": 0.6862,
   "calibration": [
    {
     "range": "0.4-0.5",
@@ -535,46 +558,46 @@
    },
    {
     "range": "0.5-0.52",
-    "n": 6263,
+    "n": 6523,
     "predicted": 51,
-    "actual": 50.2
+    "actual": 50.4
    },
    {
     "range": "0.52-0.54",
-    "n": 3949,
+    "n": 4142,
     "predicted": 52.7,
-    "actual": 54.4
+    "actual": 54.3
    },
    {
     "range": "0.54-0.56",
-    "n": 1659,
+    "n": 1705,
     "predicted": 54.9,
     "actual": 54.8
    },
    {
     "range": "0.56-0.6",
-    "n": 1803,
+    "n": 1885,
     "predicted": 57.7,
-    "actual": 58.6
+    "actual": 59
    },
    {
     "range": "0.6-1",
-    "n": 1416,
+    "n": 1481,
     "predicted": 63.6,
-    "actual": 63.3
+    "actual": 63.5
    }
   ]
  },
  "concentration": {
   "deployedOldList": {
-   "slates": 32,
+   "slates": 33,
    "slatesWithAPlayerTwice": 0,
    "overlappingSamePlayerPairs": 0,
    "mostPicksOnOnePlayer": 1,
    "examples": []
   },
   "deployedNewList": {
-   "slates": 32,
+   "slates": 33,
    "slatesWithAPlayerTwice": 0,
    "overlappingSamePlayerPairs": 0,
    "mostPicksOnOnePlayer": 1,
@@ -607,9 +630,9 @@
   "picks": 4,
   "unders": 4,
   "won": 0,
-  "hisLinesOverWon": 46.8,
-  "hisLinesOverPriced": 49,
-  "linesThoseWeeks": 79
+  "hisLinesOverWon": 45.5,
+  "hisLinesOverPriced": 48.9,
+  "linesThoseWeeks": 88
  },
  "trace": [
   {
