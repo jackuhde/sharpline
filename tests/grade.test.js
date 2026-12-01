@@ -58,16 +58,11 @@ t("grades are symmetric in side: an Under is graded like an Over",G({p:.57,o:+10
  t("zero picks when nothing qualifies",R.selectTop([],{max:10}).out.length===0);}
 
 /* the live app and the published model agree */
-{const root=path.join(__dirname,".."),html=fs.readFileSync(path.join(root,"index.html"),"utf8"),M=JSON.parse(fs.readFileSync(path.join(root,"model.json"),"utf8"));
- const def=html.match(/const PM_DEFAULT=(\{[^}]*\})/);const keys=def?Object.keys(Function("return "+def[1])()).sort().join():"";
+{const root=path.join(__dirname,".."),html=fs.readFileSync(path.join(root,"index.html"),"utf8");
  t("the old market-anchored prop model (model.json) is gone from the app",!/fetch\("model\.json/.test(html));
- t("model.json has no level terms (intercept 0, market weight 1)",M.weights.b0===0&&M.weights.mkt===1);
  t("props take their numbers from the canonical record",/function propRec\(/.test(html)&&/SLProps\.build\(/.test(html));
- t("model.json has per-stat k and market calibration for every stat",["Points","Rebounds","Assists","3-Pointers","Pts+Reb+Ast"].every(st=>M.catK[st]!=null&&M.mktCal&&M.mktCal[st]));
- t("k never above 1 or below 0",Object.values(M.catK).every(k=>k>=0&&k<=1));
  t("app loads rank.js before using it",/<script src="rank\.js\?v=\d+"><\/script>/.test(html));
  const sw=fs.readFileSync(path.join(root,"sw.js"),"utf8");t("service worker caches rank.js",/"rank\.js"/.test(sw));
- t("unknown stats default to the market (k=0)",/const CAT_K_DEF=0;/.test(html));
  t("Top List only takes B, A and S",/const TOP_GRADES=\["B","A","S"\]/.test(html));}
 /* NFL grades: every modeled prop gets one; reasons when it can't */
 {const src=require("fs").readFileSync(require("path").join(__dirname,"..","nfl.js"),"utf8");

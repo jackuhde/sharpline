@@ -9,20 +9,30 @@ const Phi=x=>{const t=1/(1+.2316419*Math.abs(x)),d=.3989423*Math.exp(-x*x/2),p=d
 function project(sp,home,away){load(sp);const m=M[sp];if(!m||!m.R)return null;const a=x=>(window.SLTeams&&SLTeams.espn(x))||ALIAS[x]||x;const H=m.R[a(home)],A=m.R[a(away)];if(!H||!A)return null;
   const hs=m.avg+m.hfa/2+H[0]-A[1],as=m.avg-m.hfa/2+A[0]-H[1];return{hs,as,m:hs-as,t:hs+as,M:m}}
 const r1=v=>Math.round(v*10)/10,pc=p=>Math.round(p*100)+"%";
-/* sp: home spread (negative = home favored), tot: total */
-function why(sp,home,away){const m=M[sp];if(!m)return"still loading";if(!m.R)return"the model file didn't load";const a=x=>(window.SLTeams&&SLTeams.espn(x))||ALIAS[x]||x;
-  const miss=[home,away].filter(t=>!m.R[a(t)]);return miss.length?`no rating for ${miss.join(" and ")} (not enough games in the data)`:"unknown"}
-function html(sp,home,away,spH,tot,btn){btn=btn||(()=>"");const P=project(sp,home,away);if(!P)return M[sp]?`<div class="gm-box dim">Sharpline game model unavailable: ${h(why(sp,home,away))}.</div>`:`<div class="gm-box dim">Loading Sharpline's game model…</div>`;
-  const m=P.M,mk=m.markets||{},fav=P.m>=0?home:away,by=Math.abs(P.m);
-  const cov=spH!=null?Phi((P.m+spH)/m.sdM):null,ovr=tot!=null?1-Phi((tot-P.t)/m.sdT):null,win=Phi(P.m/m.sdM);
-  const shrink=(p,k)=>p==null?null:.5+(k||0)*(p-.5);
-  const row=(lbl,txt,mkk,b)=>{const t=mk[mkk]||{};return`<div class="gm-r"><b>${lbl}</b><span>${txt}${b||""}</span><em class="${t.trusted?"ok":"no"}">${t.trusted?"backtested edge":"model alone · no tested edge"}</em></div>`};
-  const lean=(p,a,b)=>p==null?"–":p>=.5?`${a} ${pc(p)}`:`${b} ${pc(1-p)}`;
-  return`<div class="gm-box"><div class="gm-h">Sharpline game model <span>${h(away)} ${r1(P.as)} · ${h(home)} ${r1(P.hs)}</span></div>
-    ${row("Winner",`${h(fav)} ${pc(Math.max(win,1-win))} (by ${r1(by)})`,"ml",btn("ml",P.m>=0?"home":"away"))}
-    ${spH!=null?row("Spread",`${lean(cov,h(home)+" "+(spH>0?"+":"")+spH,h(away)+" "+(spH<0?"+":"")+(-spH))}`,"spread",btn("sp",cov>=.5?"home":"away")):""}
-    ${tot!=null?row("Total",lean(ovr,"Over "+tot,"Under "+tot)+` (projects ${r1(P.t)})`,"total",btn("tot",ovr>=.5?"over":"under")):""}
-    <details class="gm-d"><summary>How it's built and how it tested</summary><p>Each team's offense and defense rating comes from this season's scores, fitted only on games before the one predicted. Tested on every game from early in the season on: ${Object.entries(mk).filter(([k])=>k!=="ml").map(([k,v])=>`<b>${k}</b>: ${h(v.note)}`).join("; ")}. DraftKings' closing line has been the better predictor so far, so these numbers are for reference and don't reach the Top List. If a later backtest passes, they will.</p></details></div>`}
+/* compare the model with the market. Dec 1 2026 review: beyond these limits the model is very likely missing information
+   (injuries, rest, lineup news it doesn't read), so the card shows a warning and no chance headline. */
+function check(sp,home,away,spH,tot){const P=project(sp,home,away);if(!P)return null;const m=P.M,L=m.limits||{total:8,spread:5,win:.15},sdM=m.sdM||14;
+  const mktMargin=spH!=null?-spH:null,mktWin=spH!=null?Phi(-spH/sdM):null,win=Phi(P.m/sdM),flags=[];
+  if(tot!=null&&Math.abs(P.t-tot)>L.total)flags.push(`total ${r1(P.t)} vs the market's ${tot}`);
+  if(mktMargin!=null&&Math.abs(P.m-mktMargin)>L.spread)flags.push(`margin ${r1(P.m)} vs the market's ${r1(mktMargin)}`);
+  if(mktWin!=null&&Math.abs(win-mktWin)>L.win)flags.push(`home win chance ${pc(win)} vs the market's about ${pc(mktWin)}`);
+  return{P,flags,win,mktWin,warn:flags.length>0}}
+/* sp: home spread (negative = home favored), tot: total. The final chance is the market's blended with the model at the weight
+   its walk-forward test supports (data/<sport>/gamemodel.json markets.*.blend); with no tested weight it is the market's own. */
+function html(sp,home,away,spH,tot,btn){btn=btn||(()=>"");const C=check(sp,home,away,spH,tot);if(!C)return M[sp]?`<div class="gm-box dim">Sharpline game model unavailable: ${h(why(sp,home,away))}.</div>`:`<div class="gm-box dim">Loading Sharpline's game model…</div>`;
+  const P=C.P,m=P.M,mk=m.markets||{},sdM=m.sdM||14,sdT=m.sdT||19,lgt=p=>Math.log(p/(1-p)),sg=z=>1/(1+Math.exp(-z));
+  const fin=(k,pm,pModel)=>{const B=(mk[k]||{}).blend||{};return sg((B.a||0)+(B.b??1)*lgt(pm)+(B.c||0)*(lgt(pModel)-lgt(pm)))};
+  const head=`<div class="gm-h">Sharpline game model <span>${h(away)} ${r1(P.as)} · ${h(home)} ${r1(P.hs)}</span></div>`;
+  const how=`<details class="gm-d"><summary>How it's built and how it tested</summary><p>Team offense and defense ratings from this season's scores only (no injuries, rest or lineups), fitted on earlier games. Walk-forward against DraftKings' closing line: ${Object.entries(mk).map(([k,v])=>`<b>${k==="ml"?"moneyline":k}</b>: model log loss ${v.model&&v.model.logLoss!=null?v.model.logLoss:"–"} vs market ${v.market&&v.market.logLoss!=null?v.market.logLoss:"–"} on ${v.n} games`).join("; ")}. ${Object.values(mk).some(v=>v.trusted)?"":"The model hasn't beaten the closing line on any market, so the final chances below are the market's own and there is no bet here."} Full numbers on the Methodology page.</p></details>`;
+  if(C.warn)return`<div class="gm-box warn">${head}<div class="gm-warn"><b>Large disagreement with the market, likely missing information.</b> ${h(C.flags.join("; "))}. The model doesn't read injuries, rest or lineup news, so no chance is shown.</div>${how}</div>`;
+  const row=(lbl,txt,k,b)=>{const t=mk[k]||{};return`<div class="gm-r"><b>${lbl}</b><span>${txt}${t.trusted?b||"":""}</span><em class="${t.trusted?"ok":"no"}">${t.trusted?"tested edge":"model alone · no tested edge"}</em></div>`};
+  const cov=spH!=null?Phi((P.m+spH)/sdM):null,ovr=tot!=null?1-Phi((tot-P.t)/sdT):null;
+  const fav=P.m>=0?home:away;
+  return`<div class="gm-box">${head}
+    ${row("Projected",`${h(fav)} by ${r1(Math.abs(P.m))}, ${r1(P.t)} total`,"ml")}
+    ${spH!=null?row("Spread",`model alone: ${cov>=.5?h(home)+" "+(spH>0?"+":"")+spH:h(away)+" "+(spH<0?"+":"")+(-spH)} ${pc(Math.max(cov,1-cov))} · final ${pc(Math.max(fin("spread",.5,cov),1-fin("spread",.5,cov)))}`,"spread",btn("sp",cov>=.5?"home":"away")):""}
+    ${tot!=null?row("Total",`model alone: ${ovr>=.5?"Over":"Under"} ${tot} ${pc(Math.max(ovr,1-ovr))} · final ${pc(Math.max(fin("total",.5,ovr),1-fin("total",.5,ovr)))}`,"total",btn("tot",ovr>=.5?"over":"under")):""}
+    ${how}</div>`}
 const h=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-window.GameModel={load,project,html,rhoMT:sp=>{load(sp);const m=M[sp];return m&&m.rhoMT!=null?m.rhoMT:null},onload:sp=>{try{if(sp==="nfl"&&window.NFL)NFL.paint();if(sp==="nba"&&typeof renderLines==="function")renderLines()}catch(e){}}};
+window.GameModel={load,project,html,check,rhoMT:sp=>{load(sp);const m=M[sp];return m&&m.rhoMT!=null?m.rhoMT:null},onload:sp=>{try{if(sp==="nfl"&&window.NFL)NFL.paint();if(sp==="nba"&&typeof renderLines==="function")renderLines()}catch(e){}}};
 })();
