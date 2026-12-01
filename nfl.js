@@ -310,14 +310,15 @@ function topHTML(){computeRelNfl();const L=allProps();const pre=N.events.filter(
   /* ---------- NBA-style pieces: the same tiles, cards, grades and buttons as the NBA Top List ---------- */
   const minPct=Math.round(minE*100),bets=(typeof BETS!=="undefined"?BETS:[]).filter(b=>b.sport==="nfl"||(b.spec&&b.spec.sport==="nfl")||(b.legs&&b.legs.length&&b.legs.every(l=>l.sport==="nfl"||(l.spec&&l.spec.sport==="nfl"))));
   const S=typeof trackStats==="function"?trackStats(bets):{n:0},open=bets.filter(b=>!b.res).length,first=pre.slice().sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))[0];
-  const injN=Object.keys(N.inj||{}).length,best=sel[0]||null;
-  const kick=e=>new Date(e.date).toLocaleString([],{weekday:"short",hour:"numeric",minute:"2-digit"});
+  /* injuries only for teams playing in the week on screen */
+  const wkTeams=new Set(N.events.flatMap(e=>[String(e.home.id),String(e.away.id)])),injN=Object.keys(N.inj||{}).filter(id=>{const a=ath(id);return a&&wkTeams.has(String(a[2]))}).length,best=sel[0]||null;
+  const kick=e=>new Date(e.date).toLocaleString([],{weekday:"short",hour:"numeric",minute:"2-digit",timeZoneName:"short"});
   const tile=(k,v,sub,act)=>`<div class="dt"${act?` data-v="${act}"`:""}><div class="k">${k}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`;
   const dash=`<div class="dash">
     ${tile(soonE.length?soonDay:"This week",soonE.length?soonE.map(e=>`${e.away.ab} @ ${e.home.ab}`).join(", "):`${pre.length} game${pre.length===1?"":"s"}`,soonE.length?`Kickoff ${kick(soonE[0])} · ${pre.length} games left this week`:first?`Next kickoff ${kick(first)}`:"No games left this week")}
     ${tile("Best priced edge",best?`<span style="color:var(--over)">${evs(best.ev)}</span>`:"None yet",best?h(best.name+" "+(best.side==="o"?"Over":"Under")+" "+best.l):priced.length?`Below your ${minPct}% minimum`:"Enter a price to see EV")}
     ${tile("Your NFL record",S.n?`${S.W}-${S.L}${S.P?"-"+S.P:""}`:"No bets yet",S.n?`ROI ${(S.roi>=0?"+":"")+(S.roi*100).toFixed(1)}% · ${open} open`:open?`${open} open`:"Track bets to see results","track")}
-    ${tile("Injury report",injN?`${injN} listed`:"None listed","ESPN, this week's teams")}</div>`;
+    ${tile("Injury report",!N.events.length?"–":injN?`${injN} listed`:"None listed",N.events.length?"ESPN, teams playing this week":"No games this week")}</div>`;
   const grade=ev=>ev==null?null:ev>=.08?"S":ev>=.04?"A":ev>=.02?"B":ev>=-.015?"C":ev>=-.05?"D":"F";/* old EV scale, kept only for game lines */
   const conf=x=>{const b=N.model&&N.model.byStat[x.st];const n=x.P&&x.P.n||0;const lv=!trusted(x.st)||n<4||x.far?"Low":b&&b.hit>=.58&&n>=6?"High":"Medium";return{lv}};
   /* -110 is only a fair stand-in when the side is near a coin flip; lopsided props (70%+) are priced far past -110, so they get no stand-in grade */
@@ -347,7 +348,7 @@ function topHTML(){computeRelNfl();const L=allProps();const pre=N.events.filter(
   return`${weekNav()}${dash}
     <div class="scanline" style="margin:12px 2px;font:700 12.5px Archivo">Scanned ${all} DraftKings props from ${new Set(L.map(x=>x.id)).size} players in ${loaded} games. ${mod} priced by the model.</div>${cov}
     ${soon.length?`<div class="eyebrow tk-h">${soonDay} · ${h(soonT)}</div><p class="hint">Strongest sides on backtested stats for the next game. A side is a bet only if your book's price beats "Fair".</p><div class="nf-tops">${soon.map((x,i)=>card(x,i,!(x.price!=null&&x.ev>=minE))).join("")}</div>`:""}
-    ${sel.length?`<div class="eyebrow tk-h">Top NFL bets · priced, positive EV</div><div class="nf-tops">${sel.map((x,i)=>card(L.find(y=>y.key===x.key)||x,i)).join("")}</div>`:`<div class="hint" style="margin:14px 2px"><b style="color:var(--ink)">No bet qualifies right now.</b> ${priced.length?"None of the prices you entered clear your minimum EV on a trusted stat.":"Sharpline won't fill the list without prices. Closest to qualifying, one per player (not recommendations):"}</div>`}
+    ${sel.length?`<div class="eyebrow tk-h">Top NFL bets · priced, positive EV</div><div class="nf-tops">${sel.map((x,i)=>card(L.find(y=>y.key===x.key)||x,i)).join("")}</div>`:`<div class="hint" style="margin:14px 2px"><b style="color:var(--ink)">No bet qualifies right now.</b> ${priced.length?"None of the prices you entered clear your minimum EV on a trusted stat.":watch.length?"Sharpline won't fill the list without prices. Closest to qualifying, one per player (not recommendations):":"Sharpline won't fill the list without prices."}</div>`}
     ${watch.length?`${sel.length?`<div class="eyebrow tk-h">Worth price-checking</div>`:""}<div class="nf-tops">${watch.map((x,i)=>card(x,i,1)).join("")}</div>`:""}`}
 
 /* the NBA jersey avatar, in NFL team colors */
@@ -524,9 +525,13 @@ function openMarket(name){N.f.q=name||"";N.f.g="all";saveF();if(typeof setSport=
    scanner matches to a game) comes from ESPN's live scoreboard instead, which reports the current week. */
 async function curWeek(){if(N.weekSet)return;const j=await getJSON(`${SB}/scoreboard`,12000).catch(()=>null);if(!j||!j.week||!j.season)return;
   N.weekSet=1;const w=+j.week.number,t=+j.season.type;if(!w||!t)return;if(N.week===N.curWeek||N.week==null){N.week=w;N.stype=t===1?N.stype:t}N.curWeek=w}
-async function ensure(){if(!N.stats)await loadStatic();if(!N.stats)return;if(N.week==null)N.week=N.stats.week;await curWeek();try{await loadWeek();N.netErr=null;repairBets()}catch(err){N.netErr="Couldn't reach ESPN for this week's games ("+(err&&err.message||"network error")+")."}loadInj().then(()=>paint()).catch(()=>{});
+/* Dec 1 review: ESPN keeps showing a finished week until midweek, so "This week" showed 0 games on Tuesday. Once every game of
+   the current week is final, the current week becomes the next one (regular season only; the postseason has its own weeks). */
+async function rollWeek(){if(N.week!==N.curWeek||!N.events.length||!N.events.every(e=>e.state==="post"))return;if(N.stype!==2||N.week>=18)return;
+  N.week++;N.curWeek=N.week;await loadWeek(true)}
+async function ensure(){if(!N.stats)await loadStatic();if(!N.stats)return;if(N.week==null)N.week=N.stats.week;await curWeek();try{await loadWeek();await rollWeek();N.netErr=null;repairBets()}catch(err){N.netErr="Couldn't reach ESPN for this week's games ("+(err&&err.message||"network error")+")."}loadInj().then(()=>paint()).catch(()=>{});
   const pre=N.events.filter(e=>e.state==="pre"&&!N.props[e.id]);if(pre.length&&!N.allBusy){N.allBusy=1;loadAllProps().then(()=>{N.allBusy=0;paint()})}}
-let paintT=0;async function paint(){if(!N.on)return;clearTimeout(paintT);const v=N.view,id=VIEWS[v];if(!id)return;const el=document.getElementById(id);if(!el)return;
+let paintT=0;async function paint(){if(!N.on)return;try{if(typeof setWhen==="function")setWhen()}catch(e){}clearTimeout(paintT);const v=N.view,id=VIEWS[v];if(!id)return;const el=document.getElementById(id);if(!el)return;
   if(!N.stats){el.innerHTML=`<div class="empty"><b>${N.err?h(N.err):"Loading NFL…"}</b>${N.err?"Refresh to try again.":""}</div>`;return}
   try{const html=v==="top"?topHTML():v==="props"?propsHTML():v==="lines"?linesHTML():await liveHTML();const q=document.activeElement&&document.activeElement.id==="nfq"?document.activeElement.selectionStart:null;
     el.innerHTML=(N.netErr&&!N.events.length?`<div class="empty"><b>${h(N.netErr)}</b>Season stats loaded; this week's games and lines will appear when ESPN responds. Pull to refresh or try again in a minute.</div>`:"")+html;if(q!=null){const i=document.getElementById("nfq");if(i){i.focus();i.setSelectionRange(q,q)}}}catch(err){console.error(err);el.innerHTML=`<div class="empty"><b>Something went wrong showing NFL</b>${h(err.message)}</div>`}}
@@ -556,6 +561,9 @@ document.addEventListener("change",e=>{if(e.target.id==="nfst"){N.f.st=e.target.
 /* grade any open NFL bets shortly after load and every few minutes */
 setTimeout(()=>{if(BETS.some(b=>!b.res&&(b.sport==="nfl"||(b.legs||[]).some(l=>l.spec&&l.spec.sport==="nfl"))))gradeAll()},4000);
 setInterval(()=>{if(!document.hidden&&BETS.some(b=>!b.res&&(b.sport==="nfl"||(b.legs||[]).some(l=>l.spec&&l.spec.sport==="nfl"))))gradeAll()},180000);
-window.NFL={N,SHORT,loadInj,loadProps,getJSON,SB,parseEvent,repairBets,eventOfTeam,relEVs:()=>NREL_EVS,preBet,gradeNfl,_live:live,setPx,scanNames,scanTeams,scanQuote,scanBet,openMarket,openProfileId:(id,key)=>openProfile(id,key),show,setOn,paint,ensure,betChance,gradeAll,ocrCtx,applyScan,openProfile,allProps,loadStatic,_eval:{evalProp,gradeSpec,statVal},
+/* header line for the sport switch (Dec 1 review: it showed the NBA game count in NFL mode) */
+function header(){const pre=N.events.filter(e=>e.state==="pre").length,live=N.events.filter(e=>e.state==="in").length;
+  return{label:N.week!=null?`${N.stype===3?"Playoffs":"Week"} ${N.week}`:"NFL",games:N.events.length,pre,live}}
+window.NFL={header,N,SHORT,loadInj,loadProps,getJSON,SB,parseEvent,repairBets,eventOfTeam,relEVs:()=>NREL_EVS,preBet,gradeNfl,_live:live,setPx,scanNames,scanTeams,scanQuote,scanBet,openMarket,openProfileId:(id,key)=>openProfile(id,key),show,setOn,paint,ensure,betChance,gradeAll,ocrCtx,applyScan,openProfile,allProps,loadStatic,_eval:{evalProp,gradeSpec,statVal},
   _p:{N,M,RK,T,ath,h,am,pc,pc1,evs,r1,ago,evalProp,evalTD,gradeNfl,ctxFor,LBL,SHORT,STAT_ORDER,btNote,trusted,oddsSheet,nflAvatar,logo,priceOf,NFL_STANDIN,computeRelNfl,rel:()=>({R:NREL,n:NREL_N}),ensure,loadProps,getJSON}};
 })();

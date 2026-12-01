@@ -7,6 +7,7 @@
    - gamelog:    each player's games this season, for season and last-10 averages */
 (function(root){
 const BASE="https://site.api.espn.com/apis/site/v2/sports/basketball/nba";
+const TM=root.SLTeams||(typeof require!=="undefined"?require("./teams.js"):null),cab=a=>(TM&&TM.ab(a))||a;
 const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[.'’-]/g,"").replace(/\b(jr|sr|ii|iii|iv)\b/g,"").replace(/[^a-z ]/g," ").replace(/\s+/g," ").trim();
 const num=v=>{if(v==null||v==="")return null;if(/^even$/i.test(String(v)))return 100;const n=parseFloat(String(v).replace(/^[ou]/i,""));return isNaN(n)?null:n};
 
@@ -23,7 +24,7 @@ function parseScoreboard(j){return(j.events||[]).map(e=>{const c=(e.competitions
       spread:{home:num(cl(ps.home).line),homeOdds:num(cl(ps.home).odds),away:num(cl(ps.away).line),awayOdds:num(cl(ps.away).odds),homeOpen:num(op(ps.home).line),awayOpen:num(op(ps.away).line)},
       total:{line:num(cl(tt.over).line)??num(o.overUnder),over:num(cl(tt.over).odds),under:num(cl(tt.under).odds),open:num(op(tt.over).line)}}}
   const tm=x=>x.team||{};
-  return{id:e.id,date:e.date,homeId:tm(H).id,awayId:tm(A).id,home:tm(H).displayName,away:tm(A).displayName,homeAb:tm(H).abbreviation,awayAb:tm(A).abbreviation,
+  return{id:e.id,date:e.date,homeId:tm(H).id,awayId:tm(A).id,home:tm(H).displayName,away:tm(A).displayName,homeAb:cab(tm(H).abbreviation),awayAb:cab(tm(A).abbreviation),
     homeColor:tm(H).color,awayColor:tm(A).color,homeScore:+H.score||0,awayScore:+A.score||0,
     state:st.state||"pre",completed:!!st.completed,statusName:st.name||"",detail:st.shortDetail||st.detail||"",odds,
     period:+(c.status||{}).period||0,clock:(c.status||{}).displayClock||"",clockSec:num((c.status||{}).clock)}})}
@@ -63,7 +64,7 @@ function parseBox(j){const comp=(((j.header||{}).competitions)||[])[0]||{},st=(c
   return{state:st.state||((j.meta||{}).gameState)||null,completed:!!st.completed||metaPost,statusName:st.name||"",home:(H.team||{}).displayName,away:(A.team||{}).displayName,
     homeScore:H.score!=null?+H.score:null,awayScore:A.score!=null?+A.score:null,players,
     period:+(comp.status||{}).period||0,clock:(comp.status||{}).displayClock||"",clockSec:num((comp.status||{}).clock),detail:st.shortDetail||st.detail||"",
-    homeId:(H.team||{}).id,awayId:(A.team||{}).id,homeAb:(H.team||{}).abbreviation,awayAb:(A.team||{}).abbreviation,
+    homeId:(H.team||{}).id,awayId:(A.team||{}).id,homeAb:cab((H.team||{}).abbreviation),awayAb:cab((A.team||{}).abbreviation),
     plays:(j.plays||[]).slice(-25).reverse().map(p=>({text:p.text||"",clock:(p.clock||{}).displayValue||"",period:((p.period||{}).number)||0,home:p.homeScore,away:p.awayScore,score:!!p.scoringPlay,teamId:(p.team||{}).id})),
     teams:(((j.boxscore||{}).teams)||[]).map(T=>({id:(T.team||{}).id,ab:(T.team||{}).abbreviation,stats:Object.fromEntries((T.statistics||[]).map(x=>[x.label||x.name,x.displayValue]))})),
     winProb:(()=>{const w=j.winprobability||[];const l=w[w.length-1];return l&&l.homeWinPercentage!=null?l.homeWinPercentage:null})()}}

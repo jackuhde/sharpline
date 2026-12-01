@@ -6,11 +6,13 @@
 const M={},busy={};const ALIAS={GSW:"GS",NOP:"NO",NYK:"NY",SAS:"SA",UTA:"UTAH",WAS:"WSH"};
 function load(sp){if(M[sp]||busy[sp])return;busy[sp]=1;fetch(`data/${sp}/gamemodel.json?v=${Math.floor(Date.now()/36e5)}`).then(r=>r.ok?r.json():null).then(j=>{M[sp]=j||{};if(j&&window.GameModel.onload)window.GameModel.onload(sp)}).catch(()=>{M[sp]={}})}
 const Phi=x=>{const t=1/(1+.2316419*Math.abs(x)),d=.3989423*Math.exp(-x*x/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p};
-function project(sp,home,away){load(sp);const m=M[sp];if(!m||!m.R)return null;const a=x=>ALIAS[x]||x;const H=m.R[a(home)],A=m.R[a(away)];if(!H||!A)return null;
+function project(sp,home,away){load(sp);const m=M[sp];if(!m||!m.R)return null;const a=x=>(window.SLTeams&&SLTeams.espn(x))||ALIAS[x]||x;const H=m.R[a(home)],A=m.R[a(away)];if(!H||!A)return null;
   const hs=m.avg+m.hfa/2+H[0]-A[1],as=m.avg-m.hfa/2+A[0]-H[1];return{hs,as,m:hs-as,t:hs+as,M:m}}
 const r1=v=>Math.round(v*10)/10,pc=p=>Math.round(p*100)+"%";
 /* sp: home spread (negative = home favored), tot: total */
-function html(sp,home,away,spH,tot,btn){btn=btn||(()=>"");const P=project(sp,home,away);if(!P)return M[sp]?"":`<div class="gm-box dim">Loading Sharpline's game model…</div>`;
+function why(sp,home,away){const m=M[sp];if(!m)return"still loading";if(!m.R)return"the model file didn't load";const a=x=>(window.SLTeams&&SLTeams.espn(x))||ALIAS[x]||x;
+  const miss=[home,away].filter(t=>!m.R[a(t)]);return miss.length?`no rating for ${miss.join(" and ")} (not enough games in the data)`:"unknown"}
+function html(sp,home,away,spH,tot,btn){btn=btn||(()=>"");const P=project(sp,home,away);if(!P)return M[sp]?`<div class="gm-box dim">Sharpline game model unavailable: ${h(why(sp,home,away))}.</div>`:`<div class="gm-box dim">Loading Sharpline's game model…</div>`;
   const m=P.M,mk=m.markets||{},fav=P.m>=0?home:away,by=Math.abs(P.m);
   const cov=spH!=null?Phi((P.m+spH)/m.sdM):null,ovr=tot!=null?1-Phi((tot-P.t)/m.sdT):null,win=Phi(P.m/m.sdM);
   const shrink=(p,k)=>p==null?null:.5+(k||0)*(p-.5);

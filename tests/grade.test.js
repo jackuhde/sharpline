@@ -78,7 +78,7 @@ t("grades are symmetric in side: an Under is graded like an Over",G({p:.57,o:+10
  t("slate grades use every tier, S to F, by share of the slate",/let g=q<\.03\?"S":q<\.12\?"A":q<\.30\?"B":q<\.60\?"C":q<\.85\?"D":"F";if\(r\.near===false&&"SAB"\.includes\(g\)\)g="C"/.test(h));
  t("near-50/50 sides rank first so S/A/B go to them",/b\.near!==false\)-\(a\.near!==false\)\|\|b\.ev-a\.ev/.test(h));
  t("top list requires a near-50/50 side",/SLRank\.near50\(c\.p,c\.price,SET\.band\)&&TOP_GRADES/.test(h));
- t("slate rank shown with the value grade",/#\$\{REL\[x\.base\]\.rank\} of \$\{REL_N\} tonight · value grade \$\{gradeNow\(x\.base\)\}/.test(h));}
+ t("slate rank shown as plain text, never as a second letter",/ranked \$\{ordinal\(REL\[x\.base\]\.rank\)\} of \$\{REL_N\} priced props tonight/.test(h)&&!/value grade \$\{gradeNow\(x\.base\)\}/.test(h));}
 {const h=require("fs").readFileSync(require("path").join(__dirname,"..","index.html"),"utf8");
  t("row refresh keeps the slate grade on props",/if\(key\[0\]==="p"&&REL\[key\]\)gt\.outerHTML=relTag\(key\)/.test(h));}
 console.log(`${pass} passed, ${fail} failed`);process.exitCode=fail?1:0;

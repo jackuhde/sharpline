@@ -10,7 +10,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",
 const r1=v=>v==null||isNaN(v)?"–":(Math.round(v*10)/10).toString();
 const ALPHA={pts:2.6,reb:1.5,ast:1.5,tpm:1.2,stl:1.1,blk:1.1};
 const LIVE_ST=["Points","Rebounds","Assists","3-Pointers","Pts+Reb+Ast","Pts+Reb","Pts+Ast","Reb+Ast","Steals","Blocks"];
-const ESPN_AB={NY:"NYK",SA:"SAS",GS:"GSW",NO:"NOP",UTAH:"UTA",WSH:"WAS"},ab2=a=>ESPN_AB[a]||a;
+const ab2=a=>(window.SLTeams&&SLTeams.ab(a))||a;
 let HIST={},HIST_D=null;try{const h=JSON.parse(localStorage.getItem("sl_lhist")||"{}");HIST=h.h||{};HIST_D=h.d||null}catch(e){}
 const saveHist=()=>{if(HIST_D!==DATA_DATE){if(HIST_D)HIST={};HIST_D=DATA_DATE}try{localStorage.setItem("sl_lhist",JSON.stringify({d:DATA_DATE,h:HIST}))}catch(e){}};
 const gameOf=id=>LV.g[id]||(LV.g[id]={odds:null,oddsTs:0,props:{},propsTs:0,propsOk:null,propsFetched:0,noMarket:false,pre:null,box:null,boxTs:0,boxOk:null,lines:[]});
@@ -90,14 +90,14 @@ function fresh(id,mk){const G=gameOf(id);return!mk.gone&&G.propsOk!==false&&Date
 /* ---------- views ---------- */
 const teamTag=(ab,full)=>{const[,c1,c2]=team(full||"");return`<span class="lv-tm" style="--c1:${c1};--c2:${c2}">${esc(ab2(ab))}</span>`};
 const statusTxt=e=>e.state==="in"?(/^0(\.0)?$|^0:00$/.test(e.clock||"")||!e.clockSec?(e.detail||"Break"):(e.period>4?"OT"+(e.period>5?e.period-4:""):"Q"+e.period)+" · "+e.clock):e.state==="post"?"Final":tipLocal(e);
-const tipLocal=e=>new Date(e.date).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+const tipLocal=e=>new Date(e.date).toLocaleTimeString([], {hour:"numeric",minute:"2-digit",timeZoneName:"short"});
 const upd=ts=>ts?ago(ts):"never";
 function feedBar(){const age=LV.sbTs?Date.now()-LV.sbTs:null,old=age==null||age>FRESH;
   /* quiet by default: a time stamp, a spinner only while fetching, and a warning only when data is stale or failed */
   if(LV.sbOk===false)return`<div class="lv-feed old"><span class="dot"></span>Can't reach ESPN right now. Showing the update from ${hm(LV.sbTs)}.</div>`;
   if(old&&LV.sbTs)return`<div class="lv-feed old"><span class="dot"></span>Scores may be out of date. Last update ${hm(LV.sbTs)}.</div>`;
   return`<div class="lv-feed"><span class="dot"></span>${LV.sbTs?"Updated "+hm(LV.sbTs):"Updating…"}</div>`}
-const hm=ts=>ts?new Date(ts).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):"–";
+const hm=ts=>ts?new Date(ts).toLocaleTimeString([], {hour:"numeric",minute:"2-digit",timeZoneName:"short"}):"–";
 function staleNote(G){const s=[],old=ts=>ts&&Date.now()-ts>FRESH*2;if(G.oddsOk===false||old(G.oddsTs))s.push("game lines "+hm(G.oddsTs));if(G.propsOk===false||old(G.propsTs))s.push("props "+hm(G.propsTs));
   return s.length?`<div class="lv-upd warn">Last good update: ${s.join(", ")}. Prices may have moved.</div>`:""}
 function valueCount(id){const G=gameOf(id);let n=0;Object.values(G.props).forEach(mk=>{if(!fresh(id,mk))return;const m=model(id,mk);if(m&&m.ev!=null&&m.ev>=.03)n++});return n}
