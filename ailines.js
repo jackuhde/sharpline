@@ -18,7 +18,7 @@ async function load(force){if(st.loading||(!force&&st.D&&Date.now()-st.t<5*6e4))
   st.rep=null;for(let i=0;i<7&&!st.rep;i++){const d=new Date(Date.now()-i*864e5).toLocaleDateString("en-CA",{timeZone:"America/New_York"});st.rep=await J(`data/engine/reports/${d}.json`)}
   st.loading=false;render();if(typeof PF!=="undefined"&&PF.open&&typeof renderProfile==="function")renderProfile(true)}
 function show(){const el=box();if(!el)return;if(typeof SPORT!=="undefined"&&SPORT==="nfl"){el.innerHTML=`<div class="hint" style="margin:14px 2px"><b style="color:var(--ink)">AI Lines are NBA only for now.</b> The independent engine is built on NBA box scores. Switch to NBA at the top to see them.</div>`;return}
-  render();load()}
+  load();render()}
 function tabs(){return`<div class="chips ai-tabs">${[["lines","AI Lines"],["top","Top 10"],["model","Model"]].map(([k,l])=>`<button class="chip ${st.tab===k?"on":""}" data-aitab="${k}">${l}</button>`).join("")}</div>`}
 function render(){const el=box();if(!el)return;if(st.loading&&!st.D&&!st.B){el.innerHTML=tabs()+`<div class="hint" style="margin:14px 2px">Loading Sharpline's lines…</div>`;return}
   if(st.err){el.innerHTML=tabs()+`<div class="hint" style="margin:14px 2px">${esc(st.err)}</div>`;return}
@@ -62,7 +62,7 @@ function marketBox(m,s){const g=m.grade;
     <div class="stats"><div class="st"><div class="k">Line</div><div class="v">${m.l} · O ${am(m.o)} / U ${am(m.u)}</div></div><div class="st"><div class="k">Book's no-vig over</div><div class="v">${pc(m.pMkt)}</div></div><div class="st"><div class="k">Sharpline over at ${m.l}</div><div class="v">${pc(m.pAi)}</div></div></div>
     <p class="hint" style="margin:8px 0 0">Sharpline's fair line is ${m.fairVsBook===0?"the same as":Math.abs(m.fairVsBook)+(m.fairVsBook>0?" above":" below")} the book's. If Sharpline's own chance were right, ${m.ai.side==="o"?"Over":"Under"} ${m.l} at ${am(m.ai.price)} would return ${sg(m.ai.ev)}.
     ${m.k>0?`Blended with the market at the weight earned in testing (${m.k}), the best side returns ${sg(m.ev)}.`:`<b style="color:var(--ink)">Out-of-sample testing hasn't shown Sharpline beating the book on ${esc(E.LABEL[s])}</b>, so the market check trusts the book's price: expected return at the book's own chance is ${sg(m.ev)}.`}</p>
-    <div style="margin-top:8px">${g?`<span class="grade g-${g}">${g}</span> `:""}<span class="hint">${esc((m.why||[]).join("; ")||"no gates applied")}</span></div></div>`}
+    <div style="margin-top:8px">${g?`<span class="grade g-${g}">${g}</span> `:""}<span class="hint">${esc((m.why||[]).join("; ")||`expected return ${sg(m.ev)} at the book's price`)}</span></div></div>`}
 
 /* ---------- Top 10 ---------- */
 function topView(){const D=st.D,T=st.T,A=st.A,R=st.res||{},list=T?T.list:(D&&D.top10)||[],frozen=!!T;
@@ -103,7 +103,7 @@ function modelView(){const A=st.A,B=st.B,R=st.R;let h="";
       <p class="hint">Where Sharpline disagrees strongly with the book, the book has usually been closer, so its extreme chances are overconfident at those lines. On its own terms the distribution is wide enough: ${sc.in10to90}% of results landed inside its 10th-90th range (80% expected), ${sc.overFairLine}% went over its fair line.</p>
       <div class="eyebrow tk-h">By stat vs the book (closing lines)</div><div class="ai-tbl"><table><tr><th>Stat</th><th>Sharpline</th><th>Book</th><th>n</th></tr>${Object.entries(B.probability.byStat).filter(([,v])=>v).map(([s,v])=>`<tr><td>${E.LABEL[s]}</td><td>${v.logLossAI}</td><td>${v.logLossMarket}</td><td>${v.n}</td></tr>`).join("")}</table></div>`}
   if(A){const W=A.ledger.windows,tr=A.trend;
-    h+=`<div class="eyebrow tk-h">Live record · every graded Sharpline side</div>${A.sampleWarning?`<p class="hint ai-warn">${esc(A.sampleWarning)}</p>`:""}
+    h+=`<div class="eyebrow tk-h">Live record · every graded Sharpline side</div>${A.ledger.graded===0?`<p class="hint">No graded props yet. The first slate is graded the morning after its games.</p>`:A.sampleWarning?`<p class="hint ai-warn">${esc(A.sampleWarning)}</p>`:""}
       <p class="hint">Trend: <b style="color:var(--ink)">${esc(tr.label)}</b> (last 14 days vs before, log loss against the book's own chance on the same lines).</p>
       ${winTable(W,["last10","last25","last50","last100","days7","days14","days30","season","allTime"],{last10:"Last 10",last25:"Last 25",last50:"Last 50",last100:"Last 100",days7:"Last 7 days",days14:"Last 14 days",days30:"Last 30 days",season:"Season",allTime:"All time"})}
       <div class="ai-tbl"><table><tr><th></th><th>Brier</th><th>Log loss</th><th>Book log loss</th><th>Proj. error</th></tr><tr><td>All time</td><td>${W.allTime.brierAI??"–"}</td><td>${W.allTime.logLossAI??"–"}</td><td>${W.allTime.logLossMarket??"–"}</td><td>${W.allTime.mae??"–"} (RMSE ${W.allTime.rmse??"–"})</td></tr></table></div>
