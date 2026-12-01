@@ -127,11 +127,13 @@ function renderList(){const el=document.getElementById("liveBody");if(!el)return
       :`<div class="pf-empty"><b style="color:var(--ink)">No games in progress right now.</b> Live scores, live lines and live player props appear here once a game tips off. ${pre.length?`Next tip: ${esc(ab2(pre[0].awayAb))} @ ${esc(ab2(pre[0].homeAb))} at ${tipLocal(pre[0])}.`:""}</div>`)+
     (pre.length?`<div class="lv-h">Up next</div><div class="lv-mini">${pre.map(e=>`<div><span>${esc(ab2(e.awayAb))} @ ${esc(ab2(e.homeAb))}</span><b>${/DELAYED/.test(e.statusName)?"Delayed":/POSTPONED|CANCELED/.test(e.statusName)?"Postponed":tipLocal(e)}</b></div>`).join("")}</div>`:"")+
     (post.length?`<div class="lv-h">Final</div><div class="lv-mini">${post.map(e=>`<div><span>${esc(ab2(e.awayAb))} ${e.awayScore} @ ${esc(ab2(e.homeAb))} ${e.homeScore}</span><b>Final</b></div>`).join("")}</div>`:""))+
-    `<p class="pf-foot">Live lines and live player props are DraftKings' in-game markets as published through ESPN. Projections are Sharpline's model. Bet only after confirming the price at your book; live prices change in seconds.</p>`;
+    `<p class="pf-foot">Live lines and props are DraftKings' in-game markets through ESPN; live prices change in seconds.</p>`;
   const cards=document.getElementById("lvCards"),keep=cards&&cards.parentNode===el?cards:null;
   if(html!==lastList){if(keep)keep.remove();el.innerHTML=html;lastList=html;const slot=document.getElementById("lvCards");if(keep&&slot)slot.replaceWith(keep)}
   const box=document.getElementById("lvCards");if(box)syncCards(box,live);
-  const nb=document.querySelector('.nav [data-v="live"]');if(nb)nb.classList.toggle("haslive",live.length>0)}
+  /* Dec 1 review: live games now sit at the top of Games; the block is hidden while no game is in progress */
+  el.style.display=live.length?"":"none";
+  const nb=document.querySelector('.nav [data-v="lines"]');if(nb)nb.classList.toggle("haslive",live.length>0)}
 
 /* ---------- game view ---------- */
 function moveChart(k,pre,mk){const h=(HIST[k]||[]).filter(p=>p.l!=null);const pts=[];if(pre&&pre.l!=null)pts.push({lbl:"Pregame",l:pre.l});if(mk.lOpen!=null)pts.push({lbl:"Live open",l:mk.lOpen});

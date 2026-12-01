@@ -1,0 +1,43 @@
+name: Tests and UI guardrails
+on:
+  push:
+    branches: [main]
+    paths: ["*.js", "index.html", "sw.js", "tests/**", "scripts/engine/**", "props-core.js", ".github/workflows/tests.yml"]
+  workflow_dispatch:
+    inputs:
+      record:
+        description: "Re-record the ESPN slate fixture first (network)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: tests
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Syntax and unit tests
+        run: |
+          node tools/check.js
+          for t in tests/*.test.js tests/*.test.mjs; do node "$t" || exit 1; done
+      - name: Record the ESPN slate fixture
+        if: ${{ inputs.record }}
+        run: rm -rf tests/fixtures/slate && RECORD=1 node tests/ui/guardrails.mjs || true
+      - name: UI guardrails (recorded slate)
+        run: node tests/ui/guardrails.mjs
+      - name: Commit the fixture
+        if: ${{ inputs.record }}
+        run: |
+          git config user.name "sharpline-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add tests/fixtures/slate
+          git diff --cached --quiet || git commit -m "Record ESPN slate fixture for UI guardrails"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done

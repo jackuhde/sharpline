@@ -403,7 +403,21 @@ header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,rgba(7
 .bar{width:76px;height:4px;border-radius:9px;background:var(--s3);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:9px}
 .det{grid-column:1/-1;display:none;border-top:1px dashed var(--line2);margin-top:4px;padding-top:10px}
-.row.open .det{display:block}
+.row.open .det{display:block}.row .sub2{font:600 12px Archivo;color:var(--mute);margin-top:3px}.row .sub2 b{color:var(--ink)}.row .sub2 .dim{opacity:.8}
+.morebtn{display:block;width:100%;margin:12px 0;padding:12px;border-radius:12px;background:var(--s2);border:1px solid var(--line2);color:var(--ink);font:800 14px Archivo;cursor:pointer}
+.tlead{margin:4px 2px 10px;font:600 14px/1.5 Archivo;color:var(--mute)}.tlead b{color:var(--ink);font-size:16px}.why-d{display:inline}.why-d summary{display:inline;color:var(--acc);cursor:pointer;font-weight:800}.why-d p{margin:8px 0 0;font:600 13px/1.55 Archivo}
+.cta{display:flex;gap:8px;margin:6px 0 14px}.cta-b{flex:1;padding:13px;border-radius:12px;border:0;background:var(--acc);color:#14120c;font:900 14px Archivo;cursor:pointer}.cta-b.sec{background:var(--s2);color:var(--ink);border:1px solid var(--line2)}
+details.closest{margin:16px 0;opacity:.75}details.closest summary{font:800 13px Archivo;color:var(--mute);cursor:pointer;padding:8px 2px}
+.seg.bview{display:flex;gap:6px;margin:0 2px 12px}.seg.bview button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--mute);font:800 13px Archivo}.seg.bview button.on{background:var(--s2);color:var(--ink);border-color:var(--acc)}
+.more-links{display:flex;flex-direction:column;gap:8px;margin:6px 0 16px}.more-links a{text-decoration:none}
+.meth h2{font:900 18px Archivo;margin:22px 0 8px}.meth h3{font:800 14px Archivo;margin:16px 0 6px}.meth-l{font:600 13px/1.6 Archivo;color:var(--ink);padding-left:18px}.meth-l li{margin:4px 0}
+.ai-tbl{overflow-x:auto;margin:6px 0}.ai-tbl table{width:100%;border-collapse:collapse;font:600 12px Archivo;color:var(--ink)}.ai-tbl th{font:800 10px Archivo;letter-spacing:.5px;text-transform:uppercase;color:var(--mute);text-align:left;padding:6px}.ai-tbl td{padding:6px;border-top:1px solid var(--line)}.ai-tbl small{color:var(--mute)}
+.ai-head{padding:14px;border-radius:14px;margin:8px 0;border:1px solid var(--line2)}.ai-head b{display:block;font:800 15px Archivo;color:var(--ink);margin-bottom:4px}.ai-head span{font:600 12.5px Archivo;color:var(--mute)}.ai-head.bad{border-color:rgba(255,107,107,.4)}.ai-head.good{border-color:rgba(62,207,142,.4)}
+.ai-exw{margin:12px 0}.ai-exw label{font:700 12.5px Archivo;color:var(--mute)}.ai-exw input{width:100%;margin:6px 0}.ai-exo{display:flex;gap:8px}.ai-exo div{flex:1;padding:8px;border-radius:10px;background:rgba(255,255,255,.04)}
+.ai-exo small{display:block;font:700 10px Archivo;color:var(--mute);text-transform:uppercase}.ai-exo b{font:800 17px Archivo;color:var(--ink)}.ai-exo span{display:block;font:600 11px Archivo;color:var(--mute)}
+.ai-pmf{width:100%;height:70px;margin-top:8px}.ai-pmf rect.o{fill:var(--over,#3ecf8e)}.ai-pmf rect.u{fill:var(--under,#ff6b6b);opacity:.75}.ai-pmf line{stroke:var(--ink);stroke-dasharray:3 3}
+.ai-res{margin-top:6px;font:700 12px Archivo;color:var(--mute)}.ai-res.W{color:var(--over)}.ai-res.L{color:var(--under)}
+body[data-view="ff"] .foot{display:none}body.sp-nfl .nba-only{display:none}
 .det .why{margin:0 0 8px;grid-column:auto}
 .qrow{display:flex;justify-content:space-between;gap:10px;font:700 12px Archivo;color:var(--mute);padding:4px 0}
 .qrow b{color:var(--ink)}
@@ -982,14 +996,14 @@ html,body{overscroll-behavior-y:none}
 
 <div class="wrap">
   <section class="view on" id="v-top">
-    <div class="ph"><div class="eyebrow"><span class="nba-t">Tonight's slate</span><span class="nfl-t">This week's NFL slate</span></div><h1>Top List</h1>
-      <p>Bets with a current price and a positive expected return.</p><div id="stale"></div><div id="dash"></div></div>
-    <div id="topList"></div>
+    <div class="ph"><div class="eyebrow"><span class="nba-t">Tonight's slate</span><span class="nfl-t">This week's NFL slate</span></div><h1>Board</h1><div id="stale"></div><div id="dash"></div></div>
+    <div class="seg bview nba-only"><button data-bview="bets" class="on">Bets</button><button data-bview="model">Model-only view</button></div>
+    <div id="topList"></div><div id="modelOnly" style="display:none"></div>
     <div class="nfl-pane" id="nflTop"></div>
   </section>
 
   <section class="view" id="v-props">
-    <div class="ph"><div class="eyebrow">Player props</div><h1>Every Prop, Over or Under</h1>
+    <div class="ph"><div class="eyebrow">Player props</div><h1>Props</h1>
       <p><span class="nba-t">Most lines are fair. Enter your book's price on a row to check it.</span><span class="nfl-t">Every DraftKings NFL line, with Sharpline's projection and chance. Enter or scan your book's price to see EV.</span></p></div>
     <div id="slFollow"></div>
     <div class="chips" id="propChips"></div>
@@ -998,8 +1012,9 @@ html,body{overscroll-behavior-y:none}
   </section>
 
   <section class="view" id="v-lines">
-    <div class="ph"><div class="eyebrow">Game lines</div><h1>Spreads, Totals, Moneylines</h1>
-      <p>Live DraftKings prices through ESPN<span class="nba-t">, checked against prediction markets where available.</span><span class="nfl-t">, with each side's no-vig fair chance and opening number.</span></p></div>
+    <div class="ph"><div class="eyebrow">Games</div><h1>Games</h1>
+      <p>DraftKings spreads, totals and moneylines through ESPN, with live scores and lines once a game tips. "Fair" is DraftKings' own price with the vig removed<span class="tipq" tabindex="0" role="button" data-gloss="novig" title="No-vig">?</span>, so neither side is an edge at DraftKings; compare it with your book's price.</p></div>
+    <div id="liveBody" class="games-live"></div><div class="nfl-pane" id="nflLive"></div>
     <details class="gcard xp" style="padding:14px"><summary class="eyebrow">Expert check · no influence today</summary>
       <p style="color:var(--mute);font:600 12.5px/1.55 Archivo;margin-top:6px">Outside picks move Sharpline's numbers only with a record graded at the prices the expert actually posted, time-stamped before the game. The weight grows with sample size, ROI measured against its own noise, closing-line value, recency and quarter-to-quarter consistency, and is capped at 15% so the market price always leads. Win rate alone counts for nothing, because 65% on heavy favorites can still lose money. Under 200 graded picks, a losing record, or no closing-line value means zero weight.</p>
       <div class="qrow"><span><b>Published picks (SportsLine, Covers, Dimers, Action and others)</b></span><span>0%</span></div>
@@ -1008,25 +1023,22 @@ html,body{overscroll-behavior-y:none}
     <div class="nfl-pane" id="nflLines"></div>
   </section>
 
-  <section class="view" id="v-live">
-    <div class="ph"><div class="eyebrow">In-game</div><h1>Live</h1><p><span class="nba-t">Scores, live DraftKings lines and live player props, with Sharpline's in-game projections.</span><span class="nfl-t">Score, quarter, clock, possession, down and distance, and box scores from ESPN's official game status.</span></p></div>
-    <div id="liveBody"></div>
-    <div class="nfl-pane" id="nflLive"></div>
-  </section>
+
   <section class="view" id="v-track">
     <div class="ph"><div class="eyebrow">Your record</div><h1>Bet Tracker</h1>
-      <p>Tap "+ Track" on any bet you place, then settle it after the game. You'll see your real results and how accurate Sharpline's estimates are. Saved on this phone only.</p></div>
+      <p>Your own bets and record. Tap a price, then Track, for any bet you place; most settle automatically after the game.</p></div>
     <div id="trackBox"></div>
   </section>
-  <section class="view" id="v-ai">
-    <div class="ph"><div class="eyebrow">Sharpline's own book</div><h1>AI Lines</h1><p>Independent projections, fair lines and chances, then a separate check against DraftKings.</p></div>
-    <div id="aiBody"></div>
+  <section class="view" id="v-more">
+    <div class="ph"><div class="eyebrow">Sharpline</div><h1>More</h1></div>
+    <div class="more-links"><button class="act-b" data-settings="1">Settings</button><button class="act-b" data-v="ff">Fantasy football</button><a class="act-b" href="#methodology">Methodology: how every number is made and tested</a></div>
+    <div id="methodology"></div>
   </section>
   <section class="view" id="v-ff">
     <div class="ph"><div class="eyebrow">Fantasy football</div><h1>Fantasy</h1><p>Start/sit, projections, trades, waivers and rankings, all in your league's scoring.</p></div>
     <div id="ffBody"></div>
   </section>
-  <p class="foot">Estimates are mine, built from published odds, and lines move. Check every price at your book before betting. Bet only what you can afford to lose.</p>
+  <p class="foot">Sharpline's numbers are estimates from public data and lines move: check every price at your book before betting. For 21+ where sports betting is legal. If betting stops being fun, call or text 1-800-GAMBLER.</p>
 </div>
 
 <div class="prof" id="prof" role="dialog" aria-label="Player profile"></div>
@@ -1060,38 +1072,36 @@ html,body{overscroll-behavior-y:none}
   <div id="setBody"></div>
 </div></div>
 <nav class="nav">
-  <button data-v="top" class="on"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8-4.3-4.1 5.9-.8z"/></svg>Top List</button>
-  <button data-v="ai"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/><circle cx="9" cy="12" r="1.6"/><circle cx="13" cy="15" r="1.6"/><path d="M15 6h5v5"/></svg>AI Lines</button>
+  <button data-v="top" class="on"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8-4.3-4.1 5.9-.8z"/></svg>Board</button>
   <button data-v="props"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Props</button>
-  <button data-v="lines"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8"/></svg>Lines</button>
-  <button data-v="live"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M3.5 3.5a12 12 0 0 0 0 17M20.5 3.5a12 12 0 0 1 0 17"/></svg>Live</button>
+  <button data-v="lines"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8"/></svg>Games</button>
   <button data-v="track"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 5-6"/></svg>Tracker<span class="badge" id="badge" style="display:none">0</span></button>
-  <button data-v="ff"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9.5" ry="5.6" transform="rotate(-40 12 12)"/><path d="M9.6 14.4l4.8-4.8M10.3 11.6l2.1 2.1M11.8 10.1l2.1 2.1"/></svg>Fantasy</button>
+  <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More</button>
 </nav>
 <div class="toast" id="toast"></div>
-<script src="props-core.js?v=1796156235"></script>
-<script src="teams.js?v=1796156235"></script>
-<script src="ocrparse.js?v=1796156235"></script>
-<script src="rank.js?v=1796156235"></script>
-<script src="nfl-model.js?v=1796156235"></script>
-<script src="live.js?v=1796156235"></script>
-<script src="profile.js?v=1796156235"></script>
-<script src="follow.js?v=1796156235"></script>
-<script src="sync.js?v=1796156235"></script>
-<script src="fantasy.js?v=1796156235"></script>
-<script src="engine.js?v=1796156235"></script>
-<script src="ailines.js?v=1796156235"></script>
-<script src="tracker2.js?v=1796156235"></script>
-<script src="recs.js?v=1796156235"></script>
-<script src="gamemodel.js?v=1796156235"></script>
-<script src="corr.js?v=1796156235"></script>
-<script src="livegame.js?v=1796156235"></script>
-<script src="nfl.js?v=1796156235"></script>
-<script src="nfl-profile.js?v=1796156235"></script>
-<script src="betparse.js?v=1796156235"></script>
-<script src="layout.js?v=1796156235"></script>
-<script src="vision.js?v=1796156235"></script>
-<script src="scanner.js?v=1796156235"></script>
+<script src="props-core.js?v=1796156640"></script>
+<script src="teams.js?v=1796156640"></script>
+<script src="ocrparse.js?v=1796156640"></script>
+<script src="rank.js?v=1796156640"></script>
+<script src="nfl-model.js?v=1796156640"></script>
+<script src="live.js?v=1796156640"></script>
+<script src="profile.js?v=1796156640"></script>
+<script src="follow.js?v=1796156640"></script>
+<script src="sync.js?v=1796156640"></script>
+<script src="fantasy.js?v=1796156640"></script>
+<script src="engine.js?v=1796156640"></script>
+<script src="ailines.js?v=1796156640"></script>
+<script src="tracker2.js?v=1796156640"></script>
+<script src="recs.js?v=1796156640"></script>
+<script src="gamemodel.js?v=1796156640"></script>
+<script src="corr.js?v=1796156640"></script>
+<script src="livegame.js?v=1796156640"></script>
+<script src="nfl.js?v=1796156640"></script>
+<script src="nfl-profile.js?v=1796156640"></script>
+<script src="betparse.js?v=1796156640"></script>
+<script src="layout.js?v=1796156640"></script>
+<script src="vision.js?v=1796156640"></script>
+<script src="scanner.js?v=1796156640"></script>
 <script>
 
 const TEAMS={"Atlanta Hawks":["ATL","#E03A3E","#C1D32F"],"Boston Celtics":["BOS","#007A33","#BA9653"],"Brooklyn Nets":["BKN","#222","#888"],"Charlotte Hornets":["CHA","#1D1160","#00788C"],"Chicago Bulls":["CHI","#CE1141","#111"],"Cleveland Cavaliers":["CLE","#860038","#FDBB30"],"Dallas Mavericks":["DAL","#00538C","#B8C4CA"],"Denver Nuggets":["DEN","#0E2240","#FEC524"],"Detroit Pistons":["DET","#C8102E","#1D42BA"],"Golden State Warriors":["GSW","#1D428A","#FFC72C"],"Houston Rockets":["HOU","#CE1141","#C4CED4"],"Indiana Pacers":["IND","#002D62","#FDBB30"],"Los Angeles Clippers":["LAC","#C8102E","#1D428A"],"Los Angeles Lakers":["LAL","#552583","#FDB927"],"Memphis Grizzlies":["MEM","#5D76A9","#12173F"],"Miami Heat":["MIA","#98002E","#F9A01B"],"Milwaukee Bucks":["MIL","#00471B","#EEE1C6"],"Minnesota Timberwolves":["MIN","#0C2340","#78BE20"],"New Orleans Pelicans":["NOP","#0C2340","#C8102E"],"New York Knicks":["NYK","#006BB6","#F58426"],"Oklahoma City Thunder":["OKC","#007AC1","#EF3B24"],"Orlando Magic":["ORL","#0077C0","#C4CED4"],"Philadelphia 76ers":["PHI","#006BB6","#ED174C"],"Phoenix Suns":["PHX","#1D1160","#E56020"],"Portland Trail Blazers":["POR","#E03A3E","#222"],"Sacramento Kings":["SAC","#5A2D81","#63727A"],"San Antonio Spurs":["SAS","#8a96a0","#111"],"Toronto Raptors":["TOR","#CE1141","#111"],"Utah Jazz":["UTA","#002B5C","#F9A01B"],"Washington Wizards":["WAS","#002B5C","#E31837"]};
@@ -1694,7 +1704,7 @@ const tracked=key=>{const b=baseOf(key);return BETS.some(x=>x.key===b&&x.date===
 const hasMine=k=>{const E=EDV[k];return!!(E&&E.a&&E.b)};
 function oddsBtn(base){return`<button class="addbtn mine-btn${hasMine(base)?" in":""}" data-myodds="${base}">${hasMine(base)?"✎ Edit "+poss(BOOK)+" odds":"✎ Enter "+poss(BOOK)+" odds"}</button>`}
 /* one-line glossary behind every jargon term (tap the "?" on a phone) */
-const GLOSS={ev:"Expected value: average profit per $1 bet if the chance shown is right. Negative means the price is worse than fair.",
+window.GLOSS=null;const GLOSS={ev:"Expected value: average profit per $1 bet if the chance shown is right. Negative means the price is worse than fair.",
   final:"Final chance: the market's no-vig chance, moved toward Sharpline's model only as far as walk-forward testing supports.",
   implied:"Price implies: the chance the odds charge you for, with the sportsbook's cut (vig) included.",
   novig:"No-vig: the book's two prices with its cut removed, so the two sides add to 100%.",vig:"Vig: the sportsbook's cut, built into both sides of a price.",
@@ -1703,7 +1713,7 @@ const GLOSS={ev:"Expected value: average profit per $1 bet if the chance shown i
   clv:"Closing-line value: how much the market moved toward your side between your bet and tip-off. Positive CLV is the best early sign of a real edge.",
   brier:"Brier score: average squared error of the chances (lower is better; always guessing 50% scores 0.25).",
   logloss:"Log loss: how surprised the chances were by what happened (lower is better; a coin flip scores 0.693)."};
-const tipQ=k=>GLOSS[k]?`<span class="tipq" tabindex="0" role="button" data-gloss="${k}" title="${esc2(GLOSS[k])}">?</span>`:"";
+window.GLOSS=GLOSS;window.tipQ=k=>tipQ(k);const tipQ=k=>GLOSS[k]?`<span class="tipq" tabindex="0" role="button" data-gloss="${k}" title="${esc2(GLOSS[k])}">?</span>`:"";
 document.addEventListener("click",e=>{const q=e.target.closest("[data-gloss]");if(q){e.preventDefault();e.stopPropagation();toast(GLOSS[q.dataset.gloss])}},true);
 /* the price itself is the button (Dec 1 review): it opens a small sheet with Track / Add to parlay / Enter my book's odds */
 function priceBtn(key,price,label){return`<button class="pricebtn" data-psheet="${key}" aria-haspopup="dialog">${label?esc2(label)+" ":""}${fmtAm(price)} <i>▾</i></button>`}
@@ -1832,7 +1842,7 @@ function topCard(x,n,watch){const N=nameOf(x.base),G=SNAP[N.g],isProp=x.base[0]!
         <li><b>Freshness:</b> ${esc2(x.fresh.txt)}.</li>
       </ul></details>`:`<div class="why"><b style="color:var(--ink)">Why:</b> ${x.why||""}</div>`;
   const nb=needAm(x.p,.02);
-  return`<div class="top${watch?" lean":""}" data-key="${x.key}">${watch?"":`<div class="rank">${n}</div>`}${freshTag(x.fresh)}
+  return`<div class="top${watch?" lean":""}" data-key="${x.key}" data-k="${x.base}" data-final="${x.p==null?"":(+x.p).toFixed(4)}" data-ev="${x.ev==null?"":(+x.ev).toFixed(4)}" data-med="${R&&R.model_median!=null?R.model_median:""}" data-grade="${watch?"":g||""}">${watch?"":`<div class="rank">${n}</div>`}${freshTag(x.fresh)}
     <div class="kind">${watch?"":gradeTag(g,"md")}${rk?`<span class="mine">ranked ${ordinal(rk.rank)} of ${REL_N} priced props tonight</span>`:""} ${watch?'<span class="lean-tag">Not recommended</span>':confTag(x.conf)} ${isProp?(x.side?(x.side==="o"?"Over":"Under")+" · ":"")+(STAT_LBL[x.st]||x.st):"Game line · "+x.st} ${x.mine?'<span class="mine">Your odds</span>':""}</div>
     <div class="face" ${pfKeyAttr(x.base)}>${N.icon()}<div><h3 style="margin:0">${esc2(x.head)}</h3><div style="font:700 12px Archivo;color:var(--mute);margin-top:3px">${esc2(sub)}</div></div></div>
     <div style="margin-top:10px"><span class="pick n">${watch?`${x.book} ${fmtAm(x.price)} now · ${amOk(nb)?`grade B at ${fmtAm(nb)} or better`:"no price reaches B"}`:`${x.book} ${fmtAm(x.price)}`}</span></div>
@@ -1910,16 +1920,26 @@ const statRank=st=>{const i=STAT_ORDER.indexOf(st);return i<0?99:i};
 /* projection vs line bar, same as the NFL board: fill = projection (green above the line, red below), tick = the line */
 function projBar(proj,line){const m=+proj,l=+line;if(proj==null||line==null||!isFinite(m)||!isFinite(l)||l<=0)return"";const mx=Math.max(l,m)*1.25||1;
   return`<span class="nf-bar" title="Projection ${m} vs line ${l}"><i style="width:${Math.min(100,m/mx*100)}%" class="${m>l?"o":m<l?"u":""}"></i><em style="left:${Math.min(100,l/mx*100)}%"></em></span>`}
-function propRowHTML(i){const x=PROPS[i],g=SUG[i],key="p"+i;
-  return`<div class="row" data-row="${i}"><span class="pfa" ${pfKeyAttr(key)}>${avatar(x.p,x.tm,"av")}</span>
-    <div><div class="nm"><span class="pfn" ${pfKeyAttr(key)}>${x.p}</span>${x.live?` <span class="inj inj-${x.live.lv}">${x.live.lv==="out"?"OUT":x.live.lv==="doubt"?"DOUBTFUL":"QUESTIONABLE"}</span>`:""}</div><div class="sub">${team(x.tm)[0]} ${SNAP[x.g]&&nick(x.tm)===nick(SNAP[x.g].home)?"vs":"@"} ${SNAP[x.g]?team(nick(x.tm)===nick(SNAP[x.g].home)?SNAP[x.g].away:SNAP[x.g].home)[0]:""} · ${STAT_LBL[x.st]||x.st}${YN[x.st]?(g.pt&&g.pt.mPlayer!=null?` · <b class="pj">${Math.round(g.pt.mPlayer*100)}% of games</b>`:""):` · ${x.q.filter(q=>typeof q.l==="number").map(q=>q.l).filter((v,j,a)=>a.indexOf(v)===j).join(" / ")}${g.proj!=null?` · <b class="pj">proj ${g.proj}</b>`:""}`}</div>${YN[x.st]?"":projBar(g.proj,g.l)}</div>
-    ${(v=>`<div class="r">${g.noLean&&!v.mine?`<span class="pick pass ${sideCls(g.s)}" title="Sharpline's chance equals DraftKings' no-vig price and both sides lose to the vig; this is the better of the two prices">${g.s==="o"?"▲ Over":"▼ Under"} ${g.l} · no edge</span>`:`<span class="pick ${sideCls(v.side||g.s)} ${g.t==="pass"?"pass":""}">${YN[x.st]?(g.s==="o"?"▲ Yes":"▼ No"):`${(v.side||g.s)==="o"?"▲ Over":"▼ Under"} ${v.mine&&recBest[key]?recBest[key].L:g.l}`}</span>`}
-      <span class="est"><b>${pct(v.p!=null?v.p:g.p)}</b> ${relTag(key)}</span>
-      ${v.price!=null?`<span class="evl ${evCls(v.ev)}">${v.mine?BOOK:"DK"} ${fmtAm(v.price)} · ${fmtEv(v.ev)} EV</span>`:`<span class="evl ev-na">no two-sided price</span>`}</div>`)(rowVals(key))}
-    ${edHTML(key)}<div class="det">${x.live?`<div class="warn sm">${x.live.txt}</div>`:""}${x.mates?`<div class="warn sm">${x.mates.join(" and ")} ${x.mates.length>1?"are":"is"} out. ${x.p.split(" ").pop()}'s minutes and shots may change, and books may not have adjusted yet.</div>`:""}<div class="why">${g.why}</div>${(v=>{if(g.bp==null||YN[x.st])return"";const dkEv=evOf(g.p,g.bp),im=imp(g.bp);const b=v.mine?recBest[key]:null;
-        return`<div class="cmp"><div><span>DraftKings ${g.s==="o"?"Over":"Under"} ${g.l}</span><b>${fmtAm(g.bp)}</b><small>implies ${pct1(im)} · Sharpline ${pct1(g.p)} · edge ${((g.p-im)*100>=0?"+":"")+((g.p-im)*100).toFixed(1)} pts · EV ${(dkEv>=0?"+":"")+(dkEv*100).toFixed(1)}%</small></div>${b?`<div class="mine"><span>${BOOK} ${b.lbl} (your odds)</span><b>${fmtAm(b.o)}</b><small>implies ${pct1(imp(b.o))} · Sharpline ${pct1(b.p)} · EV ${(b.ev>=0?"+":"")+(b.ev*100).toFixed(1)}%${b.L!==g.l?` · <b style="color:var(--gold)">different line from DraftKings (${g.l})</b>`:""} · ${b.ev>dkEv?"better than DraftKings by "+((b.ev-dkEv)*100).toFixed(1)+" pts of EV":"worse than DraftKings by "+((dkEv-b.ev)*100).toFixed(1)+" pts of EV"}</small></div>`:""}</div>`})(rowVals(key))}<div class="fresh-line">${freshTag(freshOf(key))} ${x.lp?"DraftKings prices update live every few minutes.":"Researched line; DraftKings has not posted this one."}</div>
-      ${x.q.map(q=>`<div class="qrow"><span><b>${YN[x.st]?"Yes":q.l}</b> · ${[q.o!=null?(YN[x.st]?"":"Over ")+fmtAm(q.o):"",q.u!=null?"Under "+fmtAm(q.u):"",q.note||"",q.oc!=null?"Over "+q.oc+"¢":"",q.uc!=null?"Under "+q.uc+"¢":""].filter(Boolean).join(" / ")||"line only"}</span><a href="${q.url}" target="_blank" rel="noopener">${q.src}</a></div>`).join("")}
-      <div class="need"><span>Bet ${YN[x.st]?(g.s==="o"?"Yes ":"No "):""}only at <b>${fmtAm(toAm(g.p))}</b> or better on ${BOOK}</span>${addBtn(key)}</div></div></div>`}
+/* one Props row (Dec 1 review: Props and AI Lines merged). Every number is the canonical record's (or the record at your
+   entered odds): Sharpline line, DraftKings line and price, final chance, EV, grade. Details are built only when the row opens. */
+function propRowHTML(i){const x=PROPS[i],g=SUG[i],key="p"+i,R=g.rec||{},v=rowVals(key),gr=gradeNow(key);
+  const G=SNAP[x.g],home=G&&nick(x.tm)===nick(G.home),opp=G?team(home?G.away:G.home)[0]:"",dk=dkMarket(i);
+  return`<div class="row prow" data-row="${i}" data-k="${key}" data-final="${v.p==null?"":(+v.p).toFixed(4)}" data-ev="${v.ev==null?"":(+v.ev).toFixed(4)}" data-med="${R.model_median??""}" data-grade="${gr||""}"><span class="pfa" ${pfKeyAttr(key)}>${avatar(x.p,x.tm,"av")}</span>
+    <div><div class="nm"><span class="pfn" ${pfKeyAttr(key)}>${x.p}</span>${x.live?` <span class="inj inj-${x.live.lv}">${x.live.lv==="out"?"OUT":x.live.lv==="doubt"?"DOUBTFUL":"QUESTIONABLE"}</span>`:""}</div>
+      <div class="sub">${team(x.tm)[0]} ${home?"vs":"@"} ${opp} · ${STAT_LBL[x.st]||x.st}</div>
+      <div class="sub2">${R.fair_line!=null?`Sharpline line <b>${R.fair_line}</b> · median ${R.model_median}`:`<span class="dim">${esc2((R.why||["not modeled"])[0])}</span>`}${dk?` · DraftKings <b>${dk.line}</b>`:""}</div></div>
+    <div class="r">${v.price!=null?priceBtn(key,v.price,(v.mine?BOOK:"DK")+" "+(v.side==="o"?"O":"U")+" "+(v.mine&&recBest[key]?recBest[key].L:g.l)):`<span class="evl ev-na">no two-sided price</span>`}
+      <span class="est"><b>${v.p==null?"–":pct(v.p)}</b> ${gradeTag(gr)}</span>${v.ev!=null?`<span class="evl ${evCls(v.ev)}">${fmtEv(v.ev)} EV</span>`:""}
+      <button class="addbtn mine-btn${hasMine(key)?" in":""}" data-myodds="${key}">${hasMine(key)?"✎ "+poss(BOOK)+" odds":"Enter "+poss(BOOK)+" odds"}</button></div>
+    <div class="det" data-lazy-p="${i}"></div></div>`}
+/* the expanded part of a Props row, built on demand */
+function propDetHTML(i){const x=PROPS[i],g=SUG[i],key="p"+i;
+  return`${x.live?`<div class="warn sm">${x.live.txt}</div>`:""}${x.mates?`<div class="warn sm">${x.mates.join(" and ")} ${x.mates.length>1?"are":"is"} out.</div>`:""}
+    <div class="why">${g.why||""}</div>${window.AIL?AIL.explorerHTML(x.p,x.st):""}
+    ${edHTML(key)}
+    <div class="fresh-line">${freshTag(freshOf(key))} ${x.lp?"DraftKings prices update every few minutes.":"Researched line; DraftKings has not posted this one."}</div>
+    ${x.q.map(q=>`<div class="qrow"><span><b>${YN[x.st]?"Yes":q.l}</b> · ${[q.o!=null?(YN[x.st]?"":"Over ")+fmtAm(q.o):"",q.u!=null?"Under "+fmtAm(q.u):"",q.note||""].filter(Boolean).join(" / ")||"line only"}</span><a href="${q.url}" target="_blank" rel="noopener">${q.src}</a></div>`).join("")}`}
+function fillLazy(row){const d=row&&row.querySelector("[data-lazy-p]");if(!d||d.dataset.done)return;d.innerHTML=propDetHTML(+d.dataset.lazyP);d.dataset.done=1;d.querySelectorAll("[data-edbox]").forEach(b=>updRec(b.dataset.edbox))}
 function custRowHTML(C){const key="c"+C.id,pr=C.fo?projP(C.p,C.st,C.l):null,pO=pr?pr.pO:devig(C.o,C.u)[0],so=pO>=.5,pp=so?pO:1-pO;
   return`<div class="row" data-row="${key}"><span class="pfa" ${pfKeyAttr(key)}>${avatar(C.p,C.tm,"av")}</span>
     <div><div class="nm"><span class="pfn" ${pfKeyAttr(key)}>${C.p}</span><span class="cbadge">${C.fo?(projP(C.p,C.st,C.l)?"My line":"Screenshot only"):"Added"}</span></div><div class="sub">${team(C.tm)[0]} · ${STAT_LBL[C.st]||C.st} · ${C.l}${C.fo?"":" at "+C.bk}</div></div>
@@ -1950,6 +1970,8 @@ function allPropItems(){
   CUST.forEach(C=>L.push({key:"c"+C.id,g:C.g,st:C.st,tm:C.tm,name:C.p,line:C.l,books:C.fo?0:1,html:()=>custRowHTML(C)}));
   L.forEach(it=>it.v=rowVals(it.key));
   return PSIDE==="all"?L:PSIDE==="mine"?L.filter(it=>it.v.mine):L.filter(it=>it.v.side===PSIDE&&!YN[it.st])}
+/* Props renders 50 rows at a time (Dec 1 review: all ~850 at once was slow) */
+let PLIM=50;document.addEventListener("click",e=>{if(e.target.closest("[data-pmore]")){PLIM+=50;renderProps()}else if(e.target.closest("[data-pg],[data-ps],[data-pside]"))PLIM=50});
 function renderProps(){
   try{computeRel()}catch(e){console.warn("rel",e)}
   {const fs=document.getElementById("slFollow");if(fs&&window.SLF)try{fs.innerHTML=SLF.strip()}catch(e){console.error(e);fs.innerHTML=""}}
@@ -1964,23 +1986,24 @@ function renderProps(){
     `<div class="sortrow"><label for="psort">Sort</label><select id="psort">${[["ev","Highest expected value"],["prob","Highest chance to win"],["price","Best odds (biggest payout)"],["proj","Projected stat, high to low"],["line","Line, high to low"],["name","Player name"]].map(([v,l])=>`<option value="${v}" ${PSORT===v?"selected":""}>${l}</option>`).join("")}</select>
     <span class="seg sm">${[["all","Both sides"],["o","Overs"],["u","Unders"],["mine",poss(BOOK)+" odds"]].map(([v,l])=>`<button class="${PSIDE===v?"on":""}" data-pside="${v}">${l}</button>`).join("")}</span></div>
     <div class="hint" style="margin:6px 2px 0">${PSORT==="proj"||PSORT==="line"?"Sorted by stat size, not value. A big projection is not a good bet by itself; sort by expected value to rank bets.":"Ranked across all games by the model's side at the best price posted. Book: DraftKings (the only one in the free feed), or your entered odds."}</div>`;
-  let html="",arch="",nArch=0;
+  let html="",arch="",nArch=0,shown=0,more=0;const take=r=>{if(shown<PLIM){shown++;return r.html()}more++;return""};
   const flat=propGame==="all"&&["ev","prob","price"].includes(PSORT);
-  if(flat){const act=items.filter(x=>!movedOff(x.g)&&(propStat==="all"||x.st===propStat)).sort(propSorter);if(act.length)html+=`<div class="list">${act.map(r=>r.html()).join("")}</div>`}
+  if(flat){const act=items.filter(x=>!movedOff(x.g)&&(propStat==="all"||x.st===propStat)).sort(propSorter);if(act.length)html+=`<div class="list">${act.map(take).join("")}</div>`}
   SNAP.forEach((G,gi)=>{if(flat&&!movedOff(gi))return;const s0=html.length;propGroup(G,gi);if(movedOff(gi)&&html.length>s0){arch+=html.slice(s0);html=html.slice(0,s0);nArch++}});
   function propGroup(G,gi){if(propGame!=="all"&&propGame!=gi)return;
     const gItems=items.filter(x=>x.g===gi&&(propStat==="all"||x.st===propStat));if(!gItems.length)return;
     const col=GCOL.includes(gi);
-    html+=`<button class="gh gtog ${col?"col":""}" data-gtog="${gi}" aria-expanded="${!col}">${logo(G.away)}<b>${mu(G)}</b>${logo(G.home)}<span class="t">${(st=>st.k==="pre"?tipT(G):st.k==="live"||st.k==="half"?`<em class="gh-live">${esc2(st.t)}</em>`:`<em class="gh-st">${esc2(st.t)}</em>`)(gameStatus(gi))}</span><span class="gcount">${gItems.length}</span><i class="chev"></i></button><div class="gbody ${col?"col":""}">${movedOff(gi)?`<div class="gh-note">Pregame lines and grades, kept for comparison. ${gameStatus(gi).k==="final"?"This game is over.":`Current in-game prices are in <button class="lnk" data-golive="1">Live</button>.`}</div>`:""}`;
-    if(propStat==="all"){const rows=gItems.slice().sort(propSorter);html+=`<div class="list">${rows.map(r=>r.html()).join("")}</div></div>`;return}
+    html+=`<button class="gh gtog ${col?"col":""}" data-gtog="${gi}" aria-expanded="${!col}">${logo(G.away)}<b>${mu(G)}</b>${logo(G.home)}<span class="t">${(st=>st.k==="pre"?tipT(G):st.k==="live"||st.k==="half"?`<em class="gh-live">${esc2(st.t)}</em>`:`<em class="gh-st">${esc2(st.t)}</em>`)(gameStatus(gi))}</span><span class="gcount">${gItems.length}</span><i class="chev"></i></button><div class="gbody ${col?"col":""}">${movedOff(gi)?`<div class="gh-note">Pregame lines and grades, kept for comparison. ${gameStatus(gi).k==="final"?"This game is over.":`Live score and in-game prices are at the top of <button class="lnk" data-golive="1">Games</button>.`}</div>`:""}`;
+    if(propStat==="all"){const rows=gItems.slice().sort(propSorter);html+=`<div class="list">${rows.map(take).join("")}</div></div>`;return}
     const sts=[...new Set(gItems.map(x=>x.st))].sort((a,b)=>statRank(a)-statRank(b));
     sts.forEach(st=>{const rows=gItems.filter(x=>x.st===st).sort(propSorter);
-      html+=`<div class="sh"><span>${STAT_LBL[st]||st}</span><i></i><em>${rows.length}</em></div><div class="list">${rows.map(r=>r.html()).join("")}</div>`});
+      html+=`<div class="sh"><span>${STAT_LBL[st]||st}</span><i></i><em>${rows.length}</em></div><div class="list">${rows.map(take).join("")}</div>`});
     html+=`</div>`;
   }
+  if(more)html+=`<button class="morebtn" data-pmore="1">Show ${Math.min(50,more)} more (${more} not shown)</button>`;
   if(arch)html+=`<details class="arch"><summary>${nArch} game${nArch===1?"":"s"} started or finished · pregame lines kept for comparison</summary><div class="arch-in">${arch}</div></details>`;
   document.getElementById("propList").innerHTML=html||`<div class="empty"><b>Nothing here</b>No ${propStat==="all"?"":(STAT_LBL[propStat]||propStat).toLowerCase()+" "}lines found for this game yet. Scan a screenshot to grade a line that isn't listed.</div>`;
-  document.querySelectorAll("#propList [data-edbox]").forEach(b=>updRec(b.dataset.edbox));
+  document.querySelectorAll("#propList .row.open").forEach(fillLazy);
 }
 
 /* ---------- lines ---------- */
@@ -1990,10 +2013,10 @@ function renderLines(){
     const E=evFor(gi),st=started(gi);
     return`<div class="gcard ${st?"is-started":""}"><div class="top2">${logo(G.away)}<span class="vs">${team(G.away)[0]} <span style="color:var(--dim)">@</span> ${team(G.home)[0]}</span>${logo(G.home)}<span class="t">${E&&E.state!=="pre"?`<b class="${E.state==="in"?"livenow":""}">${E.state==="in"?`${E.awayScore}-${E.homeScore} · `:E.completed?`Final ${E.awayScore}-${E.homeScore} · `:""}${E.detail}</b>`:tipT(G)}</span></div>
       ${E&&E.odds&&!st?`<div class="liveodds"><span class="fr fr-live">${E.odds.book} live · ${ago(LIVE.oddsTs)}</span>${G.liveMove?`<span class="mv">${G.liveMove.replace(/^\S+ since open: /,"Since open: ")}</span>`:""}</div>`:!st?`<div class="liveodds"><span class="fr fr-${(Date.now()-boardTs())/6e4>90?"aging":"recent"}">From research at ${clock(boardTs())}</span></div>`:""}
-      ${movedOff(gi)?`<div class="gh-note">Pregame lines, kept for comparison. ${gameStatus(gi).k==="final"?"This game is over.":`Current in-game prices are in <button class="lnk" data-golive="1">Live</button>.`}</div>`:""}
+      ${movedOff(gi)?`<div class="gh-note">Pregame lines, kept for comparison. ${gameStatus(gi).k==="final"?"This game is over.":`Live score and in-game prices are at the top of <button class="lnk" data-golive="1">Games</button>.`}</div>`:""}
       <div class="notes">${G.notes.map(n=>`<span class="note">${n}</span>`).join("")}</div>
       ${!ms.length&&G.mk.length?`<div class="mkt-t">${G.mk.map(m=>{const q=m.q[0]||{},fp=m.fair&&m.fair.p;const mi=G.mk.indexOf(m),bt=sd=>!st&&(sd==="a"?q.a:q.b)!=null?`<span class="mk-bt"><button class="lnk" data-gmk="${gi}|${mi}|${sd}|t">Track</button><button class="lnk" data-gmk="${gi}|${mi}|${sd}|p">Parlay</button></span>`:"";
-          return`<div class="mkt-r"><b>${esc2(m.k)}</b><span>${esc2(m.a)} <i>${fmtAm(q.a)}</i>${fp?` <small>fair ${pct(fp[0])}</small>`:""}${bt("a")}</span><span>${esc2(m.b)} <i>${fmtAm(q.b)}</i>${fp?` <small>fair ${pct(fp[1])}</small>`:""}${bt("b")}</span></div>`}).join("")}<div class="sm" style="margin-top:6px">DraftKings prices. Fair is DraftKings' own price with the vig removed, so neither side is an edge at DraftKings; compare it with ${poss(BOOK)} price.</div></div>`:""}
+          return`<div class="mkt-r"><b>${esc2(m.k)}</b><span>${esc2(m.a)} <i>${fmtAm(q.a)}</i>${fp?` <small>fair ${pct(fp[0])}</small>`:""}${bt("a")}</span><span>${esc2(m.b)} <i>${fmtAm(q.b)}</i>${fp?` <small>fair ${pct(fp[1])}</small>`:""}${bt("b")}</span></div>`}).join("")}</div>`:""}
       ${ms.map(({L,i})=>{const ev=L.bp!=null?evOf(L.p,L.bp):null;
         return`<div class="mrow" data-lrow="${i}"><div><div class="mk">${L.m} ${gradeTag(gradeNow("l"+i))}${L.p0!=null&&Math.abs(L.p-L.p0)>=.01?` <span class="moved ${L.p>L.p0?"up":"dn"}">${L.p>L.p0?"▲":"▼"} ${(Math.abs(L.p-L.p0)*100).toFixed(0)} pts since research</span>`:""}</div><div class="line2"><span class="pick ${sideCls(L.s)} ${L.t==="pass"?"pass":""}">${L.pick}</span><span class="est"><b>${pct(L.p)}</b> est</span></div></div>
           <div class="r"><div class="big">${fmtAm(toAm(L.p))}</div><div class="sm">fair · need this or better</div>${L.bp!=null?`<div class="sm">best seen ${fmtAm(L.bp)} (${L.bk}) <span style="color:${ev>0.005?"var(--over)":ev<-0.005?"var(--under)":"var(--mute)"}">${ev>=0?"+":""}${(ev*100).toFixed(1)}%</span></div>`:""}</div>
@@ -2035,12 +2058,19 @@ function closeOdds(){document.getElementById("oddsSheet").classList.remove("on")
 /* ---------- events ---------- */
 
 let CURV="top";
-function go(v){CURV=v;document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+function go(v){if(v==="live")v="lines";if(v==="ai")v="props";CURV=v;document.body.dataset.view=v;document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   document.querySelectorAll(".view").forEach(x=>{const on=x.id==="v-"+v;if(on&&!x.classList.contains("on")){x.classList.remove("v-in");void x.offsetWidth;x.classList.add("v-in")}x.classList.toggle("on",on)});window.scrollTo({top:0});
   if(v==="ff"){if(window.FF)FF.show();return}
-  if(v==="ai"){if(window.AIL)AIL.show();return}
+  if(v==="more"){renderMore();return}
   if(SPORT==="nfl"){if(window.NFL)NFL.show(v);return}
-  if(v==="live"&&window.LiveUI){LiveUI.start();LiveUI.render();LiveUI.poll(true)}}
+  if(v==="lines"&&window.LiveUI){LiveUI.start();LiveUI.render();LiveUI.poll(true);hideIdleLive()}}
+/* Games shows the live block only while a game is in progress (the separate Live tab is gone) */
+function hideIdleLive(){const el=document.getElementById("liveBody");if(!el)return;const any=Object.values(LIVE.ev||{}).some(e=>e&&e.state==="in");el.style.display=any?"":"none"}
+/* Board: bets, or the model-only view (Sharpline's biggest disagreements with DraftKings; not bets, not ranked) */
+let BVIEW="bets";
+document.addEventListener("click",e=>{const b=e.target.closest("[data-bview]");if(!b)return;BVIEW=b.dataset.bview;document.querySelectorAll("[data-bview]").forEach(x=>x.classList.toggle("on",x.dataset.bview===BVIEW));
+  document.getElementById("topList").style.display=BVIEW==="bets"?"":"none";const mo=document.getElementById("modelOnly");mo.style.display=BVIEW==="model"?"":"none";if(BVIEW==="model"&&window.AIL)AIL.renderModelOnly(mo)});
+function renderMore(){const el=document.getElementById("methodology");if(el&&window.AIL)AIL.renderMethodology(el)}
 /* ---------- sport: NBA or NFL. Filters, tab and tracker are kept when switching ---------- */
 let SPORT=LS0("sl_sport","nba");
 function setSport(sp,quiet){SPORT=sp==="nfl"?"nfl":"nba";LS.set("sl_sport",SPORT);document.body.classList.toggle("sp-nfl",SPORT==="nfl");document.body.classList.toggle("sp-nba",SPORT==="nba");try{setWhen()}catch(e){}
@@ -2054,6 +2084,7 @@ document.addEventListener("click",e=>{if(e.target.closest(".rv")&&!e.target.clos
   if(e.target.closest("[data-oddsclose]")&&!e.target.closest("#oddsBody")){closeOdds();return}
   if(e.target.closest("[data-oddsclear]")){if(ODDS_KEY){const k=ODDS_KEY;["L","a","b"].forEach(f=>{if(EDV[k])delete EDV[k][f]});LS.set("sl_edv",EDV);openOdds(k);syncFind(k);renderTop();toast("Cleared. Back to DraftKings' price")}return}
   {const mo=e.target.closest("[data-myodds]");if(mo){openOdds(mo.dataset.myodds);return}}
+  if(e.target.closest("[data-golive]")){go("lines");return}
   {const ps=e.target.closest("[data-pside]");if(ps){PSIDE=ps.dataset.pside;LS.set("sl_pside",PSIDE);renderProps();return}}
   if(e.target.closest("[data-setclose]")){document.getElementById("setSheet").classList.remove("on");return}
   if(e.target.closest("[data-scanclose]")&&!e.target.closest("button")){document.getElementById("scanSheet").classList.remove("on");return}
@@ -2089,7 +2120,7 @@ document.addEventListener("click",e=>{if(e.target.closest(".rv")&&!e.target.clos
   if(d.csv){exportCSV();return}
   if(d.pg){propGame=d.pg==="all"?"all":+d.pg;propStat="all";renderProps();window.scrollTo({top:document.getElementById("propChips").offsetTop-70});return}
   if(d.ps){propStat=d.ps;renderProps();window.scrollTo({top:document.getElementById("propChips").offsetTop-70});return}
-  if(d.row!=null&&!e.target.closest(".det")&&!e.target.closest(".ed"))t.classList.toggle("open");
+  if(d.row!=null&&!e.target.closest(".det")&&!e.target.closest(".ed")){t.classList.toggle("open");if(t.classList.contains("open"))fillLazy(t)}
 });
 document.addEventListener("change",e=>{const rv=e.target.closest("[data-rv]");if(rv&&e.target.dataset.rvf){const R=reviewRows[+rv.dataset.rv];if(e.target.type==="checkbox"){R.on=e.target.checked;rv.classList.toggle("off",!R.on);const g=document.querySelector("[data-grade]");const n=reviewRows.filter(r=>r.on).length;if(g)g.textContent=`Grade ${n} line${n===1?"":"s"}`}else R[e.target.dataset.rvf]=e.target.value;return}if(e.target.id==="cg"){const af=document.getElementById("addForm");const keep={cp:document.getElementById("cp").value};af.innerHTML=addFormHTML();document.getElementById("cp").value=keep.cp;return}const d=e.target.dataset;if(d.todds){const b=BETS.find(x=>x.id==d.todds),v=Math.abs(+e.target.value);if(b){if(v>=100){const neg=b.odds!=null?b.odds<0:b._s==="-";b.odds=neg?-v:v;b.ev=b.p!=null?evPush(b.p,b.push||0,b.odds):null}else b.odds=null;saveBets();renderTrack()}}
   if(d.tstake){const b=BETS.find(x=>x.id==d.tstake),v=+e.target.value;if(b&&v>0){b.stake=v;saveBets();renderTrack()}}
@@ -2099,7 +2130,7 @@ document.addEventListener("input",e=>{const rv=e.target.closest("[data-rv]");if(
 /* screenshot picking, paste and drag-and-drop are handled in scanner.js */
 function toast(m,kind){const t=document.getElementById("toast");t.textContent=m;t.className="on"+(kind?" "+kind:"");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),kind?2600:1600)}
 function renderAll(){if(window.PF&&PF.open)setTimeout(()=>renderProfile(true),0);const open=[...document.querySelectorAll(".row.open")].map(r=>r.dataset.row);
-  renderTop();renderProps();renderLines();renderTrack();document.querySelectorAll("[data-edbox]").forEach(b=>updRec(b.dataset.edbox));open.forEach(i=>{const r=document.querySelector(`[data-row="${i}"]`);if(r)r.classList.add("open")})}
+  renderTop();renderProps();renderLines();renderTrack();document.querySelectorAll("[data-edbox]").forEach(b=>updRec(b.dataset.edbox));open.forEach(i=>{const r=document.querySelector(`[data-row="${i}"]`);if(r){r.classList.add("open");fillLazy(r)}})}
 /* ================= live layer: ESPN game lines, status, injuries, auto-grading ================= */
 let JERSEY=LS0("sl_jersey",{d:"",m:{}}).m||{};
 const LIVE={ev:{},inj:{},injTs:0,oddsTs:0,okOdds:null,okInj:null,boardOk:null,last:0,busy:null,props:{},propsTs:0,okProps:null,ids:{},logs:{},logsBusy:null};
@@ -2355,7 +2386,7 @@ async function boot(){
 }
 async function checkUpdate(){return refreshAll();try{const d=await fetchData();if(d.version&&d.version!==DATA_VERSION){
     const open=[...document.querySelectorAll(".row.open")].map(r=>r.dataset.row),view=(document.querySelector(".view.on")||{}).id;
-    applyData(d);renderAll();open.forEach(i=>{const r=document.querySelector(`[data-row="${i}"]`);if(r)r.classList.add("open")});
+    applyData(d);renderAll();open.forEach(i=>{const r=document.querySelector(`[data-row="${i}"]`);if(r){r.classList.add("open");fillLazy(r)}});
     toast("Lines updated · "+SNAP_TIME.split(", ").pop())}}catch(e){}}
 setSport(SPORT,true);
 boot();

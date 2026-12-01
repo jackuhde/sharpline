@@ -533,11 +533,12 @@ async function ensure(){if(!N.stats)await loadStatic();if(!N.stats)return;if(N.w
   const pre=N.events.filter(e=>e.state==="pre"&&!N.props[e.id]);if(pre.length&&!N.allBusy){N.allBusy=1;loadAllProps().then(()=>{N.allBusy=0;paint()})}}
 let paintT=0;async function paint(){if(!N.on)return;try{if(typeof setWhen==="function")setWhen()}catch(e){}clearTimeout(paintT);const v=N.view,id=VIEWS[v];if(!id)return;const el=document.getElementById(id);if(!el)return;
   if(!N.stats){el.innerHTML=`<div class="empty"><b>${N.err?h(N.err):"Loading NFL…"}</b>${N.err?"Refresh to try again.":""}</div>`;return}
-  try{const html=v==="top"?topHTML():v==="props"?propsHTML():v==="lines"?linesHTML():await liveHTML();const q=document.activeElement&&document.activeElement.id==="nfq"?document.activeElement.selectionStart:null;
+  try{/* Dec 1 review: no separate Live tab; games in progress show at the top of Games */
+    const html=v==="top"?topHTML():v==="props"?propsHTML():v==="lines"?await (async()=>{const L=linesHTML(),W=weekNav(),lv=N.events.some(e=>e.state==="in")?(await liveHTML()).replace(W,""):"";return L.startsWith(W)?W+lv+L.slice(W.length):lv+L})():await liveHTML();const q=document.activeElement&&document.activeElement.id==="nfq"?document.activeElement.selectionStart:null;
     el.innerHTML=(N.netErr&&!N.events.length?`<div class="empty"><b>${h(N.netErr)}</b>Season stats loaded; this week's games and lines will appear when ESPN responds. Pull to refresh or try again in a minute.</div>`:"")+html;if(q!=null){const i=document.getElementById("nfq");if(i){i.focus();i.setSelectionRange(q,q)}}}catch(err){console.error(err);el.innerHTML=`<div class="empty"><b>Something went wrong showing NFL</b>${h(err.message)}</div>`}}
-async function show(v){N.view=v||N.view;paint();try{await ensure()}catch(err){N.netErr=N.netErr||String(err&&err.message||err)}paint();if(N.view==="live"||N.events.some(e=>e.state==="in"))startPoll()}
+async function show(v){N.view=v||N.view;paint();try{await ensure()}catch(err){N.netErr=N.netErr||String(err&&err.message||err)}paint();if(N.view==="live"||N.view==="lines"||N.events.some(e=>e.state==="in"))startPoll()}
 let pollT=null;function startPoll(){if(pollT)return;pollT=setInterval(async()=>{if(!N.on||document.hidden)return;const live=N.events.some(e=>e.state==="in");if(!live&&N.view!=="live"){clearInterval(pollT);pollT=null;return}
-  await loadWeek(true);if(N.view==="live")paint();if(window.LiveUI)LiveUI.paintTracker();gradeAll()},20000)}
+  await loadWeek(true);if(N.view==="live"||N.view==="lines")paint();if(window.LiveUI)LiveUI.paintTracker();gradeAll()},20000)}
 function setOn(on){N.on=on;if(on)show()}
 const findRow=k=>allProps().find(x=>x.key===k);
 document.addEventListener("click",e=>{const t=e.target.closest("[data-nfwk],[data-nfg],[data-nfpos],[data-nfside],[data-nfpx],[data-nftrack],[data-nfparlay],[data-nfprof],[data-nfprofclose],[data-nfclose],[data-nfsave],[data-nfclear],[data-nflt],[data-nflp]");if(!t)return;const d=t.dataset;
