@@ -66,7 +66,7 @@ t("grades are symmetric in side: an Under is graded like an Over",G({p:.57,o:+10
  t("Top List only takes B, A and S",/const TOP_GRADES=\["B","A","S"\]/.test(html));}
 /* NFL grades: every modeled prop gets one; reasons when it can't */
 {const src=require("fs").readFileSync(require("path").join(__dirname,"..","nfl.js"),"utf8");
- t("NFL cards and rows use the shared grade",/function gradeNfl\(/.test(src)&&/const GN=gradeNfl\(x\)/.test(src)&&/const GN=gradeNfl\(x\),R=NREL\[x.key\]/.test(src));
+ t("NFL cards and rows show one grade, from EV at a real price",(src.match(/SLProps\.gradeFromEv\(x\.ev\)/g)||[]).length>=3&&!/grade g-\$\{R\.g\}/.test(src)&&!/grade g-\$\{NREL\[x\.key\]\.g\}/.test(src));
  t("NFL no longer drops grades above 62%",!/x\.p<=\.62/.test(src));}
 {const h=require("fs").readFileSync(require("path").join(__dirname,"..","index.html"),"utf8");
  /* Nov 23 2026: no share of the slate is forced into any tier; the slate rank is shown with the real grade */
