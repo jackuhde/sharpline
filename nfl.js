@@ -337,7 +337,7 @@ function topHTML(){computeRelNfl();const L=allProps();const pre=N.events.filter(
       ${x.inj?`<li><b>Injury:</b> ${h(x.inj.st)}${x.inj.txt?" · "+h(x.inj.txt):""}.</li>`:""}
       ${x.price!=null&&x.ev!=null?`<li><b>Grade ${window.SLProps?SLProps.gradeFromEv(x.ev):""}:</b> ${evs(x.ev)} expected value at ${am(x.price)}.</li>`:`<li><b>No grade:</b> it needs a real price; ${evs(gEv)} would be the EV at an assumed ${NFL_STANDIN}.</li>`}
       <li><b>Freshness:</b> DraftKings line updated ${ago(Date.parse(x.upd))}.</li></ul></details>`;
-    return`<div class="top${w?" lean":""}" data-nfrow="${h(x.key)}">${w?"":`<div class="rank">${i+1}</div>`}
+    return`<div class="top${w?" lean":""}" data-nfrow="${h(x.key)}"><div class="rank">${w?"":i+1}</div>
       <div class="kind">${(()=>{/* Dec 1 review: one grade, from EV at a real price (Settings cut points); no slate-grade letter; near misses get no badge */
         const gF=x.price!=null&&x.ev!=null&&window.SLProps?SLProps.gradeFromEv(x.ev):null,R=NREL[x.key];
         return (w?"":gF?`<span class="grade g-${gF} md" title="Grade from EV at your price">${gF}</span>`:"")+(R&&!w?`<span class="mine">ranked ${R.rank} of ${NREL_N} this week</span>`:"")+(!gF&&!w?`<span class="mine">no grade until you enter a price</span>`:"")})()}${w?'<span class="lean-tag">'+(x.price!=null?"Not an edge yet":"Needs a price")+'</span>':`<span class="conf c-${cf.lv}">${cf.lv} confidence</span>`} ${x.yn?"Touchdown":sd+" · "+h(LBL[x.st])} ${x.price!=null?'<span class="mine">Your odds</span>':""}${x.inj?` <span class="inj inj-${x.inj.lv==="quest"?"quest":"doubt"}">${h(x.inj.st)}</span>`:""}</div>
