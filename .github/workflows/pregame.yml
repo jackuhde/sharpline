@@ -1,7 +1,7 @@
 name: Pregame prop snapshot
 on:
   schedule:
-    - cron: "11 17,20,22,23 * * *"   # 12, 3, 5 and 6 PM Eastern (standard time): last prices before most tips
+    - cron: "11 17,19,20,21,22,23 * * *"   # noon to 6 PM Eastern (standard time); extra runs because GitHub drops some scheduled runs
     - cron: "41 0,1,2 * * *"
   workflow_dispatch:
   push:

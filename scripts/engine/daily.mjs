@@ -3,7 +3,7 @@
 //   data/engine/lines/latest.json current AI lines for the slate (rewritten each run, timestamped; the permanent copy is the ledger)
 //   data/engine/picks/DATE.json   PERMANENT: each game's projections and market comparison frozen at the first run that
 //                                 sees its lines before tip. Later runs only add an "updates" entry; originals never change.
-//   data/engine/top10/DATE.json   PERMANENT: the Pregame Top 10, frozen at the first run within 3 hours of the first
+//   data/engine/top10/DATE.json   PERMANENT: the Pregame Top 10, frozen at the first run within 6 hours of the first
 //                                 tip. Later changes go into "revisions".
 // Independence: projections come from engine.js with box scores only. Lines and prices are read afterwards, by market.js.
 // Usage: node scripts/engine/daily.mjs [YYYY-MM-DD] [--out dir] [--now ISO] [--offline]
@@ -84,7 +84,7 @@ const cand=[];out.games.filter(g=>g.state==="live").forEach(g=>g.players.forEach
 const seen=new Set(),top=[];cand.sort((a,b)=>b.ev-a.ev).forEach(c=>{if(top.length>=10||seen.has(c.ath))return;seen.add(c.ath);top.push({...c,rank:top.length+1,id:idOf(date,c.gid,c.ath,c.st,out.version),bet:["S","A","B"].includes(c.grade)})});
 out.top10=top;
 const firstTip=slate.filter(g=>g.hid).map(g=>Date.parse(g.tip)).sort((a,b)=>a-b)[0],tP=`${OUT}/top10/${date}.json`;
-if(top.length&&firstTip&&dataComplete&&NOW.getTime()>=firstTip-3*3600e3){if(!fs.existsSync(tP))writeOnce(tP,{date,frozen:NOW.toISOString(),version:out.version,staking:"1 unit flat per pick at the listed price",rule:"ten strongest Sharpline-only opinions, one per player, 40-60% and about -150 to +150, not low confidence; bet = grade B or better after the market check",list:top,revisions:[]});
+if(top.length&&firstTip&&dataComplete&&NOW.getTime()>=firstTip-6*3600e3){if(!fs.existsSync(tP))writeOnce(tP,{date,frozen:NOW.toISOString(),version:out.version,staking:"1 unit flat per pick at the listed price",rule:"ten strongest Sharpline-only opinions, one per player, 40-60% and about -150 to +150, not low confidence; bet = grade B or better after the market check",list:top,revisions:[]});
   else{const T=readJSON(tP);const now=top.map(x=>x.id).join(),last=(T.revisions.at(-1)||{ids:T.list.map(x=>x.id)}).ids.join();if(now!==last){T.revisions.push({ts:NOW.toISOString(),ids:top.map(x=>x.id),list:top});fs.writeFileSync(tP,JSON.stringify(T))}}}
 out.top10Frozen=fs.existsSync(tP);out.data.complete=dataComplete;out.data.missingYesterday=missingYest.length;
 writeJSON(`${OUT}/lines/latest.json`,out);

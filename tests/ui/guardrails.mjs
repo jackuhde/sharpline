@@ -41,6 +41,9 @@ async function view(H,v,label){H.w.go(v);await H.settle(600,15000);const s=vis(H
 /* ---------- NFL ---------- */
 {const H=await boot({sport:"nfl"}),{w,doc}=H;
   for(const v of ["top","props","lines","track","more"])await view(H,v,"NFL");
+  w.go("top");await H.settle(500,10000);
+  t("NFL: no slate-grade letters and no numbers or badges on near misses",!doc.querySelector("#nflTop .grade.rel")&&!doc.querySelector("#nflTop .top.lean .rank")&&!doc.querySelector("#nflTop .top.lean .grade"));
+  t("Board (NBA and NFL): no 'value grade' second letter",!/value grade/i.test((()=>{const c=doc.body.cloneNode(true);c.querySelectorAll("script,style").forEach(n=>n.remove());return c.textContent})()));
   const N=w.NFL&&w.NFL.N,hd=w.NFL&&w.NFL.header();
   if(N&&N.events.length){t("NFL week on screen still has games to play, or is the last week",!(N.week===N.curWeek&&N.events.every(e=>e.state==="post")&&N.stype===2&&N.week<18),{week:N.week});
     t("NFL header shows the NFL count",doc.getElementById("when").textContent.includes(`${hd.games} game`),doc.getElementById("when").textContent)}
