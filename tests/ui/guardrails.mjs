@@ -41,6 +41,9 @@ async function view(H,v,label){H.w.go(v);await H.settle(600,15000);const s=vis(H
 /* ---------- NFL ---------- */
 {const H=await boot({sport:"nfl"}),{w,doc}=H;
   for(const v of ["top","props","lines","track","more"])await view(H,v,"NFL");
+  {const tl=doc.getElementById("topList"),txt=tl?tl.textContent:"";console.log("BOARD:",/Best Available/.test(txt)?"best "+tl.querySelectorAll(".best-av .top").length:"no best",/Potential Value/.test(txt)?"potential "+(w.topItems.potential||[]).length:"no potential");
+   t("Board: Best Available ranked list shows when nothing qualifies, labeled not profitable",w.topItems().length>0||(tl.querySelectorAll(".best-av .top").length>0&&/None of these is profitable/.test(txt)));
+   t("Potential Value entries really clear min EV on the model alone at the actual price",(w.topItems.potential||[]).every(c=>c.evModel>=w.eval("SET.minEdge")&&Math.abs(c.evModel-w.SLProps.evSide(c.pRaw,c.rec.push||0,c.price))<1e-9))}
   w.go("top");await H.settle(500,10000);
   t("NFL: no slate-grade letters and no numbers or badges on near misses",!doc.querySelector("#nflTop .grade.rel")&&![...doc.querySelectorAll("#nflTop .top.lean .rank")].some(r=>r.textContent.trim())&&!doc.querySelector("#nflTop .top.lean .grade"));
   t("Board (NBA and NFL): no 'value grade' second letter",!/value grade/i.test((()=>{const c=doc.body.cloneNode(true);c.querySelectorAll("script,style").forEach(n=>n.remove());return c.textContent})()));
