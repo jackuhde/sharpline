@@ -50,13 +50,21 @@ for(const f of ls(`${DIR}/top10`)){const d=f.slice(0,10),T=readJSON(`${DIR}/top1
 const done=a=>a.filter(x=>x.r&&x.r.res!=="V");
 function S(a){const g=done(a),dec=g.filter(x=>x.r.res!=="P"),w=dec.filter(x=>x.r.res==="W").length,units=g.reduce((s,x)=>s+x.r.pl,0),cl=g.filter(x=>x.r.clv!=null);
   const pr=dec.filter(x=>x.pSide!=null),llA=pr.reduce((s,x)=>s+ll(x.pSide,x.r.res==="W"?1:0),0),mk=pr.filter(x=>x.pMktSide!=null),llM=mk.reduce((s,x)=>s+ll(x.pMktSide,x.r.res==="W"?1:0),0);
-  return{n:g.length,won:w,lost:dec.length-w,push:g.length-dec.length,winPct:pct(w,dec.length),units:r2(units),roi:g.length?r2(100*units/g.length):null,predicted:pr.length?r2(100*pr.reduce((s,x)=>s+x.pSide,0)/pr.length):null,
+  /* Dec 2 2026 (step 5): sample size in slates and 95% intervals (Wilson for the win rate, normal for ROI per unit) */
+  const days=[...new Set(g.map(x=>x.d))].sort(),wl=(k,n)=>{if(!n)return null;const p=k/n,z=1.96,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return[r2(100*(c-h)),r2(100*(c+h))]};
+  const pls=g.map(x=>x.r.pl),mu=pls.length?pls.reduce((s,v)=>s+v,0)/pls.length:0,sdv=pls.length>1?Math.sqrt(pls.reduce((s,v)=>s+(v-mu)**2,0)/(pls.length-1)):0,hw=pls.length?1.96*sdv/Math.sqrt(pls.length):0;
+  return{n:g.length,slates:days.length,firstDay:days[0]||null,lastDay:days.at(-1)||null,winCi:wl(w,dec.length),roiCi:g.length>1?[r2(100*(mu-hw)),r2(100*(mu+hw))]:null,won:w,lost:dec.length-w,push:g.length-dec.length,winPct:pct(w,dec.length),units:r2(units),roi:g.length?r2(100*units/g.length):null,predicted:pr.length?r2(100*pr.reduce((s,x)=>s+x.pSide,0)/pr.length):null,
     brierAI:pr.length?r4(pr.reduce((s,x)=>s+(x.pSide-(x.r.res==="W"?1:0))**2,0)/pr.length):null,logLossAI:pr.length?r4(llA/pr.length):null,logLossMarket:mk.length?r4(llM/mk.length):null,
     mae:g.length?r2(g.reduce((s,x)=>s+x.r.absErr,0)/g.length):null,rmse:g.length?r2(Math.sqrt(g.reduce((s,x)=>s+x.r.err**2,0)/g.length)):null,clv:cl.length?r2(100*cl.reduce((s,x)=>s+x.r.clv,0)/cl.length):null,clvN:cl.length}}
 const by=(a,f)=>{const o={};a.forEach(x=>{const k=f(x);if(k==null)return;(o[k]=o[k]||[]).push(x)});return Object.fromEntries(Object.entries(o).map(([k,v])=>[k,S(v)]))};
 const today=new Date().toISOString().slice(0,10),ago=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10);
 const sorted=done(all).sort((a,b)=>a.ts<b.ts?-1:1),lastN=n=>sorted.slice(-n);
-const windows=a=>{const s=done(a).sort((x,y)=>x.ts<y.ts?-1:1);return{last10:S(s.slice(-10)),last25:S(s.slice(-25)),last50:S(s.slice(-50)),last100:S(s.slice(-100)),days7:S(a.filter(x=>x.d>=ago(7))),days14:S(a.filter(x=>x.d>=ago(14))),days30:S(a.filter(x=>x.d>=ago(30))),season:S(a.filter(x=>x.d>="2026-10-01")),allTime:S(a)}};
+const windows=a=>{const s=done(a).sort((x,y)=>x.ts<y.ts?-1:1);const W={last10:S(s.slice(-10)),last25:S(s.slice(-25)),last50:S(s.slice(-50)),last100:S(s.slice(-100)),days7:S(a.filter(x=>x.d>=ago(7))),days14:S(a.filter(x=>x.d>=ago(14))),days30:S(a.filter(x=>x.d>=ago(30))),season:S(a.filter(x=>x.d>="2026-10-01")),allTime:S(a)};
+  /* a date window that holds exactly the same graded picks as a shorter one adds nothing: say so instead of repeating it */
+  const order=["days7","days14","days30","season","allTime"];order.forEach((k,i)=>{for(let j=0;j<i;j++){const a1=W[order[j]],b1=W[k];if(a1.n&&a1.n===b1.n&&a1.firstDay===b1.firstDay){b1.sameAs=order[j];break}}});
+  /* a pick-count window shorter than one slate is one night's noise */
+  ["last10","last25","last50","last100"].forEach(k=>{if(W[k].slates<=1&&W[k].n)W[k].oneSlate=true});
+  return W};
 const band=(v,cuts,lab)=>{for(let i=0;i<cuts.length;i++)if(v<cuts[i])return lab[i];return lab[cuts.length]};
 const breakdown=a=>({stat:by(a,x=>E.LABEL[x.st]),side:by(a,x=>x.side==="o"?"Over":"Under"),grade:by(a,x=>x.grade||"none"),confidence:by(a,x=>x.conf),
   evBand:by(a,x=>x.ai&&x.ai.ev!=null?band(x.ai.ev,[0,.05,.1,.2],["below 0","0 to 5%","5 to 10%","10 to 20%","20%+"]):null),discrepancy:by(a,x=>band(Math.abs((x.fair??x.line)-x.line),[1,2,4],["under 1","1 to 2","2 to 4","4+"])),
@@ -102,6 +110,8 @@ const A1=zOf(rec.filter(x=>x.d>=ago(14)).map(gap)),A0=zOf(rec.filter(x=>x.d<ago(
 let trend="statistically inconclusive";if(A1.n>=150&&A0.n>=150){const se=Math.sqrt(.25/A1.n+.25/A0.n),dz=(A1.mean-A0.mean)/se;trend=dz<-2?"improving":dz>2?"deteriorating":"statistically inconclusive"}
 const slates=[...new Set(tops.map(x=>x.d))].sort(),lastSl=slates.slice(-50);
 const T=tops,audit={updated:new Date().toISOString(),currentVersion:reg&&reg.current,newlyGraded:newly,
+  sample:(()=>{const d=[...new Set(done(all).map(x=>x.d))].sort();const span=d.length?Math.round((Date.parse(d.at(-1))-Date.parse(d[0]))/864e5)+1:0;return{slates:d.length,days:span,first:d[0]||null,last:d.at(-1)||null,small:d.length<14,
+    warning:d.length<14?`Small sample: ${d.length} graded slate${d.length===1?"":"s"}${d.length?` (${d[0]}${d.length>1?" to "+d.at(-1):""})`:""}. Results this short are mostly noise; read the 95% intervals, and wait for at least 2 weeks of slates.`:null}})(),
   ledger:{picks:all.length,graded:done(all).length,pending:all.filter(x=>!x.r).length,void:all.filter(x=>x.r&&x.r.res==="V").length,windows:windows(all),breakdown:breakdown(all),models:models(all),calibration:calib(all),diagnostics:diagnose(all,"All Sharpline sides")},
   top10:{slates:slates.length,graded:done(T).length,windows:{...windows(T),last50slates:S(T.filter(x=>lastSl.includes(x.d)))},byRank:by(T,x=>String(x.rank)),byGrade:by(T,x=>x.grade),byStat:by(T,x=>E.LABEL[x.st]),
     rank1:S(T.filter(x=>x.rank===1)),ranks2to10:S(T.filter(x=>x.rank>1)),top3:S(T.filter(x=>x.rank<=3)),bottom7:S(T.filter(x=>x.rank>3)),top5:S(T.filter(x=>x.rank<=5)),bottom5:S(T.filter(x=>x.rank>5)),
