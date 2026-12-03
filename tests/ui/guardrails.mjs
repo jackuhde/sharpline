@@ -49,6 +49,8 @@ async function view(H,v,label){H.w.go(v);await H.settle(600,15000);const s=vis(H
    if(bar&&bar.querySelector("[data-slipopen]"))click(bar.querySelector("[data-slipopen]"));await H.settle(50,500);const odds=doc.getElementById("slipOdds");if(odds){odds.value="+260";odds.dispatchEvent(new w.Event("input",{bubbles:true}))}
    const tb=doc.querySelector("[data-sliptrack]");if(tb)click(tb);await H.settle(100,1000);
    const P=w.eval("BETS[0]");t("tracking the parlay saves a 2-leg parlay",w.eval("BETS.length")===nB+1&&P&&P.type==="parlay"&&(P.legs||[]).length===2,P&&{type:P.type,legs:(P.legs||[]).length});
+   t("parlay legs carry what auto-grading needs (grading spec, teams, ESPN event id)",P&&(P.legs||[]).every(l=>l.spec&&l.home&&l.away&&l.evid),P&&(P.legs||[]).map(l=>[!!l.spec,l.home,l.evid]));
+   {const S=w.TR2._settle;t("auto-grading settles a parlay from its legs",S({legs:[{res:"W",odds:-110},{res:"W",odds:120}]})&&S({legs:[{res:"W",odds:-110},{res:"W",odds:120}]}).res==="W"&&S({legs:[{res:"L",odds:-110},{res:null,odds:120}]}).res==="L")}
    t("parlay legs keep a numeric EV (not an event id)",P&&(P.legs||[]).every(l=>l.ev==null||typeof l.ev==="number"&&Math.abs(l.ev)<1),P&&(P.legs||[]).map(l=>[l.ev,l.evid]));
    w.eval("BETS.shift()");const cl=doc.querySelector("[data-slipclear]");if(cl)click(cl);}
   t("the record and the Props row agree",w.eval(`PROPS.every((x,i)=>{const R=SUG[i].rec;if(!R||R.ev==null||hasMine("p"+i))return true;const el=document.querySelector('#propList [data-k="p'+i+'"]');if(!el)return true;return el.dataset.ev===R.ev.toFixed(4)&&el.dataset.final===R.final_prob.toFixed(4)})`));
