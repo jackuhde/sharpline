@@ -52,6 +52,16 @@ async function view(H,v,label){H.w.go(v);await H.settle(600,15000);const s=vis(H
    t("parlay legs carry what auto-grading needs (grading spec, teams, ESPN event id)",P&&(P.legs||[]).every(l=>l.spec&&l.home&&l.away&&l.evid),P&&(P.legs||[]).map(l=>[!!l.spec,l.home,l.evid]));
    {const S=w.TR2._settle;t("auto-grading settles a parlay from its legs",S({legs:[{res:"W",odds:-110},{res:"W",odds:120}]})&&S({legs:[{res:"W",odds:-110},{res:"W",odds:120}]}).res==="W"&&S({legs:[{res:"L",odds:-110},{res:null,odds:120}]}).res==="L")}
    t("parlay legs keep a numeric EV (not an event id)",P&&(P.legs||[]).every(l=>l.ev==null||typeof l.ev==="number"&&Math.abs(l.ev)<1),P&&(P.legs||[]).map(l=>[l.ev,l.evid]));
+   {/* the tracked parlay as a ticket on the Tracker */
+    w.go("track");await H.settle(100,1000);const tk=P&&doc.querySelector(`.tk[data-tid="${P.id}"]`);
+    t("the parlay shows as a ticket: number, tear line, one row per leg, To win / Returns / Chance to cash",tk&&tk.querySelector(".tk-no")&&tk.querySelector(".tk-perf")&&tk.querySelectorAll(".tk-leg").length===2&&/To win/.test(tk.textContent)&&/Returns/.test(tk.textContent)&&/Chance to cash/.test(tk.textContent),tk&&tk.textContent.slice(0,200));
+    t("tickets drop the old clutter (est %, Grades itself, expected return sentence)",tk&&!/est \d|Grades itself|expected return|PREGAME CHANCE|pregame estimate/i.test(tk.textContent),tk&&tk.textContent.slice(0,300));
+    t("footer says how legs are combined",tk&&/Legs (treated as independent|correlated, same game)/.test(tk.textContent));
+    if(tk)click(tk.querySelector("[data-tkmenu]"));await H.settle(50,300);const tk2=P&&doc.querySelector(`.tk[data-tid="${P.id}"]`);
+    t("the ⋯ menu holds Won / Lost / Push / Void and Edit",tk2&&tk2.querySelectorAll(".tk-menu [data-res]").length===4&&tk2.querySelector(".tk-menu [data-tkedit]"));
+    const ed=tk2&&tk2.querySelector(".tk-menu [data-tkedit]");if(ed)click(ed);await H.settle(50,300);const tk3=P&&doc.querySelector(`.tk[data-tid="${P.id}"]`);
+    t("Edit opens odds and stake fields on the ticket",tk3&&tk3.querySelector(`[data-todds="${P.id}"]`)&&tk3.querySelector(`[data-tstake="${P.id}"]`));
+    w.go("top");await H.settle(100,1000)}
    w.eval("BETS.shift()");const cl=doc.querySelector("[data-slipclear]");if(cl)click(cl);}
   t("the record and the Props row agree",w.eval(`PROPS.every((x,i)=>{const R=SUG[i].rec;if(!R||R.ev==null||hasMine("p"+i))return true;const el=document.querySelector('#propList [data-k="p'+i+'"]');if(!el)return true;return el.dataset.ev===R.ev.toFixed(4)&&el.dataset.final===R.final_prob.toFixed(4)})`));
   /* game model disagreement guard */
