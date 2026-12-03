@@ -1079,29 +1079,29 @@ html,body{overscroll-behavior-y:none}
   <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More</button>
 </nav>
 <div class="toast" id="toast"></div>
-<script src="props-core.js?v=1796257638"></script>
-<script src="teams.js?v=1796257638"></script>
-<script src="ocrparse.js?v=1796257638"></script>
-<script src="rank.js?v=1796257638"></script>
-<script src="nfl-model.js?v=1796257638"></script>
-<script src="live.js?v=1796257638"></script>
-<script src="profile.js?v=1796257638"></script>
-<script src="follow.js?v=1796257638"></script>
-<script src="sync.js?v=1796257638"></script>
-<script src="fantasy.js?v=1796257638"></script>
-<script src="engine.js?v=1796257638"></script>
-<script src="ailines.js?v=1796257638"></script>
-<script src="tracker2.js?v=1796257638"></script>
-<script src="recs.js?v=1796257638"></script>
-<script src="gamemodel.js?v=1796257638"></script>
-<script src="corr.js?v=1796257638"></script>
-<script src="livegame.js?v=1796257638"></script>
-<script src="nfl.js?v=1796257638"></script>
-<script src="nfl-profile.js?v=1796257638"></script>
-<script src="betparse.js?v=1796257638"></script>
-<script src="layout.js?v=1796257638"></script>
-<script src="vision.js?v=1796257638"></script>
-<script src="scanner.js?v=1796257638"></script>
+<script src="props-core.js?v=1796257761"></script>
+<script src="teams.js?v=1796257761"></script>
+<script src="ocrparse.js?v=1796257761"></script>
+<script src="rank.js?v=1796257761"></script>
+<script src="nfl-model.js?v=1796257761"></script>
+<script src="live.js?v=1796257761"></script>
+<script src="profile.js?v=1796257761"></script>
+<script src="follow.js?v=1796257761"></script>
+<script src="sync.js?v=1796257761"></script>
+<script src="fantasy.js?v=1796257761"></script>
+<script src="engine.js?v=1796257761"></script>
+<script src="ailines.js?v=1796257761"></script>
+<script src="tracker2.js?v=1796257761"></script>
+<script src="recs.js?v=1796257761"></script>
+<script src="gamemodel.js?v=1796257761"></script>
+<script src="corr.js?v=1796257761"></script>
+<script src="livegame.js?v=1796257761"></script>
+<script src="nfl.js?v=1796257761"></script>
+<script src="nfl-profile.js?v=1796257761"></script>
+<script src="betparse.js?v=1796257761"></script>
+<script src="layout.js?v=1796257761"></script>
+<script src="vision.js?v=1796257761"></script>
+<script src="scanner.js?v=1796257761"></script>
 <script>
 
 const TEAMS={"Atlanta Hawks":["ATL","#E03A3E","#C1D32F"],"Boston Celtics":["BOS","#007A33","#BA9653"],"Brooklyn Nets":["BKN","#222","#888"],"Charlotte Hornets":["CHA","#1D1160","#00788C"],"Chicago Bulls":["CHI","#CE1141","#111"],"Cleveland Cavaliers":["CLE","#860038","#FDBB30"],"Dallas Mavericks":["DAL","#00538C","#B8C4CA"],"Denver Nuggets":["DEN","#0E2240","#FEC524"],"Detroit Pistons":["DET","#C8102E","#1D42BA"],"Golden State Warriors":["GSW","#1D428A","#FFC72C"],"Houston Rockets":["HOU","#CE1141","#C4CED4"],"Indiana Pacers":["IND","#002D62","#FDBB30"],"Los Angeles Clippers":["LAC","#C8102E","#1D428A"],"Los Angeles Lakers":["LAL","#552583","#FDB927"],"Memphis Grizzlies":["MEM","#5D76A9","#12173F"],"Miami Heat":["MIA","#98002E","#F9A01B"],"Milwaukee Bucks":["MIL","#00471B","#EEE1C6"],"Minnesota Timberwolves":["MIN","#0C2340","#78BE20"],"New Orleans Pelicans":["NOP","#0C2340","#C8102E"],"New York Knicks":["NYK","#006BB6","#F58426"],"Oklahoma City Thunder":["OKC","#007AC1","#EF3B24"],"Orlando Magic":["ORL","#0077C0","#C4CED4"],"Philadelphia 76ers":["PHI","#006BB6","#ED174C"],"Phoenix Suns":["PHX","#1D1160","#E56020"],"Portland Trail Blazers":["POR","#E03A3E","#222"],"Sacramento Kings":["SAC","#5A2D81","#63727A"],"San Antonio Spurs":["SAS","#8a96a0","#111"],"Toronto Raptors":["TOR","#CE1141","#111"],"Utah Jazz":["UTA","#002B5C","#F9A01B"],"Washington Wizards":["WAS","#002B5C","#E31837"]};
@@ -1656,7 +1656,7 @@ function propRec(i,o){o=o||{};const x=PROPS[i],g=SUG[i];if(!x||!g)return null;co
   const M=dkMarket(i),line=o.line!=null?o.line:g.l;
   const why=!ENG?"Sharpline's lines haven't loaded yet":!st?"this stat isn't modeled":!E?"no Sharpline projection for this player today (fewer than 2 recent games, or outside tonight's rotation)":E.p.out?"ruled out on the injury report":!L?"this stat isn't modeled":null;
   return SLProps.build({player:x.p,team:team(x.tm)[0],opponent:SNAP[x.g]?team(oppOf(x))[0]:null,stat:x.st,line,over:o.over!==undefined?o.over:(M?M.over:null),under:o.under!==undefined?o.under:(M?M.under:null),
-    market:M,pmf:L?L.pmf:null,blend:ENG&&ENG.blend,calib:ENG&&ENG.calib,ts:LIVE.propsTs?new Date(LIVE.propsTs).toISOString():null,version:ENG&&ENG.version,modelMissing:why,book:o.book})}
+    market:M,pmf:L?L.pmf:null,blend:ENG&&ENG.blend,calib:ENG&&ENG.calib,modelCal:ENG&&ENG.modelCal,ts:LIVE.propsTs?new Date(LIVE.propsTs).toISOString():null,version:ENG&&ENG.version,modelMissing:why,book:o.book})}
 window.SLRec=(name,stKey)=>{const i=PROPS.findIndex(x=>normN(x.p)===normN(name)&&SLProps.DK[x.st]===stKey);return i>=0&&SUG[i]?SUG[i].rec:null};
 const pc1=v=>v==null?"–":pct1(v);
 function recWhy(R,x){const sideW=R.side==="o"?"Over":"Under",bits=[];
@@ -1693,7 +1693,8 @@ const ordinal=n=>{const s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||
 const SLATE_CUTS=[[.03,"S"],[.12,"A"],[.30,"B"],[.60,"C"],[.80,"D"]];
 function slateGrade(j,n,sCount){const q=(j+.5)/n;for(const[c,g]of SLATE_CUTS)if(q<c)return g==="S"&&sCount>=SLProps.S_CAP?"A":g;return"F"}
 function computeRel(){REL={};const L=[];PROPS.forEach((x,i)=>{const key="p"+i;if(started(x.g))return;const v=rowVals(key);if(v.ev==null||!v.priced)return;
-    L.push({key,ev:v.ev,side:v.side,near:SLRank.near50(v.p,v.price,SET.band)})});
+    const cev=v.calEv??v.ev,cp=v.calP??v.p,cpr=v.calPrice??v.price;L.push({key,ev:cev,evFinal:v.ev,side:v.calSide||v.side,near:SLRank.near50(cp,cpr,SET.band)})});
+  /* Dec 2 (step 3): ranked by the calibrated chance against the price (record.cal), near-50/50 sides first */
   L.sort((a,b)=>(b.near?1:0)-(a.near?1:0)||b.ev-a.ev);REL_N=L.length;let sN=0;
   L.forEach((r,j)=>{const g=slateGrade(j,L.length,sN);if(g==="S")sN++;REL[r.key]={rank:j+1,ev:r.ev,side:r.side,near:r.near,g}})}
 function relTag(key,sz){return gradeTag(gradeNow(key),sz)}
@@ -1917,7 +1918,7 @@ function renderTop(){
   const C=REP?slateCounts(REP,items.length):null;topItems.counts=C;
   try{window.SLRecs&&SLRecs.log(items)}catch(e){console.warn("recs",e)}
   const none=!items.length;
-  const lead=`<div class="tlead"><b>${none?"No bets qualify tonight.":`${items.length} bet${items.length===1?" qualifies":"s qualify"} tonight.`}</b> ${none?`Scan or enter ${poss(BOOK)} odds to check for an edge.`:""} <details class="why-d"><summary>Why?</summary><p>A bet qualifies when its final chance beats the price by ${(SET.minEdge*100).toFixed(0)}% or more and it grades B or better. Grades rank tonight's slate (S top 3%, A to 12%, B to 30%, C to 60%, D to 80%, F the rest, sides near 50/50 first), so a high grade alone is not a profitable bet: the EV on each card says that. The final chance is DraftKings' no-vig price, moved toward Sharpline's own model only as far as walk-forward testing supports. So far that testing hasn't found an edge for the model on any stat, which means at DraftKings' own price a prop loses to the vig. Real edges come from another book's price that hasn't caught up: scan a screenshot or enter that book's odds and the prop is graded at that price. <button class="lnk" data-v="more">How it's tested</button></p></details></div>
+  const lead=`<div class="tlead"><b>${none?"No bets qualify tonight.":`${items.length} bet${items.length===1?" qualifies":"s qualify"} tonight.`}</b> ${none?`Scan or enter ${poss(BOOK)} odds to check for an edge.`:""} <details class="why-d"><summary>Why?</summary><p>A bet qualifies when its final chance beats the price by ${(SET.minEdge*100).toFixed(0)}% or more and it grades B or better. Grades rank tonight's slate by the calibrated chance against the price (S top 3%, A to 12%, B to 30%, C to 60%, D to 80%, F the rest, sides near 50/50 first), so a high grade alone is not a profitable bet: the EV on each card says that. The final chance is DraftKings' no-vig price, moved toward Sharpline's own model only as far as walk-forward testing supports. So far that testing hasn't found an edge for the model on any stat, which means at DraftKings' own price a prop loses to the vig. Real edges come from another book's price that hasn't caught up: scan a screenshot or enter that book's odds and the prop is graded at that price. <button class="lnk" data-v="more">How it's tested</button></p></details></div>
     <div class="cta"><button class="cta-b" data-scan="1">Scan a screenshot</button><button class="cta-b sec" data-v="props">Enter ${poss(BOOK)} odds</button></div>`;
   box.innerHTML=lead+coverageHTML(REP,items.length)+items.map((x,n)=>topCard(x,n+1,false)).join("");
   if(!items.length&&!WL.length&&!(C&&C.markets))box.innerHTML=lead+`<div class="empty"><b>No priced props yet</b>DraftKings posts player props through the day.</div>`;
@@ -1976,8 +1977,9 @@ let PSORT=LS0("sl_psort3","ev"),PSIDE=LS0("sl_pside","all"),GCOL=LS0("sl_gcol",[
 const projVal=it=>{if(it.key&&it.key[0]==="p"){const g=SUG[+it.key.slice(1)];return g.proj!=null?g.proj:it.line}const pr=projP(it.name,it.st,it.line);return pr?pr.m:it.line};
 /* the numbers each prop row is ranked on: the model's side at the best price (your entered odds when you have them) */
 function rowVals(key){const k=key[0],i=+key.slice(1);if(k==="p"){const g=SUG[i],x=PROPS[i];
-    if(hasMine(key)){recHTML(key);const b=recBest[key];if(b&&!b.assumed){const so=/^Over/.test(b.lbl);return{ev:b.ev,p:b.rec&&b.rec.pOverFinal!=null?(so?b.rec.pOverFinal:1-b.rec.pOverFinal):b.p,price:b.o,side:so?"o":"u",mine:1,priced:1}}}
-    if(g&&g.rec&&g.rec.ev!=null)return{ev:g.rec.ev,p:g.rec.final_prob,price:g.rec.price,side:g.rec.side,priced:!!g.model}
+    if(hasMine(key)){recHTML(key);const b=recBest[key];if(b&&!b.assumed){const so=/^Over/.test(b.lbl);const C=b.rec&&b.rec.cal;return{ev:b.ev,p:b.rec&&b.rec.pOverFinal!=null?(so?b.rec.pOverFinal:1-b.rec.pOverFinal):b.p,price:b.o,side:so?"o":"u",mine:1,priced:1,
+      calEv:C&&C.pOver!=null?evOf(so?C.pOver:1-C.pOver,b.o):b.ev,calP:C&&C.pOver!=null?(so?C.pOver:1-C.pOver):null}}}
+    if(g&&g.rec&&g.rec.ev!=null){const C=g.rec.cal;return{ev:g.rec.ev,p:g.rec.final_prob,price:g.rec.price,side:g.rec.side,priced:!!g.model,calEv:C?C.ev:g.rec.ev,calP:C?C.p:g.rec.final_prob,calPrice:C?C.price:g.rec.price,calSide:C?C.side:g.rec.side}}
     return{ev:null,p:g?g.p:null,price:null,side:g?g.s:null,priced:0}}
   const b=recBest[key];return b&&!b.assumed?{ev:b.ev,p:b.p,price:b.o,side:/^Over/.test(b.lbl)?"o":"u",mine:1,priced:1}:{ev:null,p:null,price:null,side:null,priced:0}}
 const edgeOf=key=>{const b=recBest[key];if(b&&!b.assumed)return b.ev;if(key[0]==="p"){const g=SUG[+key.slice(1)];return g.bp!=null?evOf(g.p,g.bp):-1}return-1};

@@ -44,5 +44,7 @@ const bt=fs.readFileSync(path.join(__dirname,"../scripts/engine/backtest.mjs"),"
 t("backtest decides and grades with props-core",/PC\.decide\(/.test(bt)&&/PC\.gradeSlate\(/.test(bt)&&/PC\.blend\(/.test(bt));
 t("daily job builds records with props-core",/PC\.build\(/.test(dl));
 t("app builds records with props-core and has no second prop model",/SLProps\.build\(/.test(ix)&&!/function propModel\(/.test(ix)&&!/function projTonight\(/.test(ix));
-t("Props sort by EV reads the record's EV",/if\(g&&g\.rec&&g\.rec\.ev!=null\)return\{ev:g\.rec\.ev/.test(ix));
+t("Props sort by EV reads the record's EV",/if\(g&&g\.rec&&g\.rec\.ev!=null\)\{const C=g\.rec\.cal;return\{ev:g\.rec\.ev/.test(ix));
+t("slate rank uses the calibrated chance's EV (record.cal)",/calEv:C\?C\.ev:g\.rec\.ev/.test(ix)&&/const cev=v\.calEv\?\?v\.ev/.test(ix));
+t("the app passes the model calibration to the record",/modelCal:ENG&&ENG\.modelCal/.test(ix));
 console.log(`${pass} passed, ${fail} failed`);process.exitCode=fail?1:0;
