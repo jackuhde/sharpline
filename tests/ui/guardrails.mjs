@@ -43,7 +43,8 @@ async function view(H,v,label){H.w.go(v);await H.settle(600,15000);const s=vis(H
   {/* parlay from the Board: two legs through the price sheet, then track the parlay */
    const cards=[...doc.querySelectorAll("#topList .top[data-k]")].filter((c,i,A)=>A.findIndex(d=>d.dataset.k===c.dataset.k)===i).slice(0,2),nB=w.eval("BETS.length");
    const click=el=>el.dispatchEvent(new w.MouseEvent("click",{bubbles:true}));
-   for(const c0 of cards){const c=doc.querySelector(`#topList .top[data-k="${c0.dataset.k}"]`);click(c.querySelector("[data-psheet]"));await H.settle(50,500);const b=doc.querySelector("#actBody [data-pleg]");if(b)click(b);await H.settle(50,500)}
+   let sheetStuck=false;for(const c0 of cards){const c=doc.querySelector(`#topList .top[data-k="${c0.dataset.k}"]`);click(c.querySelector("[data-psheet]"));await H.settle(50,500);const b=doc.querySelector("#actBody [data-pleg]");if(b)click(b);await H.settle(50,500);if(doc.getElementById("actSheet").classList.contains("on"))sheetStuck=true}
+   t("the action sheet closes after Add to parlay",!sheetStuck);
    const bar=doc.getElementById("slipBar");t("2 Board legs show the Parlay slip bar",cards.length===2&&bar&&bar.classList.contains("on")&&/2 legs/.test(bar.textContent),bar&&bar.textContent);
    if(bar&&bar.querySelector("[data-slipopen]"))click(bar.querySelector("[data-slipopen]"));await H.settle(50,500);const odds=doc.getElementById("slipOdds");if(odds){odds.value="+260";odds.dispatchEvent(new w.Event("input",{bubbles:true}))}
    const tb=doc.querySelector("[data-sliptrack]");if(tb)click(tb);await H.settle(100,1000);
