@@ -410,6 +410,32 @@ function panelHTML(b){const legs=b.type==="parlay"?b.legs:[{...b,res:null,name:b
     <div class="tp-legs">${L.map(({l,s})=>`<div class="tp-leg ${s.k}"><div class="tp-lt"><span>${esc(l.key&&l.key[0]==="l"?"":nm(l)+" ")}${esc(l.pick)}</span><b>${s.k==="won"?"✓":s.k==="lost"?"✕":pc(s.p)}</b></div>
       <div class="tp-bar"><i style="width:${s.p==null?0:Math.round(Math.max(.02,s.p)*100)}%"></i></div><small>${esc(s.txt)}${s.rough?" · rough estimate":s.model?" · model only, no live DraftKings price for this market":s.anch!=null?` · from DraftKings' live line ${s.anch}`:""}${s.k==="pre"&&s.p!=null&&!/pregame/i.test(s.txt)?" · pregame estimate":""}</small></div>`).join("")}</div>
     <div class="tp-f">${legs.length>1?(b.sgp?"Same-game legs adjusted with within-game correlations from this season's box scores (NFL). ":"Legs treated as independent. "):""}Live chances use the box score, game clock and DraftKings' live price when it has one at your line. Not yet graded for calibration.</div>`}
+/* ---------- live sweat for the Tracker's ticket cards (Dec 2 2026) ----------
+   One leg's live picture from the box score on the 20-second refresh: current stat, quarter and clock, what it still needs,
+   a pace projection, and warnings (4+ fouls, ejected or fouled out, ruled out, off the floor a long stretch, blowout).
+   Before tip: tip time and Sharpline's pregame projection for the ghost marker on the stat meter. */
+const OFF={};/* evid|player -> [his minutes, game minutes played] when his minutes last changed */
+const ordQ=p=>p>4?"OT"+(p>5?p-4:""):(["1st","2nd","3rd","4th"][p-1]||p+"th")+" Q";
+function sweat(l){const sp=l.spec;if(!sp||sp.sport==="nfl"||!l.home)return null;const e=evOfBet(l.home,l.away);if(!e)return null;
+  const o={st:e.state,tip:e.date,evid:e.id,kind:sp.kind,line:sp.line,side:sp.side,warn:[]};
+  const n=sp.player?SharpLive.norm(sp.player):null,inj=n&&LIVE.inj?Object.values(LIVE.inj).find(j=>SharpLive.norm(j.name||"")===n):null;
+  if(inj&&inj.level==="out"&&e.state!=="post")o.warn.push("ruled out");
+  if(e.state==="pre"){if(sp.kind==="prop"){const pm=preMean(l);if(pm){o.proj=pm.m;o.projSrc=pm.src}}return o}
+  o.period=e.period;o.q=ordQ(e.period);o.clock=e.clock;o.clockTxt=e.state==="in"?statusTxt(e):"Final";
+  const mar=(e.homeScore||0)-(e.awayScore||0);o.score=`${ab2(e.awayAb)} ${e.awayScore}, ${ab2(e.homeAb)} ${e.homeScore}`;
+  if(e.state==="in"&&e.period>=3&&Math.abs(mar)>=20)o.warn.push(`blowout, ${Math.abs(mar)}-pt game`);
+  const G=gameOf(e.id),played=48-SharpLive.gameMinLeft(Math.min(e.period||1,4),e.period>4?0:e.clockSec);
+  if(sp.kind==="prop"){const pl=G.box&&G.box.players[n];o.cur=pl?curOf(pl,sp.stat):0;o.has=!!pl;
+    if(pl){if(pl.ejected)o.warn.push("ejected");else if((pl.pf||0)>=6)o.warn.push("fouled out");else if((pl.pf||0)>=4)o.warn.push(`${pl.pf} fouls`);
+      if(pl.dnp&&played>14)o.warn.push("hasn't played");
+      const k=e.id+"|"+n,r=OFF[k];if(!r||r[0]!==pl.min)OFF[k]=[pl.min,played];else if(e.state==="in"&&pl.min>0&&played-r[1]>=9&&!o.warn.some(w=>/out|ejected/.test(w)))o.warn.push(`off the floor ${Math.round(played-r[1])} min, may have left`)}
+    if(e.state==="in"){const ath=Object.keys(LIVE.ids||{}).find(k=>SharpLive.norm(LIVE.ids[k].name)===n);let m=null;try{m=ath?model(e.id,{ath,st:sp.stat,l:sp.line,o:null,u:null}):null}catch(err){m=null}
+      if(m)o.pace=m.final;else if(pl&&pl.min>3&&played>0){const left=48-played;o.pace=o.cur+o.cur/pl.min*left*Math.min(1,pl.min/played)}}
+    return o}
+  const home_=nick(sp.team||"")===nick(e.home),my=home_?mar:-mar;
+  if(sp.kind==="tot")o.cur=(e.homeScore||0)+(e.awayScore||0);else{o.margin=my;o.cover=sp.kind==="sp"?my+sp.line:my}
+  if(sp.kind==="tot"&&e.state==="in"&&played>2)o.pace=o.cur/played*48;
+  return o}
 /* the NFL model loads on demand: a tracked NFL bet needs it even when the NFL tab hasn't been opened yet, so the chance
    doesn't sit at "–" until games start */
 let nflWait=0;
@@ -424,6 +450,7 @@ function fixTitles(){if(titlesFixed)return;titlesFixed=1;let ch=0;BETS.forEach(b
 function paintTracker(){try{fixTitles();needNfl()}catch(e){}document.querySelectorAll("[data-tlive]").forEach(el=>{const b=BETS.find(x=>String(x.id)===el.dataset.tlive);const h=b&&!b.res?chanceHTML(b):"";
   if(el._h!==h){el._h=h;el.innerHTML=h;el.style.display=h?"":"none"}});
   document.querySelectorAll("[data-tpanel]").forEach(el=>{const b=BETS.find(x=>String(x.id)===el.dataset.tpanel);let h="";try{h=b&&!b.res?panelHTML(b):""}catch(e){console.warn(e)}
-    if(el._h!==h){el._h=h;el.innerHTML=h}})}
-window.LiveUI={start,poll,render,LV,openGame,model,betChance,chanceFor,paintTracker,panelHTML};window.lastNm=lastNm;
+    if(el._h!==h){el._h=h;el.innerHTML=h}});
+  if(window.Ticket)Ticket.paint()}
+window.LiveUI={start,poll,render,LV,openGame,model,betChance,chanceFor,paintTracker,panelHTML,legState,sgpChance,sgpNote,sweat,preMean};window.lastNm=lastNm;
 })();
