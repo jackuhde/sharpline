@@ -32,17 +32,25 @@ document.addEventListener("input",e=>{const t=e.target;if(!t.dataset||!t.dataset
   document.querySelectorAll(`[data-aiexv="${CSS.escape(key)}"]`).forEach(x=>x.textContent=v);document.querySelectorAll(`[data-aiexo="${CSS.escape(key)}"]`).forEach(x=>x.innerHTML=exOut(p.lines[st].pmf,v))});
 function profileBlock(ath,dkStat,name){const x=name?explorerHTML(name,dkStat):"";return x?`<div class="pf-card ai-pf">${x}</div>`:""}
 
-/* ---------- Board: model-only view ---------- */
+/* ---------- Board: Pregame Top 10 (model view) ----------
+   Dec 2 2026 rule: ranked by the calibrated chance against the actual price (scripts/engine/daily.mjs). The model alone is shown
+   next to the market's view, with its EV capped for display. Lists frozen under the old rule (ranked by the model alone) say so. */
+const CAP=.10,evCap=v=>v==null?"–":Math.abs(v)>CAP?(v>0?"over +":"under −")+(CAP*100).toFixed(0)+"%":(v>=0?"+":"")+(100*v).toFixed(1)+"%";
 async function renderModelOnly(el){el.innerHTML=`<div class="hint">Loading…</div>`;const E=window.ENG,B=await get("bt","data/engine/backtest.json");
   if(!E){el.innerHTML=`<div class="empty"><b>Sharpline's lines haven't loaded</b>Refresh in a minute.</div>`;return}
   const [T,R]=await Promise.all([J(`data/engine/top10/${E.date}.json`),J(`data/engine/results/${E.date}.json`)]),list=(T?T.list:E.top10||[]).slice();
-  const tip=id=>{const g=(E.games||[]).find(x=>x.id===id);return g?Date.parse(g.tip):0};list.sort((a,b)=>tip(a.gid)-tip(b.gid)||a.name.localeCompare(b.name));
-  const rc=B&&B.rankCheck&&B.rankCheck.modelOnly;
-  el.innerHTML=`<p class="hint" style="margin:6px 2px 12px"><b style="color:var(--ink)">Not bets.</b> These are the props where Sharpline's own distribution disagrees most with DraftKings' price today, one per player, sides within 40-60%. ${rc&&rc.all.n?`In walk-forward testing (${rc.all.n} picks over ${rc.days} slates) the model alone returned ${ciTxt(rc.all.roi)} at opening prices, and the order didn't predict results (top 3: ${ciTxt(rc.top3.roi)}; ranks 4-10: ${ciTxt(rc.rest.roi)}), so the list is not ranked.`:""} ${T?`Saved permanently ${ago(T.frozen)}.`:"Today's draft; it is saved at the first scheduled run within 6 hours of the first tip."}</p>
-    ${list.length?list.map(x=>{const r=R&&R["top:"+x.id];return`<div class="top lean"><div class="kind"><span class="lean-tag">Model only</span> ${esc(LBL[x.st]||x.st)}</div>
+  const oldRule=list.length&&!list[0].rankBy;list.sort((a,b)=>(a.rank||99)-(b.rank||99));
+  const rc=B&&B.rankCheck&&(B.rankCheck.calibratedChance||B.rankCheck.calibratedEv),mo=B&&B.rankCheck&&B.rankCheck.modelOnly;
+  const head=oldRule?`<b style="color:var(--ink)">Frozen under the old rule.</b> Today's list was saved before Dec 2's fix and is ranked by the model alone, which picked the props where the model was most wrong${mo&&mo.all.n?` (walk-forward: ${ciTxt(mo.all.roi)} over ${mo.all.n} picks)`:""}. Its EVs are the uncalibrated model's and are not believable. Tomorrow's list uses the new rule.`
+    :`<b style="color:var(--ink)">Ranked by calibrated chance against the price, not bets by default.</b> One per player, calibrated chance 40-60% and both prices within about -150 to +150. ${rc&&rc.all.n?`Walk-forward test of this order: ${rc.all.n} picks over ${rc.days} slates, ROI ${ciTxt(rc.all.roi)}, won ${rate(rc.all.winRate)}. The interval includes losing money.`:""} A pick is a bet only when the market-anchored final chance grades B or better; the rest are labeled unproven.`;
+  el.innerHTML=`<p class="hint" style="margin:6px 2px 12px">${head} ${T?`Saved permanently ${ago(T.frozen)}${T.late?" (late: after the first tip, from games not yet started)":""}.`:"Today's draft; it is saved at the first scheduled run within 6 hours of the first tip."}</p>
+    ${list.length?list.map(x=>{const r=R&&R["top:"+x.id],tag=oldRule?`<span class="lean-tag">Old rule · model only</span>`:x.bet?`<span class="lean-tag" style="color:var(--over)">Bet · grade ${esc(x.grade)}</span>`:`<span class="lean-tag">Unproven</span>`;
+      const body=oldRule?`Model alone ${pc(x.p)} vs DraftKings no-vig ${pc(x.pMkt)} · model-only EV ${evCap(x.ev)} (uncalibrated) · model median ${x.proj??"–"}, fair line ${x.fair}`
+        :`Calibrated chance ${pc(x.p)} · EV ${evCap(x.ev)} at ${am(x.price)} · DraftKings no-vig ${pc(x.pMkt)} · model alone (calibrated) ${pc(x.pModel)}${x.evModel!=null?`, EV ${evCap(x.evModel)}`:""} · median ${x.proj??"–"}, fair line ${x.fair}${x.unproven?" · the market's price doesn't support it":""}`;
+      return`<div class="top lean"><div class="rank">${oldRule?"":x.rank}</div><div class="kind">${tag} ${esc(LBL[x.st]||x.st)}</div>
       <h3 style="margin:4px 0">${esc(x.name)} ${x.side==="o"?"Over":"Under"} ${x.line} <span class="hint">DraftKings ${am(x.price)}</span></h3>
-      <div class="hint">Model alone ${pc(x.p)} vs DraftKings no-vig ${pc(x.pMkt)} · model median ${x.proj??"–"}, fair line ${x.fair}${x.grade?` · at this price the final chance grades ${esc(x.grade)}`:""}</div>
-      ${r?`<div class="ai-res ${r.res}">${{W:"Won",L:"Lost",P:"Push",V:"Void"}[r.res]} · finished ${r.act??"–"} · ${esc(r.why)}</div>`:""}</div>`}).join(""):`<p class="hint">No model-only list yet today.</p>`}`}
+      <div class="hint">${body}</div>
+      ${r?`<div class="ai-res ${r.res}">${{W:"Won",L:"Lost",P:"Push",V:"Void"}[r.res]} · finished ${r.act??"–"} · ${esc(r.why)}</div>`:""}</div>`}).join(""):`<p class="hint">No Top 10 yet today.</p>`}`}
 
 /* ---------- Methodology: the one backtest, the live record, versions, sources, grades, glossary ---------- */
 async function renderMethodology(el){el.innerHTML=`<div class="hint">Loading…</div>`;

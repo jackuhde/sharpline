@@ -81,13 +81,29 @@ for(const g of slate.sort((a,b)=>a.tip<b.tip?-1:1)){if(!g.hid||!g.aid)continue;c
     else{const L0=ledger.games[g.id];recs.forEach(r=>{const o=L0.picks.find(x=>x.st===r.st&&x.ath===r.ath);if(!o){L0.picks.push({...r,lateAdd:true});return}
       if(o.line!==r.line||o.over!==r.over||o.under!==r.under||o.grade!==r.grade)L0.updates[o.id]={ts:r.ts,line:r.line,over:r.over,under:r.under,pAi:r.pAi,ev:r.ev,grade:r.grade}})}}}
 writeJSON(picksP,ledger);
-/* Pregame Top 10: Sharpline's ten strongest own opinions (AI-only EV at the real price), one per player, close to 50/50,
-   not low confidence, from games that have not started. Bets = the ones whose market-blended grade is B or better. */
-const cand=[];out.games.filter(g=>g.state==="live").forEach(g=>g.players.forEach(p=>Object.entries(p.market||{}).forEach(([st,m])=>{if(m.ai.ev==null||!m.ai.near||m.conf==="Low"||p.injury)return;cand.push({gid:g.id,ath:p.ath,name:p.name,st,team:p.team,opp:p.opp,line:m.l,side:m.ai.side,price:m.ai.price,p:m.ai.p,ev:m.ai.ev,grade:m.grade,conf:m.conf,proj:m.mean,fair:p.lines[st].fair,pMkt:m.pMkt==null?null:+(m.ai.side==="o"?m.pMkt:1-m.pMkt).toFixed(4),models:m.models})})));
-const seen=new Set(),top=[];cand.sort((a,b)=>b.ev-a.ev).forEach(c=>{if(top.length>=10||seen.has(c.ath))return;seen.add(c.ath);top.push({...c,rank:top.length+1,id:idOf(date,c.gid,c.ath,c.st,out.version),bet:["S","A","B"].includes(c.grade)})});
+/* Pregame Top 10 (Dec 2 2026 rule): the ten sides with the best calibrated chance against their actual price, one per player,
+   calibrated chance 40-60% and BOTH posted prices within about -150 to +150, not low confidence, no injury, games not started.
+   Calibrated chance = the market blended with the calibrated model by the ungated walk-forward fit (props-core build: cal).
+   The model alone is shown next to the market's view, never used to rank. A pick is a bet only if the market-anchored final
+   chance grades B or better at the price; every other pick is labeled unproven. (The old rule ranked by the model alone, which
+   picked the props where the model was most wrong.) */
+const cand=[];out.games.filter(g=>g.state==="live").forEach(g=>g.players.forEach(p=>Object.entries(p.market||{}).forEach(([st,m])=>{const c=m.cal;if(!c||c.ev==null||!c.near||m.conf==="Low"||p.injury)return;
+  const so=v=>v==null?null:+(c.side==="o"?v:1-v).toFixed(4),aiSame=m.ai&&m.ai.side===c.side;
+  cand.push({gid:g.id,ath:p.ath,name:p.name,st,team:p.team,opp:p.opp,line:m.l,side:c.side,price:c.price,p:c.p,ev:c.ev,rankBy:"calibrated chance vs price",
+    pModel:so(m.pAi),evModel:aiSame?m.ai.ev:null,pMkt:so(m.pMkt),pFinal:so(m.pFinal),evFinal:m.side===c.side?m.ev:null,
+    grade:m.grade,conf:m.conf,proj:m.mean,fair:p.lines[st].fair,models:m.models})})));
+const seen=new Set(),top=[];cand.sort((a,b)=>b.ev-a.ev).forEach(c=>{if(top.length>=10||seen.has(c.ath))return;seen.add(c.ath);const bet=c.evFinal!=null&&["S","A","B"].includes(c.grade);
+  top.push({...c,rank:top.length+1,id:idOf(date,c.gid,c.ath,c.st,out.version),bet,unproven:!bet})});
 out.top10=top;
+const RULE="ranked by calibrated chance against the actual price, one per player, calibrated chance 40-60% and both prices about -150 to +150, not low confidence; bet = the market-anchored final chance grades B or better, otherwise unproven";
 const firstTip=slate.filter(g=>g.hid).map(g=>Date.parse(g.tip)).sort((a,b)=>a-b)[0],tP=`${OUT}/top10/${date}.json`;
-if(top.length&&firstTip&&dataComplete&&NOW.getTime()>=firstTip-6*3600e3){if(!fs.existsSync(tP))writeOnce(tP,{date,frozen:NOW.toISOString(),version:out.version,staking:"1 unit flat per pick at the listed price",rule:"ten strongest Sharpline-only opinions, one per player, 40-60% and about -150 to +150, not low confidence; bet = grade B or better after the market check",list:top,revisions:[]});
+/* freeze: the first run within 6 hours of the first tip. If every run in that window was missed (Dec 1: GitHub skipped the
+   evening runs), the first later run still freezes, from games not yet started, marked late. */
+const inWindow=firstTip&&NOW.getTime()>=firstTip-6*3600e3;
+out.top10Gate={firstTip:firstTip?new Date(firstTip).toISOString():null,inWindow:!!inWindow,dataComplete,candidates:top.length};
+/* missing box scores from yesterday block the freeze until 1 hour before the first tip; after that it freezes, flagged */
+const topOk=dataComplete||(firstTip&&NOW.getTime()>=firstTip-3600e3);out.top10Gate.topOk=!!topOk;
+if(top.length&&firstTip&&topOk&&inWindow){if(!fs.existsSync(tP))writeOnce(tP,{date,frozen:NOW.toISOString(),version:out.version,staking:"1 unit flat per pick at the listed price",rule:RULE,late:NOW.getTime()>firstTip||undefined,dataIncomplete:dataComplete?undefined:missingYest.length,list:top,revisions:[]});
   else{const T=readJSON(tP);const now=top.map(x=>x.id).join(),last=(T.revisions.at(-1)||{ids:T.list.map(x=>x.id)}).ids.join();if(now!==last){T.revisions.push({ts:NOW.toISOString(),ids:top.map(x=>x.id),list:top});fs.writeFileSync(tP,JSON.stringify(T))}}}
 out.top10Frozen=fs.existsSync(tP);out.data.complete=dataComplete;out.data.missingYesterday=missingYest.length;
 writeJSON(`${OUT}/lines/latest.json`,out);
