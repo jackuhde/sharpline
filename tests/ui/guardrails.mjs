@@ -64,6 +64,7 @@ async function view(H,v,label){H.w.go(v);await H.settle(600,15000);const s=vis(H
 {const H=await boot({sport:"nfl"}),{w,doc}=H;
   for(const v of ["top","props","lines","track","more"])await view(H,v,"NFL");
   {const tl=doc.getElementById("topList"),txt=tl?tl.textContent:"";console.log("BOARD:",/Best Available/.test(txt)?"best "+tl.querySelectorAll(".best-av .top").length:"no best",/Potential Value/.test(txt)?"potential "+(w.topItems.potential||[]).length:"no potential");
+   {const O="SABCDF",gs=[...tl.querySelectorAll(".best-av .top")].map(c=>O.indexOf(c.dataset.grade));t("Best Available follows the grade order",gs.every((g,i)=>!i||g>=gs[i-1]),gs)}
    t("Board: Best Available ranked list shows when nothing qualifies, labeled not profitable",w.topItems().length>0||(tl.querySelectorAll(".best-av .top").length>0&&/None of these is profitable/.test(txt)));
    t("Potential Value entries are positive on the calibrated chance, same side as the final chance, not Low confidence",(w.topItems.potential||[]).every(c=>c.evCal>0&&c.rec.cal.side===c.side&&c.conf&&c.conf.lv!=="Low"));
    t("Potential Value shows the model alone capped",!/[+]\d{2,}\.\d% EV/.test((doc.getElementById("topList")||{}).textContent||""))}
