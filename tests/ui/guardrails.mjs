@@ -21,7 +21,13 @@ async function view(H,v,label){H.w.go(v);await H.settle(600,15000);const s=vis(H
   else t("counts exist when props are loaded",w.eval("PROPS.length")===0);
   /* grades vs EV, S cap */
   const G=w.eval(`(computeRel(),Object.entries(REL).map(([k,r])=>[k,r.g,r.ev]))`);
-  t("every grade matches its EV range (an S past the cap shows A)",G.every(([k,g,ev])=>{const want=w.SLProps.gradeFromEv(ev);return g===want||(want==="S"&&g==="A")}),G.find(([k,g,ev])=>g!==w.SLProps.gradeFromEv(ev)));
+  /* Dec 2 2026: grades rank the slate (near 50/50 first, then EV) by share: S 3% (max 3), A 12%, B 30%, C 60%, D 80% */
+  {const L=w.eval(`(computeRel(),Object.entries(REL).map(([k,r])=>[k,r.g,r.ev,r.rank,r.near]).sort((a,b)=>a[3]-b[3]))`),n=L.length,want=(j,s)=>{const q=(j+.5)/n;return q<.03?(s>=3?"A":"S"):q<.12?"A":q<.30?"B":q<.60?"C":q<.80?"D":"F"};
+   let sN=0,bad=L.find((r,j)=>{const g=want(j,sN);if(g==="S")sN++;return r[1]!==g});
+   t("every prop grade matches its slate rank",!bad,bad);
+   t("slate order: near-50/50 first, then EV descending",L.every((r,j)=>!j||(L[j-1][4]&&!r[4])||(L[j-1][4]===r[4]&&L[j-1][2]>=r[2]-1e-12)));
+   const set=new Set(L.map(r=>r[1]));console.log("GRADES:",["S","A","B","C","D","F"].map(g=>g+" "+L.filter(r=>r[1]===g).length).join(", "));
+   t("grades spread S to F on a full slate",n<40||["S","A","B","C","D","F"].every(g=>set.has(g)))}
   t("at most 3 S grades",G.filter(x=>x[1]==="S").length<=3);
   /* EV sort */
   w.eval(`PSORT="ev";propGame="all";propStat="all";PSIDE="all";PLIM=100000;`);w.go("props");await H.settle(500,15000);
@@ -31,6 +37,19 @@ async function view(H,v,label){H.w.go(v);await H.settle(600,15000);const s=vis(H
   const rows={};doc.querySelectorAll("#propList .row[data-k]").forEach(r=>{rows[r.dataset.k]=r.dataset});
   w.go("top");await H.settle(400,8000);let mism=[];doc.querySelectorAll("#topList .top[data-k]").forEach(c=>{const r=rows[c.dataset.k];if(!r)return;["final","ev","med"].forEach(f=>{if(c.dataset[f]!==r[f])mism.push([c.dataset.k,f,c.dataset[f],r[f]])});if(c.dataset.grade&&c.dataset.grade!==r.grade)mism.push([c.dataset.k,"grade",c.dataset.grade,r.grade])});
   t("Board and Props show identical numbers for the same prop",!mism.length,mism.slice(0,5));
+  {const cards=[...doc.querySelectorAll("#topList .top[data-k]")];t("every Board card has a price button (Track / parlay / odds sheet)",cards.length>0&&cards.every(c=>c.querySelector("[data-psheet]")),cards.length);
+   t("every Board card shows a letter grade",cards.every(c=>c.querySelector(".grade")&&c.dataset.grade));
+   t("watch cards still say Not recommended",[...doc.querySelectorAll("#topList .top.lean")].every(c=>/Not recommended/.test(c.textContent)));}
+  {/* parlay from the Board: two legs through the price sheet, then track the parlay */
+   const cards=[...doc.querySelectorAll("#topList .top[data-k]")].filter((c,i,A)=>A.findIndex(d=>d.dataset.k===c.dataset.k)===i).slice(0,2),nB=w.eval("BETS.length");
+   const click=el=>el.dispatchEvent(new w.MouseEvent("click",{bubbles:true}));
+   for(const c0 of cards){const c=doc.querySelector(`#topList .top[data-k="${c0.dataset.k}"]`);click(c.querySelector("[data-psheet]"));await H.settle(50,500);const b=doc.querySelector("#actBody [data-pleg]");if(b)click(b);await H.settle(50,500)}
+   const bar=doc.getElementById("slipBar");t("2 Board legs show the Parlay slip bar",cards.length===2&&bar&&bar.classList.contains("on")&&/2 legs/.test(bar.textContent),bar&&bar.textContent);
+   if(bar&&bar.querySelector("[data-slipopen]"))click(bar.querySelector("[data-slipopen]"));await H.settle(50,500);const odds=doc.getElementById("slipOdds");if(odds){odds.value="+260";odds.dispatchEvent(new w.Event("input",{bubbles:true}))}
+   const tb=doc.querySelector("[data-sliptrack]");if(tb)click(tb);await H.settle(100,1000);
+   const P=w.eval("BETS[0]");t("tracking the parlay saves a 2-leg parlay",w.eval("BETS.length")===nB+1&&P&&P.type==="parlay"&&(P.legs||[]).length===2,P&&{type:P.type,legs:(P.legs||[]).length});
+   t("parlay legs keep a numeric EV (not an event id)",P&&(P.legs||[]).every(l=>l.ev==null||typeof l.ev==="number"&&Math.abs(l.ev)<1),P&&(P.legs||[]).map(l=>[l.ev,l.evid]));
+   w.eval("BETS.shift()");const cl=doc.querySelector("[data-slipclear]");if(cl)click(cl);}
   t("the record and the Props row agree",w.eval(`PROPS.every((x,i)=>{const R=SUG[i].rec;if(!R||R.ev==null||hasMine("p"+i))return true;const el=document.querySelector('#propList [data-k="p'+i+'"]');if(!el)return true;return el.dataset.ev===R.ev.toFixed(4)&&el.dataset.final===R.final_prob.toFixed(4)})`));
   /* game model disagreement guard */
   w.go("lines");await H.settle(500,10000);

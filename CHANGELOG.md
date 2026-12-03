@@ -4,6 +4,11 @@ Raw model internals, kept out of the app (Dec 1 2026 review). The app's Methodol
 
 Rule since Dec 1 2026: a parameter change ships only if it improves walk-forward log loss on at least 3 held-out weeks, with the 95% interval below zero and no stat significantly worse (`scripts/engine/improve.mjs`).
 
+## Dec 2 2026: display only, no model change
+- Prop letter grades rank tonight's slate again (near-50/50 sides first, then EV): S top 3% (max 3), A to 12%, B to 30%, C to 60%, D to 80%, F the rest. EV, final chance and price implied stay on every card. Top List qualification still needs EV at or above the user's minimum. The model, market blend, ledger and Top 10 audit records are unchanged (they keep their EV-based grade).
+- Every Board card has the price button (Track / Add to parlay / Enter odds).
+- Tracked bets: `ev` keeps the bet's EV; the ESPN event id is stored in `evid` (it used to overwrite `ev`).
+
 ## v1 · 2026-12-01T05:30:21.003Z
 
 Reason: initial independent engine (Dec 1 2026)

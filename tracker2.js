@@ -53,7 +53,7 @@ document.addEventListener("change",e=>{if(e.target.closest("[data-slipodds]"))sl
 /* ---------- parlay grading: each leg graded like a straight bet, then combined ---------- */
 async function gradeParlays(){const P=BETS.filter(b=>b.type==="parlay"&&!b.res&&!b.noAuto);if(!P.length)return 0;let n=0;
   for(const b of P){for(const l of b.legs.filter(x=>!x.res&&x.spec&&x.spec.sport!=="nfl")){let list;try{list=await sbFor(l.date)}catch(e){continue}
-      const ev=list.find(e=>(l.ev&&e.id===l.ev)||(nick(e.home)===nick(l.home)&&nick(e.away)===nick(l.away)));if(!ev)continue;
+      const ev=list.find(e=>(l.evid&&e.id===l.evid)||(l.ev&&e.id===l.ev)||(nick(e.home)===nick(l.home)&&nick(e.away)===nick(l.away)));if(!ev)continue;
       let bx=null;if(l.spec.kind==="prop"&&ev.completed){try{bx=BOX_CACHE[ev.id]||(BOX_CACHE[ev.id]=await SharpLive.box(ev.id))}catch(e){continue}}
       const r=SharpLive.grade(l.spec,{...ev,home:l.home,away:l.away},bx);if(r){l.res=r.res;l.gnote=r.detail}}
     const s=settleParlay(b);if(s){Object.assign(b,s,{auto:1,gat:Date.now()});n++}}

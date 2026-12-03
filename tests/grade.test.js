@@ -70,8 +70,10 @@ t("grades are symmetric in side: an Under is graded like an Over",G({p:.57,o:+10
  t("NFL no longer drops grades above 62%",!/x\.p<=\.62/.test(src));}
 {const h=require("fs").readFileSync(require("path").join(__dirname,"..","index.html"),"utf8");
  /* Nov 23 2026: no share of the slate is forced into any tier; the slate rank is shown with the real grade */
- t("no slate-grade letters: one grade, from EV",!/q<\.03\?"S"/.test(h)&&/SLProps\.gradeSlate\(L,r=>r\.ev\)/.test(h));
- t("ranking uses the displayed EV",/L\.sort\(\(a,b\)=>b\.ev-a\.ev\)/.test(h));
+ /* Dec 2 2026 (user request): letter grades rank tonight's slate again, near-50/50 sides first, then EV */
+ t("prop letter grades are slate-ranked: S 3%, A 12%, B 30%, C 60%, D 80%",/SLATE_CUTS=\[\[\.03,"S"\],\[\.12,"A"\],\[\.30,"B"\],\[\.60,"C"\],\[\.80,"D"\]\]/.test(h));
+ t("ranking: near-50/50 first, then the displayed EV",/L\.sort\(\(a,b\)=>\(b\.near\?1:0\)-\(a\.near\?1:0\)\|\|b\.ev-a\.ev\)/.test(h));
+ t("tracked bets keep their EV; the ESPN event id goes in evid",/const evid=\(LIVE\.ev\[N\.g\]\|\|\{\}\)\.id\|\|null/.test(h)&&!/rec\.ev=\(LIVE\.ev/.test(h)&&/\.\.\.rec,evid\}/.test(h));
  t("top list requires a near-50/50 side",/SLRank\.near50\(c\.p,c\.price,SET\.band\)&&TOP_GRADES/.test(h));
  t("slate rank shown as plain text, never as a second letter",/ranked \$\{ordinal\(rk\.rank\)\} of \$\{REL_N\}/.test(h)&&!/value grade \$\{gradeNow\(x\.base\)\}/.test(h));}
 {const h=require("fs").readFileSync(require("path").join(__dirname,"..","index.html"),"utf8");
