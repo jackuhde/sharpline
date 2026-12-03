@@ -47,4 +47,11 @@ t("app builds records with props-core and has no second prop model",/SLProps\.bu
 t("Props sort by EV reads the record's EV",/if\(g&&g\.rec&&g\.rec\.ev!=null\)\{const C=g\.rec\.cal;return\{ev:g\.rec\.ev/.test(ix));
 t("slate rank uses the calibrated chance's EV (record.cal)",/calEv:C\?C\.ev:g\.rec\.ev/.test(ix)&&/const cev=v\.calEv\?\?v\.ev/.test(ix));
 t("the app passes the model calibration to the record",/modelCal:ENG&&ENG\.modelCal/.test(ix));
+{const C=P.confidence2;const band={lv:"High",text:"x",n:400};
+ t("High needs a stat that matched the market, a good band, 20+ games and steady minutes",C({rec:{n:2000,model:.690,market:.691},band,ctx:{games:30,min:32,sdMin:3}}).lv==="High");
+ t("a stat worse than the market can't be High",C({rec:{n:2000,model:.70,market:.69},band,ctx:{games:30,min:32,sdMin:3}}).lv!=="High");
+ t("any injury listing makes it Low",C({rec:{n:2000,model:.690,market:.691},band,ctx:{games:30,min:32,sdMin:3,injury:"Questionable"}}).lv==="Low");
+ t("fewer than 3 games makes it Low",C({rec:{n:2000,model:.690,market:.691},band,ctx:{games:2,min:32,sdMin:3}}).lv==="Low");
+ t("unsteady minutes lower it",C({rec:{n:2000,model:.692,market:.691},band,ctx:{games:30,min:20,sdMin:9}}).score<C({rec:{n:2000,model:.692,market:.691},band,ctx:{games:30,min:20,sdMin:2}}).score);
+ const r=C({rec:{n:2000,model:.692,market:.691},band,ctx:{games:30,min:32,sdMin:3}});t("drivers are listed",r.drivers.length>=3&&/games played/.test(r.text))}
 console.log(`${pass} passed, ${fail} failed`);process.exitCode=fail?1:0;

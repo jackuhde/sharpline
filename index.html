@@ -1079,29 +1079,29 @@ html,body{overscroll-behavior-y:none}
   <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More</button>
 </nav>
 <div class="toast" id="toast"></div>
-<script src="props-core.js?v=1796257761"></script>
-<script src="teams.js?v=1796257761"></script>
-<script src="ocrparse.js?v=1796257761"></script>
-<script src="rank.js?v=1796257761"></script>
-<script src="nfl-model.js?v=1796257761"></script>
-<script src="live.js?v=1796257761"></script>
-<script src="profile.js?v=1796257761"></script>
-<script src="follow.js?v=1796257761"></script>
-<script src="sync.js?v=1796257761"></script>
-<script src="fantasy.js?v=1796257761"></script>
-<script src="engine.js?v=1796257761"></script>
-<script src="ailines.js?v=1796257761"></script>
-<script src="tracker2.js?v=1796257761"></script>
-<script src="recs.js?v=1796257761"></script>
-<script src="gamemodel.js?v=1796257761"></script>
-<script src="corr.js?v=1796257761"></script>
-<script src="livegame.js?v=1796257761"></script>
-<script src="nfl.js?v=1796257761"></script>
-<script src="nfl-profile.js?v=1796257761"></script>
-<script src="betparse.js?v=1796257761"></script>
-<script src="layout.js?v=1796257761"></script>
-<script src="vision.js?v=1796257761"></script>
-<script src="scanner.js?v=1796257761"></script>
+<script src="props-core.js?v=1796257918"></script>
+<script src="teams.js?v=1796257918"></script>
+<script src="ocrparse.js?v=1796257918"></script>
+<script src="rank.js?v=1796257918"></script>
+<script src="nfl-model.js?v=1796257918"></script>
+<script src="live.js?v=1796257918"></script>
+<script src="profile.js?v=1796257918"></script>
+<script src="follow.js?v=1796257918"></script>
+<script src="sync.js?v=1796257918"></script>
+<script src="fantasy.js?v=1796257918"></script>
+<script src="engine.js?v=1796257918"></script>
+<script src="ailines.js?v=1796257918"></script>
+<script src="tracker2.js?v=1796257918"></script>
+<script src="recs.js?v=1796257918"></script>
+<script src="gamemodel.js?v=1796257918"></script>
+<script src="corr.js?v=1796257918"></script>
+<script src="livegame.js?v=1796257918"></script>
+<script src="nfl.js?v=1796257918"></script>
+<script src="nfl-profile.js?v=1796257918"></script>
+<script src="betparse.js?v=1796257918"></script>
+<script src="layout.js?v=1796257918"></script>
+<script src="vision.js?v=1796257918"></script>
+<script src="scanner.js?v=1796257918"></script>
 <script>
 
 const TEAMS={"Atlanta Hawks":["ATL","#E03A3E","#C1D32F"],"Boston Celtics":["BOS","#007A33","#BA9653"],"Brooklyn Nets":["BKN","#222","#888"],"Charlotte Hornets":["CHA","#1D1160","#00788C"],"Chicago Bulls":["CHI","#CE1141","#111"],"Cleveland Cavaliers":["CLE","#860038","#FDBB30"],"Dallas Mavericks":["DAL","#00538C","#B8C4CA"],"Denver Nuggets":["DEN","#0E2240","#FEC524"],"Detroit Pistons":["DET","#C8102E","#1D42BA"],"Golden State Warriors":["GSW","#1D428A","#FFC72C"],"Houston Rockets":["HOU","#CE1141","#C4CED4"],"Indiana Pacers":["IND","#002D62","#FDBB30"],"Los Angeles Clippers":["LAC","#C8102E","#1D428A"],"Los Angeles Lakers":["LAL","#552583","#FDB927"],"Memphis Grizzlies":["MEM","#5D76A9","#12173F"],"Miami Heat":["MIA","#98002E","#F9A01B"],"Milwaukee Bucks":["MIL","#00471B","#EEE1C6"],"Minnesota Timberwolves":["MIN","#0C2340","#78BE20"],"New Orleans Pelicans":["NOP","#0C2340","#C8102E"],"New York Knicks":["NYK","#006BB6","#F58426"],"Oklahoma City Thunder":["OKC","#007AC1","#EF3B24"],"Orlando Magic":["ORL","#0077C0","#C4CED4"],"Philadelphia 76ers":["PHI","#006BB6","#ED174C"],"Phoenix Suns":["PHX","#1D1160","#E56020"],"Portland Trail Blazers":["POR","#E03A3E","#222"],"Sacramento Kings":["SAC","#5A2D81","#63727A"],"San Antonio Spurs":["SAS","#8a96a0","#111"],"Toronto Raptors":["TOR","#CE1141","#111"],"Utah Jazz":["UTA","#002B5C","#F9A01B"],"Washington Wizards":["WAS","#002B5C","#E31837"]};
@@ -1656,7 +1656,7 @@ function propRec(i,o){o=o||{};const x=PROPS[i],g=SUG[i];if(!x||!g)return null;co
   const M=dkMarket(i),line=o.line!=null?o.line:g.l;
   const why=!ENG?"Sharpline's lines haven't loaded yet":!st?"this stat isn't modeled":!E?"no Sharpline projection for this player today (fewer than 2 recent games, or outside tonight's rotation)":E.p.out?"ruled out on the injury report":!L?"this stat isn't modeled":null;
   return SLProps.build({player:x.p,team:team(x.tm)[0],opponent:SNAP[x.g]?team(oppOf(x))[0]:null,stat:x.st,line,over:o.over!==undefined?o.over:(M?M.over:null),under:o.under!==undefined?o.under:(M?M.under:null),
-    market:M,pmf:L?L.pmf:null,blend:ENG&&ENG.blend,calib:ENG&&ENG.calib,modelCal:ENG&&ENG.modelCal,ts:LIVE.propsTs?new Date(LIVE.propsTs).toISOString():null,version:ENG&&ENG.version,modelMissing:why,book:o.book})}
+    market:M,pmf:L?L.pmf:null,blend:ENG&&ENG.blend,calib:ENG&&ENG.calib,modelCal:ENG&&ENG.modelCal,statRecord:ENG&&ENG.statRecord,ctx:E&&E.p?{games:E.p.games,min:E.p.min,sdMin:E.p.sdMin,injury:E.p.injury||(x.live&&x.live.lv!=="out"?x.live.txt:null)}:null,ts:LIVE.propsTs?new Date(LIVE.propsTs).toISOString():null,version:ENG&&ENG.version,modelMissing:why,book:o.book})}
 window.SLRec=(name,stKey)=>{const i=PROPS.findIndex(x=>normN(x.p)===normN(name)&&SLProps.DK[x.st]===stKey);return i>=0&&SUG[i]?SUG[i].rec:null};
 const pc1=v=>v==null?"–":pct1(v);
 function recWhy(R,x){const sideW=R.side==="o"?"Over":"Under",bits=[];
@@ -1854,7 +1854,7 @@ function topCard(x,n,watch){const N=nameOf(x.base),G=SNAP[N.g],isProp=x.base[0]!
         <li><b>Market:</b> DraftKings no-vig ${pc1(R.market_novig_prob)}${R.market_line!=null&&R.market_line!==R.line?` (at ${R.market_line}, moved to ${R.line})`:""}.</li>
         <li><b>Final chance:</b> ${pc1(R.final_prob)}${R.model_weight?` · model weight ${R.model_weight.c} on this stat${R.model_weight.n?`, fitted on ${R.model_weight.n.toLocaleString()} earlier lines`:""}`:""}.</li>
         <li><b>Price:</b> ${x.mine?`your ${BOOK} odds ${fmtAm(x.price)}`:`DraftKings ${fmtAm(x.price)}`}, which implies ${pct1(x.imp)} with the vig.</li>
-        ${R.confidence&&R.confidence.text?`<li><b>Track record:</b> ${esc2(R.confidence.text)}.</li>`:""}
+        ${R.confidence&&R.confidence.text?`<li><b>${R.confidence.lv?esc2(R.confidence.lv)+" confidence":"Confidence"}:</b> ${esc2(R.confidence.text)}.</li>`:""}
         ${x.mates?`<li><b>Lineup:</b> ${esc2(x.mates.join(", "))} out tonight.</li>`:""}
         <li><b>Freshness:</b> ${esc2(x.fresh.txt)}.</li>
       </ul></details>`:`<div class="why"><b style="color:var(--ink)">Why:</b> ${x.why||""}</div>`;

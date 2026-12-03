@@ -42,6 +42,25 @@ function confidence(calib,pOver){const rows=calib||[];const b=rows.find(r=>pOver
   const gap=b.rate-b.predicted,inCi=b.predicted>=b.ciLo&&b.predicted<=b.ciHi,good=b.n>=300&&inCi&&Math.abs(gap)<=.03,ok=b.n>=150&&Math.abs(gap)<=.05;
   return{lv:good?"High":ok?"Medium":"Low",n:b.n,predicted:b.predicted,won:b.rate,
     text:`Past ${b.n} lines with a final over chance of ${b.range}: predicted ${Math.round(b.predicted*1000)/10}%, won ${Math.round(b.rate*1000)/10}%`}}
+/* Confidence (Dec 2 2026, step 4): earned from evidence, not sub-model agreement. Points:
+   - the stat's out-of-sample record: calibrated model log loss vs DraftKings on walk-forward lines (fit.statRecord):
+     at or below the market on 1,000+ lines +2; within 0.004 +1; worse 0
+   - the final chance's past calibration in its probability band (300+ lines, inside the 95% interval, within 3 points) +1
+   - games played this season: 20+ +1; under 8 -1 (under 3: Low)
+   - minutes stability (projected minutes spread / minutes): 0.15 or less +1; over 0.30 -1
+   - any injury listing: Low
+   High = 5 (every part, including a stat that has matched or beaten the market), Medium = 3-4, otherwise Low. */
+function confidence2(o){const d=[];let pts=0,cap=null;const R=o.rec,b=o.band;
+  if(R&&R.n){const gap=R.model-R.market;if(R.n>=1000&&gap<=0){pts+=2;d.push(`${o.label||"this stat"}: calibrated model matched or beat DraftKings out of sample (${R.n} lines)`)}
+    else if(gap<=.004){pts+=1;d.push(`${o.label||"this stat"}: calibrated model close to DraftKings out of sample (log loss +${gap.toFixed(4)} on ${R.n} lines)`)}
+    else d.push(`${o.label||"this stat"}: calibrated model worse than DraftKings out of sample (log loss +${gap.toFixed(4)} on ${R.n} lines)`)}
+  else d.push("no out-of-sample record for this stat");
+  if(b&&b.lv==="High"){pts+=1;d.push("final chance well calibrated in this band")}else if(b&&b.text)d.push("final chance's band record is thin or off");
+  const g=o.ctx&&o.ctx.games;if(g!=null){if(g>=20){pts+=1;d.push(`${g} games played`)}else if(g<3){cap="Low";d.push(`only ${g} games played`)}else if(g<8){pts-=1;d.push(`only ${g} games played`)}else d.push(`${g} games played`)}
+  const m=o.ctx&&o.ctx.min,sd=o.ctx&&o.ctx.sdMin;if(m>0&&sd!=null){const cv=sd/m;if(cv<=.15){pts+=1;d.push(`steady minutes (${m.toFixed(0)} ± ${sd.toFixed(0)})`)}else if(cv>.3){pts-=1;d.push(`unsteady minutes (${m.toFixed(0)} ± ${sd.toFixed(0)})`)}else d.push(`minutes ${m.toFixed(0)} ± ${sd.toFixed(0)}`)}
+  if(o.ctx&&o.ctx.injury){cap="Low";d.push(`injury listing: ${o.ctx.injury}`)}
+  const lv=cap||(pts>=5?"High":pts>=3?"Medium":"Low");
+  return{lv,score:pts,drivers:d,text:d.join("; "),n:b&&b.n,predicted:b&&b.predicted,won:b&&b.won}}
 /* the record */
 function build(o){const st=DK[o.stat]||o.stat,B=(o.blend||{})[st],cal=(o.calib||{})[st],pmf=o.pmf&&o.pmf.length?o.pmf:null,S=pmf?summary(pmf):null;
   const Mk=o.market&&okPrice(o.market.over)&&okPrice(o.market.under)?o.market:okPrice(o.over)&&okPrice(o.under)?{line:o.line,over:o.over,under:o.under}:null;
@@ -62,10 +81,10 @@ function build(o){const st=DK[o.stat]||o.stat,B=(o.blend||{})[st],cal=(o.calib||
     model_mean:S?+S.mean.toFixed(1):null,model_median:S?S.median:null,model_p10:S?S.p10:null,model_p90:S?S.p90:null,fair_line:S?S.fair:null,
     model_prob:pModel?so(pModel.over):null,market_novig_prob:so(pmOver),final_prob:pFinalOver==null?null:so(pFinalOver),push,
     fair_price:pFinalOver==null?null:toAm(so(pFinalOver)),ev:D?D.ev:null,grade:D?gradeFromEv(D.ev):null,
-    confidence:pFinalOver==null?{lv:null,text:"No final chance without a two-sided price"}:confidence(cal,pFinalOver),
+    confidence:pFinalOver==null?{lv:null,text:"No final chance without a two-sided price"}:o.statRecord||o.ctx?confidence2({rec:(o.statRecord||{})[st],band:confidence(cal,pFinalOver),ctx:o.ctx,label:o.stat}):confidence(cal,pFinalOver),
     model_weight:B?{c:B.c||0,z:B.cZ??null,n:B.n||0}:null,market_line:Mk?Mk.line:null,data_timestamp:o.ts||null,model_version:o.version||null,why,
     model_prob_raw:pRaw?(side==="o"?pRaw.over:1-pRaw.over):null,model_calibrated:!!MC,
     cal:DC?{side:DC.side,price:DC.price,p:DC.pCond,ev:DC.ev,pOver:pCalOver}:null,
     pOverFinal:pFinalOver,pOverModel:pModel?pModel.over:null,pOverModelRaw:pRaw?pRaw.over:null,pOverMarket:pmOver}}
-const api={DK,TIERS,S_CAP,BUCKETS,logit,sigmoid,dec,imp,devig,toAm,okPrice,gradeFromEv,gradeSlate,blend,decide,evSide,probAt,summary,confidence,build};
+const api={confidence2,DK,TIERS,S_CAP,BUCKETS,logit,sigmoid,dec,imp,devig,toAm,okPrice,gradeFromEv,gradeSlate,blend,decide,evSide,probAt,summary,confidence,build};
 root.SLProps=api;if(typeof module!=="undefined")module.exports=api})(typeof window!=="undefined"?window:globalThis);

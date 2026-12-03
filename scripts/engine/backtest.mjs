@@ -115,7 +115,9 @@ export function run(params,opt={}){
       tables:{raw:calTable(decided,e=>e.open.pRaw),calibrated:calTable(decided,e=>e.open.p),rankChance:calTable(decided,e=>e.open.rank)}}:null};
   const fit=E.fitCut(rows,params);fit.blend=blendNow;fit.calib=calibByStat;
   /* today's model calibration: fitted on every graded line through the latest week (applied to tomorrow's slate only) */
-  if(params.calib){const tr=decided.map(e=>({st:e.st,p:e.open.pRaw,y:yOf(e,e.open.l)}));fit.modelCal=fitModelCal(tr)}fit.through=rows.at(-1).d;fit.version=opt.version||null;fit.params=params;
+  if(params.calib){const tr=decided.map(e=>({st:e.st,p:e.open.pRaw,y:yOf(e,e.open.l)}));fit.modelCal=fitModelCal(tr)}
+  /* each stat's out-of-sample record (model as used, calibrated when on, vs DraftKings), read by confidence */
+  fit.statRecord=Object.fromEntries(E.ALL.map(st=>{const P=out.probability.byStat[st];return[st,P?{n:P.n,model:P.model.logLoss,market:P.market.logLoss}:null]}));fit.through=rows.at(-1).d;fit.version=opt.version||null;fit.params=params;
   out.ensembleWeights=fit.w;
   return{out,fit,entries,picks,rows}}
 if(process.argv[1]&&process.argv[1].endsWith("backtest.mjs")){
