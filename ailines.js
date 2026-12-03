@@ -44,7 +44,7 @@ async function renderModelOnly(el){el.innerHTML=`<div class="hint">Loading…</d
   const head=oldRule?`<b style="color:var(--ink)">Frozen under the old rule.</b> Today's list was saved before Dec 2's fix and is ranked by the model alone, which picked the props where the model was most wrong${mo&&mo.all.n?` (walk-forward: ${ciTxt(mo.all.roi)} over ${mo.all.n} picks)`:""}. Its EVs are the uncalibrated model's and are not believable. Tomorrow's list uses the new rule.`
     :`<b style="color:var(--ink)">Ranked by calibrated chance against the price, not bets by default.</b> One per player, calibrated chance 40-60% and both prices within about -150 to +150. ${rc&&rc.all.n?`Walk-forward test of this order: ${rc.all.n} picks over ${rc.days} slates, ROI ${ciTxt(rc.all.roi)}, won ${rate(rc.all.winRate)}. The interval includes losing money.`:""} A pick is a bet only when the market-anchored final chance grades B or better; the rest are labeled unproven.`;
   el.innerHTML=`<p class="hint" style="margin:6px 2px 12px">${head} ${T?`Saved permanently ${ago(T.frozen)}${T.late?" (late: after the first tip, from games not yet started)":""}.`:"Today's draft; it is saved at the first scheduled run within 6 hours of the first tip."}</p>
-    ${list.length?list.map(x=>{const r=R&&R["top:"+x.id],tag=oldRule?`<span class="lean-tag">Old rule · model only</span>`:x.bet?`<span class="lean-tag" style="color:var(--over)">Bet · grade ${esc(x.grade)}</span>`:`<span class="lean-tag">Unproven</span>`;
+    ${list.length?list.map(x=>{const r=R&&(R[x.id]||R["top:"+x.id]),tag=oldRule?`<span class="lean-tag">Old rule · model only</span>`:x.bet?`<span class="lean-tag" style="color:var(--over)">Bet · grade ${esc(x.grade)}</span>`:`<span class="lean-tag">Unproven</span>`;
       const body=oldRule?`Model alone ${pc(x.p)} vs DraftKings no-vig ${pc(x.pMkt)} · model-only EV ${evCap(x.ev)} (uncalibrated) · model median ${x.proj??"–"}, fair line ${x.fair}`
         :`Calibrated chance ${pc(x.p)} · EV ${evCap(x.ev)} at ${am(x.price)} · DraftKings no-vig ${pc(x.pMkt)} · model alone (calibrated) ${pc(x.pModel)}${x.evModel!=null?`, EV ${evCap(x.evModel)}`:""} · median ${x.proj??"–"}, fair line ${x.fair}${x.unproven?" · the market's price doesn't support it":""}`;
       return`<div class="top lean"><div class="rank">${oldRule?"":x.rank}</div><div class="kind">${tag} ${esc(LBL[x.st]||x.st)}</div>
@@ -53,7 +53,33 @@ async function renderModelOnly(el){el.innerHTML=`<div class="hint">Loading…</d
       ${r?`<div class="ai-res ${r.res}">${{W:"Won",L:"Lost",P:"Push",V:"Void"}[r.res]} · finished ${r.act??"–"} · ${esc(r.why)}</div>`:""}</div>`}).join(""):`<p class="hint">No Top 10 yet today.</p>`}
     ${oldRule&&E.top10&&E.top10.length&&E.top10[0].rankBy?`<div class="eyebrow tk-h" style="margin:22px 4px 6px">Same slate under the new rule (not saved, for comparison)</div>${E.top10.map(x=>`<div class="top lean"><div class="rank">${x.rank}</div><div class="kind">${x.bet?`<span class="lean-tag" style="color:var(--over)">Bet · grade ${esc(x.grade)}</span>`:`<span class="lean-tag">Unproven</span>`} ${esc(LBL[x.st]||x.st)}</div>
       <h3 style="margin:4px 0">${esc(x.name)} ${x.side==="o"?"Over":"Under"} ${x.line} <span class="hint">DraftKings ${am(x.price)}</span></h3>
-      <div class="hint">Calibrated chance ${pc(x.p)} · EV ${evCap(x.ev)} · DraftKings no-vig ${pc(x.pMkt)} · model alone (calibrated) ${pc(x.pModel)}</div></div>`).join("")}`:""}`}
+      <div class="hint">Calibrated chance ${pc(x.p)} · EV ${evCap(x.ev)} · DraftKings no-vig ${pc(x.pMkt)} · model alone (calibrated) ${pc(x.pModel)}</div></div>`).join("")}`:""}
+    <div id="t10Past"></div>`;
+  pastNight(E.date,0)}
+/* ---------- past nights: each saved Top 10 with its results, one night at a time ----------
+   Reads data/engine/top10/DATE.json and data/engine/results/DATE.json (permanent records; read only). */
+const dShift=(d,n)=>{const t=new Date(d+"T12:00:00Z");t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
+const dNice=d=>new Date(d+"T12:00:00Z").toLocaleDateString([],{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
+let PAST=null;
+async function findNight(from,dir){for(let i=1;i<=21;i++){const d=dShift(from,dir*i);const T=await J(`data/engine/top10/${d}.json`);if(T&&T.list&&T.list.length)return{d,T}}return null}
+async function pastNight(today,_){const el=document.getElementById("t10Past");if(!el)return;el.innerHTML=`<div class="hint" style="margin-top:18px">Loading past nights…</div>`;
+  const n=await findNight(today,-1);if(!n){el.innerHTML=`<div class="eyebrow tk-h" style="margin:24px 4px 6px">Past nights</div><p class="hint">No earlier saved Top 10 yet.</p>`;return}
+  PAST={today,d:n.d};drawNight(n.d,n.T)}
+async function drawNight(d,T){const el=document.getElementById("t10Past");if(!el)return;const R=await J(`data/engine/results/${d}.json`)||{};
+  const list=T.list.slice().sort((a,b)=>(a.rank||99)-(b.rank||99)),rs=list.map(x=>R[x.id]||R["top:"+x.id]||null);
+  const done=rs.filter(r=>r&&(r.res==="W"||r.res==="L")),W=done.filter(r=>r.res==="W").length,L=done.length-W,PV=rs.filter(r=>r&&(r.res==="P"||r.res==="V")).length;
+  const u=rs.reduce((a,r)=>a+(r&&typeof r.pl==="number"?r.pl:0),0),pend=rs.filter(r=>!r).length,oldRule=!list[0].rankBy;
+  const bets=list.map((x,i)=>[x,rs[i]]).filter(([x,r])=>x.bet&&r&&(r.res==="W"||r.res==="L")),bW=bets.filter(([,r])=>r.res==="W").length;
+  const older=await findNight(d,-1),newer=dShift(d,1)<PAST.today?await findNight(d,1):null;const nw=newer&&newer.d<PAST.today?newer:null;
+  const ST={pts:"Pts",reb:"Reb",ast:"Ast",tpm:"3PM",pra:"PRA",pr:"Pts+Reb",pa:"Pts+Ast",ra:"Reb+Ast",stl:"Stl",blk:"Blk",to:"TO"};
+  el.innerHTML=`<div class="t10p-h"><div class="eyebrow tk-h" style="margin:0">Past nights</div>
+      <div class="t10p-nav"><button data-t10d="${older?older.d:""}" ${older?"":"disabled"} aria-label="Earlier night">‹</button><b>${dNice(d)}</b><button data-t10d="${nw?nw.d:""}" ${nw?"":"disabled"} aria-label="Later night">›</button></div></div>
+    <div class="t10p-sum"><div><small>Record</small><b class="tk-n">${W}-${L}${PV?"-"+PV:""}</b></div><div><small>Units</small><b class="tk-n ${u>0?"pos":u<0?"neg":""}">${u>0?"+":u<0?"−":""}${Math.abs(u).toFixed(2)}</b></div><div><small>${oldRule?"Rule":"Bets (B or better)"}</small><b class="tk-n">${oldRule?"Old":bets.length?bW+"-"+(bets.length-bW):"None"}</b></div></div>
+    <p class="hint" style="margin:6px 2px 10px">1 unit flat on each pick at the listed DraftKings price.${pend?` ${pend} not graded yet; results come in the morning after the games.`:""}${oldRule?" Saved under the old rule (model alone).":""} One night is a tiny sample.</p>
+    <div class="t10p-list">${list.map((x,i)=>{const r=rs[i],res=r?r.res:null;
+      return`<div class="t10p-row ${res||"pend"}"><span class="t10p-rk">${x.rank||""}</span><span class="t10p-pk"><b>${esc(x.name)}</b> ${x.side==="o"?"O":"U"} ${x.line} ${esc(ST[x.st]||LBL[x.st]||x.st)} <span class="t10p-pr">${am(x.price)}</span>${x.bet&&!oldRule?` <span class="t10p-bet">bet</span>`:""}</span>
+        <span class="t10p-act">${r&&r.act!=null?r.act:"–"}</span><span class="t10p-res">${res==="W"?"✓":res==="L"?"✕":res==="P"?"Push":res==="V"?"Void":"…"}</span></div>`}).join("")}</div>`}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-t10d]");if(!b||!b.dataset.t10d||!PAST)return;const d=b.dataset.t10d,T=await J(`data/engine/top10/${d}.json`);if(T){PAST.d=d;drawNight(d,T)}});
 
 /* ---------- Methodology: the one backtest, the live record, versions, sources, grades, glossary ---------- */
 async function renderMethodology(el){el.innerHTML=`<div class="hint">Loading…</div>`;
