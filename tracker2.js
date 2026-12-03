@@ -23,19 +23,26 @@ function slipCalc(legs){const L=legs.filter(l=>l.odds!=null);const dec=L.reduce(
 function paintSlip(){let bar=document.getElementById("slipBar");if(!bar){bar=document.createElement("div");bar.id="slipBar";document.body.appendChild(bar)}
   const C=slipCalc(SLIP);bar.className=SLIP.length?"on":"";bar.innerHTML=SLIP.length?`<button data-slipopen="1"><b>Parlay slip</b> ${SLIP.length} leg${SLIP.length===1?"":"s"}${C.am!=null?` · ${sgnAm(C.am)}`:""}</button>`:""}
 function slipSheet(){let el=document.getElementById("slipSheet");if(!el){el=document.createElement("div");el.id="slipSheet";el.className="sheet";document.body.appendChild(el)}
-  const C=slipCalc(SLIP);const stake=+(document.getElementById("slipStake")||{}).value||UNIT;
+  const C=slipCalc(SLIP);const stake=+(document.getElementById("slipStake")||{}).value||UNIT,typed=(document.getElementById("slipOdds")||{}).value||"";
+  const TK=window.Ticket,pick=l=>TK?TK.pickHTML(l):h((l.key[0]==="l"?"":l.name+" · ")+l.pick);
   el.innerHTML=`<div class="sheet-bg" data-slipclose="1"></div><div class="sheet-in"><div class="sheet-h"><div><div class="eyebrow">Parlay</div><h2>${SLIP.length}-leg slip</h2></div><button class="x" data-slipclose="1">×</button></div>
-    ${SLIP.length?`<div class="list">${SLIP.map(l=>`<div class="slip-l"><div><b>${h(l.key[0]==="l"?"":l.name+" · ")}${h(l.pick)}</b><small>${h(l.game)}${l.p!=null?` · Sharpline ${Math.round(l.p*100)}%`:""}</small></div>
-      <div class="slip-o"><input type="number" inputmode="decimal" data-slipodds="${l.id}" value="${l.odds??""}" placeholder="-110"><button class="x" data-sliprm="${l.id}" aria-label="Remove">×</button></div></div>`).join("")}</div>
-      <div class="slip-sum"><div><small>${C.sgp?"Legs multiplied (an SGP pays less)":"Legs multiplied"}</small><b>${C.am!=null?sgnAm(C.am):"enter all odds"}</b></div>
-        <div><label>Parlay odds you got</label><input type="number" inputmode="decimal" id="slipOdds" placeholder="${C.sgp?"book's SGP odds":C.am!=null?C.am:"+600"}"></div>
+    ${SLIP.length?`<article class="tk tk-slip"><div class="tk-hd"><div class="tk-top"><span class="tk-kind">${SLIP.length}-leg ${C.sgp?"same-game ":""}parlay</span><span class="tk-no">NOT PLACED</span></div>
+        <div class="tk-ol"><span class="tk-odds">${C.am!=null?sgnAm(C.am):"–"}</span><span>${C.sgp?"legs multiplied (an SGP pays less)":"legs multiplied"}</span></div></div><div class="tk-perf" aria-hidden="true"></div>
+      <div class="tk-legs">${SLIP.map(l=>`<div class="tk-leg"><div class="tk-lr"><div class="tk-pk">${pick(l)}</div><input type="number" inputmode="decimal" data-slipodds="${l.id}" value="${l.odds??""}" placeholder="-110" aria-label="Leg odds"><button class="x" data-sliprm="${l.id}" aria-label="Remove">×</button></div>
+        <div class="tk-sub">${h(l.game)}${l.p!=null?` · Sharpline ${Math.round(l.p*100)}%`:""}</div></div>`).join("")}</div>
+      <div class="tk-foot"><div class="tk-in"><div><label>Parlay odds you got</label><input type="number" inputmode="decimal" id="slipOdds" value="${h(typed)}" placeholder="${C.sgp?"book's SGP odds":C.am!=null?C.am:"+600"}"></div>
         <div><label>Stake $</label><input type="number" inputmode="decimal" id="slipStake" value="${stake}"></div></div>
-      ${C.sgp?`<div class="hint"><b style="color:var(--ink)">Same-game parlay.</b> Legs in one game move together, so books don't pay the legs multiplied: they shorten the price, and Fliff's SGP price is the one that counts. Enter the odds your book gives you.
-        ${C.pAll==null?"<br>At least one leg has no Sharpline chance, so there's no combined chance.":C.p!=null?`<br>Sharpline's chance all ${SLIP.length} hit, correlation included: <b style="color:var(--ink)">${(C.p*100).toFixed(1)}%</b>${C.pAll!=null?` (treated as independent it would be ${(C.pAll*100).toFixed(1)}%)`:""}. Fair SGP price: <b style="color:var(--ink)">${sgnAm(decToAm(1/C.p))}</b>; take it only at that or better.${C.J&&C.J.unknown?" Some leg pairs (for example a player prop with a game line, or NBA props) have no measured correlation and count as independent.":""}`:"Loading correlation data…"}
-        <span id="slipEv"></span></div>`:C.p!=null?`<p class="hint">If the legs were independent, Sharpline's chance that all ${SLIP.length} win is about ${(C.p*100).toFixed(1)}%. The legs multiplied pay ${C.am!=null?sgnAm(C.am):"–"}, which needs ${C.am!=null?(100/amToDec(C.am)).toFixed(1)+"%":"–"}.</p>`:""}
+        <div id="slipMoney">${TK?TK.slipMoneyHTML(SLIP,C,stake,+typed):""}</div>
+        <div class="tk-f">${C.sgp?"Legs correlated, same game":"Legs treated as independent"}${C.p!=null?` · chance all ${SLIP.length} hit: ${(C.p*100).toFixed(1)}%`:""}</div></div></article>
+      ${C.sgp?`<div class="hint"><b style="color:var(--ink)">Same-game parlay.</b> Legs in one game move together, so books shorten the price; enter the SGP odds your book gives you.
+        ${C.pAll==null?" At least one leg has no Sharpline chance, so there's no combined chance.":C.p!=null?` Fair SGP price: <b style="color:var(--ink)">${sgnAm(decToAm(1/C.p))}</b>; take it only at that or better.${C.J&&C.J.unknown?" Some leg pairs have no measured correlation and count as independent.":""}`:" Loading correlation data…"}
+        <span id="slipEv"></span></div>`:""}
       <div class="slip-b"><button class="ghost" data-slipclear="1">Clear slip</button><button class="go2" data-sliptrack="1" ${SLIP.length<2?"disabled":""}>Track parlay</button></div>`
     :`<div class="empty"><b>Slip is empty</b>Tap "+ Parlay" on any prop or line to add legs.</div>`}</div>`;
   el.classList.add("on")}
+/* payout updates as you type */
+function slipMoneyNow(){const m=document.getElementById("slipMoney");if(!m||!window.Ticket)return;const C=slipCalc(SLIP);
+  m.innerHTML=Ticket.slipMoneyHTML(SLIP,C,+(document.getElementById("slipStake")||{}).value||UNIT,+(document.getElementById("slipOdds")||{}).value)}
 function trackParlay(){if(SLIP.length<2)return;const C=slipCalc(SLIP);if(C.sgp&&!+document.getElementById("slipOdds").value){toast("Enter the same-game parlay odds your book gave you");document.getElementById("slipOdds").focus();return}const o=+document.getElementById("slipOdds").value||C.am,stake=+document.getElementById("slipStake").value||UNIT;
   if(o==null||!isFinite(o)){toast("Enter the parlay odds you got");return}
   const legs=SLIP.map(l=>({key:l.key,name:l.name,pick:l.pick,game:l.game,mkt:l.mkt,odds:l.odds,p:l.p,spec:l.spec,ev:l.ev,evid:l.evid,home:l.home,away:l.away,tm:l.tm,ath:l.ath,date:l.date,sport:l.sport,late:l.late,res:null}));
@@ -47,7 +54,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-pleg],[dat
   if(d.pleg)addLeg(d.pleg);else if(d.slipopen)slipSheet();else if(d.slipclose)document.getElementById("slipSheet").classList.remove("on");
   else if(d.sliprm){SLIP=SLIP.filter(l=>String(l.id)!==d.sliprm);saveSlip();paintSlip();slipSheet();renderAll()}
   else if(d.slipclear){SLIP=[];saveSlip();paintSlip();slipSheet();renderAll()}else if(d.sliptrack)trackParlay()},true);
-document.addEventListener("input",e=>{const t=e.target.closest("[data-slipodds]");if(!t)return;const l=SLIP.find(x=>String(x.id)===t.dataset.slipodds);if(l){const v=+t.value;l.odds=v&&Math.abs(v)>=100?v:null;saveSlip();paintSlip()}});
+document.addEventListener("input",e=>{if(e.target.id==="slipOdds"||e.target.id==="slipStake"){slipMoneyNow();return}const t=e.target.closest("[data-slipodds]");if(!t)return;const l=SLIP.find(x=>String(x.id)===t.dataset.slipodds);if(l){const v=+t.value;l.odds=v&&Math.abs(v)>=100?v:null;saveSlip();paintSlip();slipMoneyNow()}});
 document.addEventListener("change",e=>{if(e.target.closest("[data-slipodds]"))slipSheet()});
 
 /* ---------- parlay grading: each leg graded like a straight bet, then combined ---------- */

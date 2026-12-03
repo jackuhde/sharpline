@@ -983,6 +983,109 @@ html,body{overscroll-behavior-y:none}
 .gm-r em{font:800 10px Archivo;font-style:normal;padding:3px 7px;border-radius:999px;text-transform:uppercase;letter-spacing:.04em}.gm-r em.no{background:var(--s3);color:var(--mute)}.gm-r em.ok{background:rgba(52,199,89,.14);color:var(--over)}
 .gm-d summary{cursor:pointer;font:800 12px Archivo;color:var(--acc);margin-top:6px}.gm-d p{font:600 12px/1.5 Archivo;color:var(--mute);margin:6px 0 0}
 </style>
+<style id="tk-css">
+/* ===== Tracker tickets (Dec 2 2026) ===== */
+@font-face{font-family:ArchivoCond;font-style:normal;font-weight:850;font-display:swap;src:url(fonts/archivo-condensed-850.woff2) format("woff2")}
+html{scroll-padding-top:calc(var(--hdH,64px) + 10px)}
+body[data-view=track]{padding-bottom:calc(124px + env(safe-area-inset-bottom))}
+.tk-n,.tk-odds,.tk-cur,.tk-stamp{font-family:ArchivoCond,Archivo,system-ui,sans-serif;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.tk-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+@media(min-width:1100px){.tk-list{grid-template-columns:repeat(auto-fit,minmax(460px,1fr))}}
+.tk{position:relative;border:1px solid transparent;border-radius:16px;min-width:0;
+  background:linear-gradient(180deg,#16140f,#0e0d0b) padding-box,linear-gradient(135deg,#7a5f19,#e8c766 28%,#8a6d1f 52%,#d4af37 78%,#6e5618) border-box;box-shadow:0 14px 34px -20px rgba(0,0,0,.9)}
+.tk-hd{position:relative;padding:13px 14px 8px}
+.tk-top{display:flex;align-items:center;gap:8px;min-height:26px}
+.tk-kind{font:800 10.5px Archivo;letter-spacing:.11em;text-transform:uppercase;color:var(--acc2)}
+.tk-tag{font:900 9.5px Archivo;letter-spacing:.1em;padding:3px 7px;border-radius:5px;background:var(--acc);color:#14110a}
+.tk-no{margin-left:auto;font:700 11px "JetBrains Mono",ui-monospace,monospace;color:var(--dim);letter-spacing:.04em}
+.tk-dots{width:30px;height:26px;border-radius:8px;color:var(--mute);font:900 16px/1 Archivo;border:1px solid var(--line2)}
+.tk-dots:hover{color:var(--ink);border-color:rgba(212,175,55,.5)}
+.tk-title{font:800 16px/1.25 Archivo;margin-top:6px}.tk-title b{color:var(--ink)}
+.tk-sum{font:800 12px Archivo;color:var(--acc2);margin-top:6px}
+.tk-ol{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:6px;font:700 12.5px Archivo;color:var(--mute)}
+.tk-odds{font-size:19px;color:var(--ink)}
+.tk-big{font:800 10.5px Archivo;font-style:normal;color:#14110a;background:var(--gold);border-radius:5px;padding:2px 6px;margin-left:4px}
+.tk-ed{margin-left:auto;padding:5px 12px;border-radius:9px;border:1px solid rgba(212,175,55,.45);color:var(--acc2);font:800 12px Archivo}
+.tk-menu{position:absolute;right:12px;top:44px;z-index:6;min-width:190px;background:var(--s2);border:1px solid var(--line2);border-radius:12px;padding:5px;box-shadow:0 18px 40px -10px rgba(0,0,0,.9)}
+.tk-menu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:8px;font:700 13.5px Archivo}.tk-menu button:hover{background:var(--s3)}.tk-menu .del{color:var(--under)}
+/* tear line with punched notches on both edges */
+.tk-perf{height:20px;margin:0 -1px;background:
+  radial-gradient(circle at 0 50%,var(--tkbg,var(--bg)) 0 8.5px,rgba(212,175,55,.55) 9px,transparent 9.7px),
+  radial-gradient(circle at 100% 50%,var(--tkbg,var(--bg)) 0 8.5px,rgba(212,175,55,.55) 9px,transparent 9.7px),
+  repeating-linear-gradient(90deg,rgba(212,175,55,.42) 0 6px,transparent 6px 12px) center/calc(100% - 34px) 1px no-repeat}
+.tk-legs{padding:0 14px}
+.tk-leg{padding:10px 0 11px;border-top:1px dashed rgba(255,255,255,.07)}.tk-leg:first-child{border-top:0;padding-top:4px}
+.tk-lr{display:flex;align-items:center;gap:8px}
+.tk-pk{flex:1;min-width:0;font:700 14px/1.3 Archivo;color:var(--ink)}.tk-pk b{font-weight:900}.tk-who{color:var(--ink)}.tk-st{font:800 11px Archivo;letter-spacing:.05em;color:var(--mute)}
+.tk-lo{font:700 12px "JetBrains Mono",ui-monospace,monospace;color:var(--mute)}
+.tk-chip{flex:none;font:900 10px Archivo;letter-spacing:.08em;padding:3px 7px;border-radius:6px;white-space:nowrap}
+.tk-chip.live{color:#14110a;background:var(--acc2);animation:tkPulse 1.8s ease-in-out infinite}
+.tk-chip.hit{color:var(--over);background:rgba(60,207,142,.13)}.tk-chip.lost{color:var(--under);background:rgba(240,88,94,.13)}.tk-chip.off{color:var(--mute);background:var(--s3)}
+@keyframes tkPulse{0%,100%{box-shadow:0 0 0 0 rgba(232,199,102,.5)}50%{box-shadow:0 0 0 5px rgba(232,199,102,0)}}
+.tk-sub{font:700 11.5px Archivo;color:var(--mute);margin-top:2px}
+.tk-m{margin:9px 0 2px}.tk-mt{position:relative;height:8px;border-radius:6px;background:var(--s3)}
+.tk-fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#8a6d1f,var(--acc2));transition:width .8s cubic-bezier(.2,.7,.2,1)}
+.tk-m.good .tk-fill{background:linear-gradient(90deg,#1f8a5c,var(--over))}.tk-m.bad .tk-fill{background:linear-gradient(90deg,#9b2e33,var(--under))}.tk-m.neu .tk-fill{background:linear-gradient(90deg,#4d4a43,#9a958a)}
+.tk-tick{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:2px;background:var(--ink)}
+.tk-mk{position:absolute;top:-3px;width:12px;height:14px;margin-left:-6px;border-radius:4px}
+.tk-mk.ghost{border:1.5px dashed rgba(232,199,102,.85);background:rgba(232,199,102,.08)}
+.tk-mk.pace{top:-2px;width:10px;height:12px;margin-left:-5px;border:2px solid var(--acc2);background:var(--bg);border-radius:50%}
+.tk-sw{font:700 12.5px Archivo;color:var(--mute);margin-top:6px}.tk-sw b.tk-cur{font-size:17px;color:var(--ink);margin-right:1px}
+.tk-warn{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tk-warn span{font:800 11px Archivo;color:var(--gold);background:rgba(236,143,60,.12);border-radius:6px;padding:3px 7px}
+.tk-clv{font:700 11.5px Archivo;margin-top:6px;color:var(--mute)}.tk-clv.y{color:var(--over)}.tk-clv.n{color:var(--mute)}
+.tk-hedge{margin-top:9px;padding:8px 16px;border-radius:10px;background:var(--acc);color:#14110a;font:900 12.5px Archivo;letter-spacing:.03em}
+.tk-foot{padding:10px 14px 14px;border-top:1px solid rgba(212,175,55,.18);margin-top:2px}
+.tk-pay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:8px}.tk-pay small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-pay>div{background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:11px;padding:8px 10px;min-width:0}
+.tk-pay small,.tk-out small,.tk-rc .k{display:block;font:800 9.5px Archivo;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.tk-pay .tk-n{display:block;font-size:22px;line-height:1.1;margin-top:3px;white-space:nowrap}.tk-pay .tk-wide{grid-column:1/-1}.tk-pay .tk-wide b{font:800 14px Archivo}
+.tk-n.pos,.tk-rcl .pos{color:var(--over)}.tk-n.neg,.tk-rcl .neg{color:var(--under)}.tk-n.mid{color:var(--acc2)}
+.tk-rep{font:700 12px Archivo;color:var(--acc2);margin-top:8px}
+.tk-f{font:700 11.5px Archivo;color:var(--dim);margin-top:8px}
+.tk-edit{padding:0 14px 14px}.tk-edb{display:flex;justify-content:flex-end;margin-top:8px}
+/* states */
+.tk.st-last{animation:tkGlow 3.2s ease-in-out infinite}
+@keyframes tkGlow{0%,100%{box-shadow:0 0 0 0 rgba(212,175,55,0),0 14px 34px -20px rgba(0,0,0,.9)}50%{box-shadow:0 0 26px 2px rgba(212,175,55,.32),0 14px 34px -20px rgba(0,0,0,.9)}}
+.tk-leg.is-last .tk-pk{color:var(--acc2)}
+.tk.st-dead .tk-leg:not(.k-lost){filter:grayscale(.8);opacity:.6}
+.tk.st-lost{filter:grayscale(.85);opacity:.72}
+.tk.st-push .tk-legs{opacity:.75}
+.tk-col{overflow:hidden}
+.tk-colbtn{display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;text-align:left}
+.tk-colbtn.sm{width:auto;padding:6px 0 0;font:700 12px Archivo;color:var(--mute)}
+.tk-one{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 13.5px Archivo}
+.tk-amt{flex:none;font:800 13px Archivo}.tk-amt.neg{color:var(--under)}
+.tk-stamp{position:absolute;pointer-events:none;right:16px;top:62px;transform:rotate(-11deg);border:2.5px solid currentColor;border-radius:7px;padding:1px 10px;font-size:24px;letter-spacing:.08em;opacity:.88}
+.tk-stamp.lost{color:var(--under)}
+.tk-col .tk-stamp{position:static;flex:none;transform:rotate(-9deg);font-size:15px;padding:0 6px;border-width:2px;opacity:.85}
+.tk-stamp.won{color:var(--acc2);background:rgba(10,10,11,.6);font-size:20px}
+.tk.st-won{overflow:hidden}
+.tk.st-won:after{content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(232,199,102,.16) 48%,rgba(255,240,190,.22) 50%,rgba(232,199,102,.16) 52%,transparent 65%) 0 0/250% 100% no-repeat;animation:tkShine 3.6s ease-in-out infinite}
+@keyframes tkShine{0%{background-position:120% 0}60%,100%{background-position:-120% 0}}
+/* record context, alerts */
+.tk-rec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.tk-rc{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:11px 12px;min-width:0}
+.tk-rc .tk-n.big{font-size:28px;line-height:1.1;margin-top:3px}
+.tk-rcl{display:flex;flex-wrap:wrap;gap:4px 10px;font:800 12.5px Archivo;color:var(--mute);margin-top:2px}
+.tk-x{font:700 11.5px Archivo;color:var(--acc2);margin-top:6px}
+.tk-clvs{font:700 12px Archivo;color:var(--mute);margin-top:8px}.tk-clvs b{color:var(--ink)}
+.tk-al{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--s1);border:1px solid rgba(212,175,55,.3);border-radius:14px;padding:10px 12px;margin-bottom:12px;font:700 12.5px Archivo;color:var(--mute)}.tk-al b{color:var(--ink);margin-right:4px}.tk-al .addbtn{flex:none}
+.tk-tgs{display:grid;gap:8px;margin:6px 0}.tk-tg{display:flex;align-items:center;gap:9px;font:700 13.5px Archivo;text-transform:none;letter-spacing:0;color:var(--ink)}.tk-tg input{width:18px;height:18px;accent-color:var(--acc)}
+/* hedge sheet */
+.tk-hgp label{display:block;font:800 10px Archivo;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:4px 0 5px}
+.tk-hgi{display:flex;align-items:center;gap:10px;margin-bottom:12px}.tk-hgi input{width:120px;background:var(--s3);border:1px solid var(--line2);color:var(--ink);border-radius:10px;padding:10px;font:800 15px Archivo}.tk-hgi span{font:700 12px Archivo;color:var(--mute)}
+.tk-sl{display:block;font:700 13px Archivo;margin-top:14px}.tk-sl input{display:block;width:100%;margin-top:8px;accent-color:var(--acc)}
+.tk-sl-ends{display:flex;justify-content:space-between;font:700 11px Archivo;color:var(--dim)}
+.tk-out{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 8px}.tk-out>div{background:var(--s2);border:1px solid var(--line);border-radius:11px;padding:9px 11px}.tk-out .tk-n{display:block;font-size:24px;margin-top:3px}
+/* the parlay slip uses the same ticket */
+.sheet-in{--tkbg:var(--s1)}.tk-slip{margin-bottom:12px}.tk-slip .tk-lr .x{flex:none}
+.tk-slip .tk-leg input{width:92px;background:var(--s3);border:1px solid var(--line2);color:var(--ink);border-radius:9px;padding:7px 8px;font:800 13.5px Archivo}
+.tk-slip .tk-in{display:grid;grid-template-columns:1.3fr 1fr;gap:8px;margin-bottom:10px}
+.tk-slip .tk-in label{display:block;font:800 10px Archivo;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:4px}
+.tk-slip .tk-in input{width:100%;background:var(--s3);border:1px solid var(--line2);color:var(--ink);border-radius:10px;padding:9px 10px;font:800 14px Archivo}
+@media(max-width:400px){.tk-pay .tk-n{font-size:20px}.tk-pay>div{padding:7px 8px}}
+@media(prefers-reduced-motion:reduce){.tk,.tk *,.tk:after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
 <div id="ptr"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/></svg></div>
@@ -1079,29 +1182,30 @@ html,body{overscroll-behavior-y:none}
   <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More</button>
 </nav>
 <div class="toast" id="toast"></div>
-<script src="props-core.js?v=1796258682"></script>
-<script src="teams.js?v=1796258682"></script>
-<script src="ocrparse.js?v=1796258682"></script>
-<script src="rank.js?v=1796258682"></script>
-<script src="nfl-model.js?v=1796258682"></script>
-<script src="live.js?v=1796258682"></script>
-<script src="profile.js?v=1796258682"></script>
-<script src="follow.js?v=1796258682"></script>
-<script src="sync.js?v=1796258682"></script>
-<script src="fantasy.js?v=1796258682"></script>
-<script src="engine.js?v=1796258682"></script>
-<script src="ailines.js?v=1796258682"></script>
-<script src="tracker2.js?v=1796258682"></script>
-<script src="recs.js?v=1796258682"></script>
-<script src="gamemodel.js?v=1796258682"></script>
-<script src="corr.js?v=1796258682"></script>
-<script src="livegame.js?v=1796258682"></script>
-<script src="nfl.js?v=1796258682"></script>
-<script src="nfl-profile.js?v=1796258682"></script>
-<script src="betparse.js?v=1796258682"></script>
-<script src="layout.js?v=1796258682"></script>
-<script src="vision.js?v=1796258682"></script>
-<script src="scanner.js?v=1796258682"></script>
+<script src="props-core.js?v=1796260679"></script>
+<script src="teams.js?v=1796260679"></script>
+<script src="ocrparse.js?v=1796260679"></script>
+<script src="rank.js?v=1796260679"></script>
+<script src="nfl-model.js?v=1796260679"></script>
+<script src="live.js?v=1796260679"></script>
+<script src="profile.js?v=1796260679"></script>
+<script src="follow.js?v=1796260679"></script>
+<script src="sync.js?v=1796260679"></script>
+<script src="fantasy.js?v=1796260679"></script>
+<script src="engine.js?v=1796260679"></script>
+<script src="ailines.js?v=1796260679"></script>
+<script src="tracker2.js?v=1796260679"></script>
+<script src="ticket.js?v=1796260679"></script>
+<script src="recs.js?v=1796260679"></script>
+<script src="gamemodel.js?v=1796260679"></script>
+<script src="corr.js?v=1796260679"></script>
+<script src="livegame.js?v=1796260679"></script>
+<script src="nfl.js?v=1796260679"></script>
+<script src="nfl-profile.js?v=1796260679"></script>
+<script src="betparse.js?v=1796260679"></script>
+<script src="layout.js?v=1796260679"></script>
+<script src="vision.js?v=1796260679"></script>
+<script src="scanner.js?v=1796260679"></script>
 <script>
 
 const TEAMS={"Atlanta Hawks":["ATL","#E03A3E","#C1D32F"],"Boston Celtics":["BOS","#007A33","#BA9653"],"Brooklyn Nets":["BKN","#222","#888"],"Charlotte Hornets":["CHA","#1D1160","#00788C"],"Chicago Bulls":["CHI","#CE1141","#111"],"Cleveland Cavaliers":["CLE","#860038","#FDBB30"],"Dallas Mavericks":["DAL","#00538C","#B8C4CA"],"Denver Nuggets":["DEN","#0E2240","#FEC524"],"Detroit Pistons":["DET","#C8102E","#1D42BA"],"Golden State Warriors":["GSW","#1D428A","#FFC72C"],"Houston Rockets":["HOU","#CE1141","#C4CED4"],"Indiana Pacers":["IND","#002D62","#FDBB30"],"Los Angeles Clippers":["LAC","#C8102E","#1D428A"],"Los Angeles Lakers":["LAL","#552583","#FDB927"],"Memphis Grizzlies":["MEM","#5D76A9","#12173F"],"Miami Heat":["MIA","#98002E","#F9A01B"],"Milwaukee Bucks":["MIL","#00471B","#EEE1C6"],"Minnesota Timberwolves":["MIN","#0C2340","#78BE20"],"New Orleans Pelicans":["NOP","#0C2340","#C8102E"],"New York Knicks":["NYK","#006BB6","#F58426"],"Oklahoma City Thunder":["OKC","#007AC1","#EF3B24"],"Orlando Magic":["ORL","#0077C0","#C4CED4"],"Philadelphia 76ers":["PHI","#006BB6","#ED174C"],"Phoenix Suns":["PHX","#1D1160","#E56020"],"Portland Trail Blazers":["POR","#E03A3E","#222"],"Sacramento Kings":["SAC","#5A2D81","#63727A"],"San Antonio Spurs":["SAS","#8a96a0","#111"],"Toronto Raptors":["TOR","#CE1141","#111"],"Utah Jazz":["UTA","#002B5C","#F9A01B"],"Washington Wizards":["WAS","#002B5C","#E31837"]};
@@ -1794,13 +1898,10 @@ function renderTrack(){const box=document.getElementById("trackBox");if(!box)ret
     <div class="stats">${cell("Win rate",S.wr==null?"–":pct1(S.wr))}${cell("Break-even",S.be==null?"–":pct1(S.be))}${cell("Staked",S.n?money(S.staked):"–")}</div>
     <div class="hint" style="margin-top:10px">Win rate alone doesn't mean profit. At your average odds (${S.avgO==null?"–":fmtAm(S.avgO)}) you need to win ${S.be==null?"about 52%":pct1(S.be)} just to break even. ROI is what counts, and it takes 100+ bets before it says much.</div>
   </div>
-  ${pend.length?`<div class="eyebrow tk-h">Open bets · ${pend.length}</div><div class="list">${pend.map(b=>`<div class="tb tb2" data-tid="${b.id}"><div class="tb-main">
-     <div class="tb-top"><div><div class="nm">${b.key[0]==="l"?"":`<span class="pfn" ${pfAttr({sp:b.sport==="nfl"?"nfl":"",n:b.name,t:b.tm,s:b.mkt,k:b.sport!=="nfl"&&b.date===DATA_DATE&&b.key[0]==="p"&&PROPS[+b.key.slice(1)]&&normN(PROPS[+b.key.slice(1)].p)===normN(b.name)?b.key:"",a:b.ath})}>${b.name}</span> · `}${b.pick}${b.late?'<span class="late-tag">added late</span>':""}</div><div class="sub">${[b.game,b.type==="parlay"?"":b.mkt,b.src].filter(Boolean).join(" · ")}${b.grade?` · grade ${b.grade}`:""}${b.p!=null?` · est ${pct(b.p)}`:""}</div></div><button class="x" data-tdel="${b.id}" title="Delete">×</button></div>
-     ${b.type==="parlay"&&window.TR2?TR2.legsHTML(b):""}<div class="tb-in"><div><label>${b.type==="parlay"?"Parlay odds you got":"Odds you got"}</label>${oddsBox(b)}</div><div><label>Stake $</label><input type="number" inputmode="decimal" data-tstake="${b.id}" value="${b.stake}"></div></div>
-     ${b.spec&&!b.noAuto?`<div class="hint" style="margin-top:8px">Grades itself when the game is final.</div>`:""}<div class="tb-res"><button data-res="${b.id}|W" class="w">Won</button><button data-res="${b.id}|L" class="l">Lost</button><button data-res="${b.id}|P">Push</button><button data-res="${b.id}|V">Void</button></div></div><aside class="tpanel" data-tpanel="${b.id}"></aside></div>`).join("")}</div>`:""}
+  ${window.Ticket?Ticket.recordHTML(FL):""}
+  ${pend.length?`<div class="eyebrow tk-h">Open bets · ${pend.length}</div>${Ticket.listHTML(pend)}`:""}
   ${Object.keys(byM).length?`<div class="eyebrow tk-h">By market</div><div class="list tk-t">${Object.entries(byM).map(([m,l])=>{const x=trackStats(l);return`<div class="tr"><span>${m}</span><span>${x.W}-${x.L}${x.P?"-"+x.P:""}</span><span style="color:${x.net>0?"var(--over)":x.net<0?"var(--under)":"var(--mute)"}">${x.n?money(x.net):"–"}</span><span>${x.roi==null?"–":(x.roi>=0?"+":"")+(x.roi*100).toFixed(0)+"%"}</span></div>`}).join("")}</div>`:""}
-  ${done.length?`<div class="eyebrow tk-h">Settled · ${done.length}</div><div class="list">${done.slice(0,40).map(b=>`<div class="tb done"><div class="tb-top"><div><div class="nm">${b.key[0]==="l"?"":`<span class="pfn" ${pfAttr({sp:b.sport==="nfl"?"nfl":"",n:b.name,t:b.tm,s:b.mkt,k:b.sport!=="nfl"&&b.date===DATA_DATE&&b.key[0]==="p"&&PROPS[+b.key.slice(1)]&&normN(PROPS[+b.key.slice(1)].p)===normN(b.name)?b.key:"",a:b.ath})}>${b.name}</span> · `}${b.pick}${b.late?'<span class="late-tag">added late</span>':""} <span class="rc r-${b.res}">${{W:"Won",L:"Lost",P:"Push",V:"Void"}[b.res]}</span></div>
-     ${b.type==="parlay"&&window.TR2?TR2.legsHTML(b):""}<div class="sub">${b.auto?`<span class="autog">Auto-graded</span> ${b.gnote} · `:""}${b.date} · ${b.odds!=null?fmtAm(b.odds):"no odds"} · $${b.stake} · <b style="color:${profitOf(b)>0?"var(--over)":profitOf(b)<0?"var(--under)":"var(--mute)"}">${money(profitOf(b))}</b></div></div><button class="x" data-treopen="${b.id}" title="Reopen">↺</button></div></div>`).join("")}</div>`:""}
+  ${done.length?`<div class="eyebrow tk-h">Settled · ${done.length}</div>${Ticket.doneHTML(done.slice(0,40))}`:""}
   <div class="addall" style="justify-content:center;margin-top:14px"><button class="addbtn" data-csv="1">Export CSV</button></div>`;if(window.TR2&&TR2.extras)TR2.extras(box);if(window.LiveUI)LiveUI.paintTracker()}
 const unitHTML=()=>`<div class="tsum" style="margin-top:14px"><div class="f two"><div><label>Default stake for new bets ($)</label><input type="number" inputmode="decimal" data-unit="1" value="${UNIT}"></div><div class="hint" style="align-self:end">Flat stakes. Sharpline never raises your stake after a loss.</div></div></div>`;
 function exportCSV(){const cols=["date","name","game","mkt","pick","odds","book","stake","res","profit","p","ev","grade","conf","src"];
@@ -1837,7 +1938,8 @@ function renderSettings(){const sel=(id,opts,v)=>`<select id="${id}">${opts.map(
   <div class="sgp"><label>Top List: bets per game before others fill in</label>${sel("setPG",[["2","2"],["3","3 (default)"],["4","4"],["99","No limit"]],SET.perGame)}</div>
   <div class="sgp"><label>Top List: minimum confidence</label>${sel("setConf",[["Any","Any"],["Medium","Medium or High"],["High","High only"]],SET.minConf)}
     <div class="sh">These are your filters. They hide bets but never change Sharpline's grade, edge or confidence.</div></div>
-  <div class="sgp"><label>Default stake for tracked bets ($)</label><input id="setUnit" type="number" inputmode="decimal" value="${UNIT}"><div class="sh">Flat stakes. Sharpline never raises your stake after a loss.</div></div>
+  <div class="sgp"><label>Default stake for tracked bets ($)</label><input id="setUnit" type="number" inputmode="decimal" value="${UNIT}"><div class="sh">Flat stakes. Sharpline never raises your stake after a loss. This is one unit on the Tracker; bets over 3 units are flagged.</div></div>
+  ${window.Ticket?Ticket.alertSettingsHTML():""}
   <button class="go2" data-setsave="1">Save settings</button>
   <div class="sgp" style="margin-top:22px"><label>Your data</label>
     <div class="addall"><button class="addbtn" data-clrday="1">Clear today's entries</button><button class="addbtn" data-clrbets="1" style="color:var(--under)">Delete all tracked bets</button><button class="addbtn" data-csv="1">Export bets (CSV)</button></div>
