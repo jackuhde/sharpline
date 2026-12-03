@@ -19,13 +19,15 @@ jobs:
         with:
           node-version: 20
       - run: node scripts/snapshot-pregame.mjs
+      - name: Last snapshot before tip, for the Tracker's beat-the-close check until the close is in
+        run: node scripts/closing.mjs
       - name: Independent AI lines, pick ledger and Top 10
         run: node scripts/engine/daily.mjs
       - name: Commit if changed
         run: |
           git config user.name "sharpline-bot"
           git config user.email "sharpline-bot@users.noreply.github.com"
-          git add data/pregame data/engine
+          git add data/pregame data/engine data/closing
           git diff --cached --quiet && exit 0
           git commit -m "Pregame prop snapshot"
           git pull --rebase -q origin "${{ github.ref_name }}"
