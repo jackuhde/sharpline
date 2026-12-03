@@ -50,7 +50,10 @@ async function renderModelOnly(el){el.innerHTML=`<div class="hint">Loading…</d
       return`<div class="top lean"><div class="rank">${oldRule?"":x.rank}</div><div class="kind">${tag} ${esc(LBL[x.st]||x.st)}</div>
       <h3 style="margin:4px 0">${esc(x.name)} ${x.side==="o"?"Over":"Under"} ${x.line} <span class="hint">DraftKings ${am(x.price)}</span></h3>
       <div class="hint">${body}</div>
-      ${r?`<div class="ai-res ${r.res}">${{W:"Won",L:"Lost",P:"Push",V:"Void"}[r.res]} · finished ${r.act??"–"} · ${esc(r.why)}</div>`:""}</div>`}).join(""):`<p class="hint">No Top 10 yet today.</p>`}`}
+      ${r?`<div class="ai-res ${r.res}">${{W:"Won",L:"Lost",P:"Push",V:"Void"}[r.res]} · finished ${r.act??"–"} · ${esc(r.why)}</div>`:""}</div>`}).join(""):`<p class="hint">No Top 10 yet today.</p>`}
+    ${oldRule&&E.top10&&E.top10.length&&E.top10[0].rankBy?`<div class="eyebrow tk-h" style="margin:22px 4px 6px">Same slate under the new rule (not saved, for comparison)</div>${E.top10.map(x=>`<div class="top lean"><div class="rank">${x.rank}</div><div class="kind">${x.bet?`<span class="lean-tag" style="color:var(--over)">Bet · grade ${esc(x.grade)}</span>`:`<span class="lean-tag">Unproven</span>`} ${esc(LBL[x.st]||x.st)}</div>
+      <h3 style="margin:4px 0">${esc(x.name)} ${x.side==="o"?"Over":"Under"} ${x.line} <span class="hint">DraftKings ${am(x.price)}</span></h3>
+      <div class="hint">Calibrated chance ${pc(x.p)} · EV ${evCap(x.ev)} · DraftKings no-vig ${pc(x.pMkt)} · model alone (calibrated) ${pc(x.pModel)}</div></div>`).join("")}`:""}`}
 
 /* ---------- Methodology: the one backtest, the live record, versions, sources, grades, glossary ---------- */
 async function renderMethodology(el){el.innerHTML=`<div class="hint">Loading…</div>`;
