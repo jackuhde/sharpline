@@ -4,6 +4,32 @@ Raw model internals, kept out of the app (Dec 1 2026 review). The app's Methodol
 
 Rule since Dec 1 2026: a parameter change ships only if it improves walk-forward log loss on at least 3 held-out weeks, with the 95% interval below zero and no stat significantly worse (`scripts/engine/improve.mjs`).
 
+## v3 (Dec 2 2026): model calibration
+**Diagnosis** (16,754 DraftKings lines, walk-forward, v2):
+- The distributions are not too narrow. The model's 10th-90th percentile range held 87.8% of results (80% expected) and the variance ratio of the residuals was 0.91, so NB dispersion, minutes spread (sdMin) and combo dispersion are, if anything, slightly wide.
+- Small under-bias in the means: actual minus projected +0.10 overall (points +0.20, pts+ast +0.25), so the model leaned under (said over 46.4%, actual 48.9%).
+- The real problem is the projected mean versus the market's line. A Platt fit of logit(actual) on logit(model chance) has slope 0.16 overall and about 0 for points, PRA, P+R, P+A and R+A: the model's distance from the line is mostly projection noise, and a full distribution around a noisy mean turns that noise into confident chances. Steals (0.89), blocks, threes (0.33) and assists (0.35) carry some signal.
+**Fix:** `calib` parameter. logit(p_cal) = alpha + beta * logit(p_model), fitted per stat on earlier weeks only (week 2 is used only to calibrate week 3), ridge toward identity; under 300 lines for a stat, the all-stat fit. Applied in props-core.js `build()` (model_prob is calibrated; model_prob_raw keeps the raw number) and fed into the market blend.
+**Evidence** (improve.mjs, `--only=calib`, 3 held-out weeks 4-6): log loss -0.0145 on 11,434 lines (95% interval -0.0182 to -0.0109), no stat worse. Promoted as v3; v1 and v2 entries untouched.
+
+| Held-out week | Lines | Model raw | Model calibrated | DraftKings |
+|---|---|---|---|---|
+| 3 | 5,320 | 0.7281 | 0.6959 | 0.6894 |
+| 4 | 5,161 | 0.7013 | 0.6904 | 0.6834 |
+| 5 | 4,775 | 0.7066 | 0.6923 | 0.6865 |
+| 6 | 1,498 | 0.7188 | 0.6913 | 0.6847 |
+
+| Model said (over) | Raw: lines, predicted, won | Calibrated: lines, predicted, won |
+|---|---|---|
+| 0-40% | 4,399 · 32.5% · 45.7% | 510 · 33.2% · 43.7% |
+| 40-45% | 2,736 · 42.6% · 48.0% | 1,292 · 43.4% · 45.8% |
+| 45-50% | 3,280 · 47.5% · 48.7% | 12,746 · 47.6% · 48.4% |
+| 50-55% | 2,766 · 52.4% · 52.2% | 1,628 · 51.9% · 54.7% |
+| 55-60% | 1,987 · 57.3% · 49.5% | 430 · 57.0% · 56.1% |
+| 60-100% | 1,586 · 64.7% · 53.7% | 148 · 63.4% · 61.5% |
+
+The calibrated model is still worse than DraftKings (0.6928 vs 0.6863 overall), so the final chance stays the market's (the blend's model term still fails its test). A "calibrated chance" for ranking uses the same logistic fit without the significance gate (fitBlend `rank`). Top 10 by that chance, walk-forward: 220 picks, ROI +2.4% (95% -10.7% to +15.6%), won 52.7%; the old model-only order: ROI -18.7% (-33.4% to -4.0%), won 35.0%.
+
 ## Dec 2 2026: display only, no model change
 - Prop letter grades rank tonight's slate again (near-50/50 sides first, then EV): S top 3% (max 3), A to 12%, B to 30%, C to 60%, D to 80%, F the rest. EV, final chance and price implied stay on every card. Top List qualification still needs EV at or above the user's minimum. The model, market blend, ledger and Top 10 audit records are unchanged (they keep their EV-based grade).
 - Every Board card has the price button (Track / Add to parlay / Enter odds).

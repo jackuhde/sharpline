@@ -34,10 +34,13 @@ if(parV&&base.held.length>=HELD&&!(curV.evidence&&curV.evidence.rule==="3 held-o
   curV.evidence={...(curV.evidence||{}),rule:"3 held-out weeks",recheck:r}}
 if(base.held.length<HELD||!base.valW.length){reg.lastRun={...log,result:`not enough evaluated weeks to search (need ${HELD} held out plus at least 1 for validation; have ${base.weeks.length}); no change`};writeJSON(REG,reg);console.log(reg.lastRun.result);process.exit(0)}
 /* 2. search on validation weeks only */
-const SPACE={hlRate:[8,12,18,26,40,60,100],m0:[20,40,60,100,150,250,400],hlMin:[3,4.5,6,9,14],oppK:[500,1000,1500,3000,6000],paceExp:[0,.3,.6,.9],redist:[0,.35,.7,1],blowB:[0,.025,.05],rounds:[30,60,100],lam:[10,30,80]};
+const SPACE0={calib:[0,1],hlRate:[8,12,18,26,40,60,100],m0:[20,40,60,100,150,250,400],hlMin:[3,4.5,6,9,14],oppK:[500,1000,1500,3000,6000],paceExp:[0,.3,.6,.9],redist:[0,.35,.7,1],blowB:[0,.025,.05],rounds:[30,60,100],lam:[10,30,80]};
+/* --only=a,b limits the search to those parameters (Dec 2 2026: the calibration was shipped on its own so its effect is clear) */
+const only=(process.argv.find(a=>a.startsWith("--only="))||"").slice(7).split(",").filter(Boolean);
+const SPACE=only.length?Object.fromEntries(Object.entries(SPACE0).filter(([k])=>only.includes(k))):SPACE0;
 let best={P:P0,s:base},tried=0;
-for(const [k,vals] of Object.entries(SPACE)){for(const v of vals){if(v===best.P[k])continue;const P={...best.P,[k]:v},s=score(P);tried++;if(s.val.ll<best.s.val.ll-1e-5)best={P,s}}if(Date.now()-t0>25*60e3)break}
-const changed=Object.keys(SPACE).filter(k=>best.P[k]!==P0[k]),r=rule(base,best.s);
+for(const [k,vals] of Object.entries(SPACE)){for(const v of vals){if(v===(best.P[k]??0))continue;const P={...best.P,[k]:v},s=score(P);tried++;if(s.val.ll<best.s.val.ll-1e-5)best={P,s}}if(Date.now()-t0>25*60e3)break}
+const changed=Object.keys(SPACE).filter(k=>(best.P[k]??0)!==(P0[k]??0)),r=rule(base,best.s);
 const evidence={rule:"3 held-out weeks",date:today.toISOString(),validation:{before:+base.val.ll.toFixed(5),after:+best.s.val.ll.toFixed(5),lines:base.val.n},heldOut:{weeks:base.held,before:+base.tst.ll.toFixed(5),after:+best.s.tst.ll.toFixed(5),lines:base.tst.n,change:r.test},worseStats:r.worseStats,changed:Object.fromEntries(changed.map(k=>[k,[P0[k],best.P[k]]])),tried};
 /* 3. revert check from the live record (shadow predictions of the parent on the same graded lines) */
 const audit=readJSON("data/engine/audit.json");let reverted=null;

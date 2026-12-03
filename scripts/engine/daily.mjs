@@ -21,7 +21,7 @@ const idOf=(...a)=>crypto.createHash("sha1").update(a.join("|")).digest("hex").s
 const raw=readJSON("data/props-history.json"),cur=loadParams(),reg=readJSON("data/engine/models/registry.json");
 const games=Object.values(raw.games),hist=games.filter(g=>g.d<date);/* only games before today: no peeking */
 const {state:S,rows}=pass({games:Object.fromEntries(Object.entries(raw.games).filter(([,g])=>g.d<date))},cur.params);
-let fit=readJSON("data/engine/fit.json");if(!fit||fit.version!==cur.version||fit.through>=date){const keep=fit?{blend:fit.blend,calib:fit.calib}:{};fit=E.fitCut(rows,cur.params);Object.assign(fit,keep);fit.version=cur.version}
+let fit=readJSON("data/engine/fit.json");if(!fit||fit.version!==cur.version||fit.through>=date){const keep=fit?{blend:fit.blend,calib:fit.calib,modelCal:fit.modelCal}:{};fit=E.fitCut(rows,cur.params);Object.assign(fit,keep);fit.version=cur.version}
 /* shadow: the parent version scores the same lines, so the live record can compare versions fairly */
 const curV=reg&&reg.versions.find(v=>v.id===reg.current),parV=curV&&curV.parent&&reg.versions.find(v=>v.id===curV.parent);let SH=null;
 if(parV){const P={...E.DEFAULTS,...parV.params},sp=pass({games:Object.fromEntries(Object.entries(raw.games).filter(([,g])=>g.d<date))},P);SH={id:parV.id,S:sp.state,fit:E.fitCut(sp.rows,P)}}
@@ -39,7 +39,7 @@ if(!offline){try{const j=await (await fetch(`${BASE}/injuries`)).json();INJ={};f
    box-score history, and the game must tip within 12 hours (early-morning lines and stale stats are not frozen). */
 const yest=new Date(Date.parse(date+"T12:00:00Z")-864e5).toISOString().slice(0,10),ySnap=readJSON(`data/pregame/${yest}.json`,{games:{}});
 const missingYest=Object.keys(ySnap.games||{}).filter(id=>!raw.games[id]||raw.games[id].hs==null);const dataComplete=!missingYest.length;
-const statOf=s=>E.DK[s];const out={date,generated:NOW.toISOString(),version:cur.version,fitThrough:fit.through||null,blend:fit.blend||{},calib:fit.calib||{},data:{boxScoresThrough:hist.reduce((m,g)=>g.d>m?g.d:m,""),scoreboard:sbOk,injuries:INJ?Object.keys(INJ).length:null,linesSnapshot:Object.keys(snap.games||{}).length},games:[]};
+const statOf=s=>E.DK[s];const out={date,generated:NOW.toISOString(),version:cur.version,fitThrough:fit.through||null,blend:fit.blend||{},calib:fit.calib||{},modelCal:cur.params.calib?fit.modelCal||null:null,data:{boxScoresThrough:hist.reduce((m,g)=>g.d>m?g.d:m,""),scoreboard:sbOk,injuries:INJ?Object.keys(INJ).length:null,linesSnapshot:Object.keys(snap.games||{}).length},games:[]};
 const picksP=`${OUT}/picks/${date}.json`,ledger=readJSON(picksP)||{date,note:"Permanent record. Each game is frozen at the first run that saw its lines before tip; later changes are in updates.",games:{}};
 const fresh=g=>Date.parse(g.tip)>NOW.getTime()?"live":"started";
 for(const g of slate.sort((a,b)=>a.tip<b.tip?-1:1)){if(!g.hid||!g.aid)continue;const sg=(snap.games||{})[g.id],mk={};
@@ -57,13 +57,16 @@ for(const g of slate.sort((a,b)=>a.tip<b.tip?-1:1)){if(!g.hid||!g.aid)continue;c
       const row={ath,name:P.name,team,opp,home,games:pr.games,min:+pr.mMean.toFixed(1),minC:+pr.minC.toFixed(1),sdMin:+pr.sdMin.toFixed(1),injury:ctx.injury,lines,market:{}};
       for(const [st,x] of Object.entries(mk[ath]||{})){
         /* the canonical record (props-core.js), from the same published distribution the app reads */
-        const lbl=Object.keys(E.DK).find(k=>E.DK[k]===st),pm=lines[st].pmf,R=PC.build({player:P.name,team,opponent:opp,stat:lbl,line:x.l,over:x.o,under:x.u,book:"DraftKings",pmf:pm,blend:fit.blend,calib:fit.calib,ts:NOW.toISOString(),version:cur.version});
+        const lbl=Object.keys(E.DK).find(k=>E.DK[k]===st),pm=lines[st].pmf,R=PC.build({player:P.name,team,opponent:opp,stat:lbl,line:x.l,over:x.o,under:x.u,book:"DraftKings",pmf:pm,blend:fit.blend,calib:fit.calib,modelCal:cur.params.calib?fit.modelCal:null,ts:NOW.toISOString(),version:cur.version});
         const ai=PC.decide({pOver:R.pOverModel,push:R.push,over:x.o,under:x.u});
+        /* near 50/50 (Dec 2 2026): the calibrated chance within 40-60% and BOTH posted prices within about -150 to +150 */
+        const both=x.o!=null&&x.u!=null&&x.o>=-150&&x.o<=150&&x.u>=-150&&x.u<=150;
         let shadow=null;if(SH){const sp=SH.S.project(ath,{team,opp,home,d:date});if(sp){const q=E.probAt(E.pmf(sp,st,SH.fit),x.l);shadow={v:SH.id,pOver:+(q.over/((q.over+q.under)||1)).toFixed(4)}}}
         const r4=v=>v==null?null:+v.toFixed(4);
         row.market[st]={l:x.l,o:x.o,u:x.u,lOpen:x.lOpen,pMkt:r4(R.pOverMarket),pAi:r4(R.pOverModel),pFinal:r4(R.pOverFinal),push:r4(R.push),
           side:R.side,price:R.price,ev:r4(R.ev),grade:R.grade,conf:R.confidence.lv,confText:R.confidence.text,why:R.why,
-          ai:{side:ai.side,price:ai.price,p:r4(ai.pCond),ev:r4(ai.ev),near:ai.price!=null&&ai.pCond>=.4&&ai.pCond<=.6&&Math.abs(PC.imp(ai.price)-.5)<=.12},
+          ai:{side:ai.side,price:ai.price,p:r4(ai.pCond),ev:r4(ai.ev),pRaw:r4(R.pOverModelRaw),near:ai.price!=null&&ai.pCond>=.4&&ai.pCond<=.6&&both},
+          cal:R.cal?{side:R.cal.side,price:R.cal.price,p:r4(R.cal.p),ev:r4(R.cal.ev),near:R.cal.price!=null&&R.cal.p>=.4&&R.cal.p<=.6&&both}:null,
           fairVsBook:R.fair_line==null?null:+(R.fair_line-x.l).toFixed(1),shadow,mean:R.model_mean,median:R.model_median,models:lines[st].models}}
       G.players.push(row)}}
   out.games.push(G);
@@ -72,7 +75,7 @@ for(const g of slate.sort((a,b)=>a.tip<b.tip?-1:1)){if(!g.hid||!g.aid)continue;c
   const canFreeze=dataComplete&&Date.parse(g.tip)-NOW.getTime()<=12*3600e3;
   if(prows.length&&G.state==="live"&&canFreeze){const recs=[];prows.forEach(p=>Object.entries(p.market).forEach(([st,m])=>{const id=idOf(date,g.id,p.ath,st,out.version);
       recs.push({id,gid:g.id,ath:p.ath,name:p.name,team:p.team,opp:p.opp,home:p.home,st,line:m.l,over:m.o,under:m.u,proj:m.mean,median:m.median,fair:p.lines[st].fair,p10:p.lines[st].p10,p90:p.lines[st].p90,
-        pAi:m.pAi,pMkt:m.pMkt,pFinal:m.pFinal,push:m.push,side:m.side,price:m.price,ev:m.ev,evLo:m.evLo,grade:m.grade,ai:m.ai,conf:m.conf,models:m.models,shadow:m.shadow,minProj:p.min,
+        pAi:m.pAi,pMkt:m.pMkt,pFinal:m.pFinal,push:m.push,side:m.side,price:m.price,ev:m.ev,evLo:m.evLo,grade:m.grade,ai:m.ai,cal:m.cal,conf:m.conf,models:m.models,shadow:m.shadow,minProj:p.min,
         ctx:{injury:p.injury,games:p.games,minC:p.minC,sdMin:p.sdMin},version:out.version,ts:NOW.toISOString()})}));
     if(!ledger.games[g.id])ledger.games[g.id]={tip:g.tip,frozen:NOW.toISOString(),picks:recs,updates:{}};
     else{const L0=ledger.games[g.id];recs.forEach(r=>{const o=L0.picks.find(x=>x.st===r.st&&x.ath===r.ath);if(!o){L0.picks.push({...r,lateAdd:true});return}

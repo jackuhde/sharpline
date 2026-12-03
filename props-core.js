@@ -48,7 +48,12 @@ function build(o){const st=DK[o.stat]||o.stat,B=(o.blend||{})[st],cal=(o.calib||
   let pmOver=null;if(Mk){const p0=devig(Mk.over,Mk.under)[0];
     /* a line away from the market's two-sided line: move the market's chance along Sharpline's own distribution */
     pmOver=Mk.line===o.line?p0:pmf?sigmoid(logit(p0)+logit(probAt(pmf,o.line).over)-logit(probAt(pmf,Mk.line).over)):null}
-  const pModel=pmf?probAt(pmf,o.line):null,push=pModel?pModel.push:0,pFinalOver=pmOver==null?null:blend(B,pmOver,pModel?pModel.over:null);
+  /* the model's own chance, Platt-calibrated per stat on earlier weeks when the model version has calibration (Dec 2 2026) */
+  const pRaw=pmf?probAt(pmf,o.line):null,MC=(o.modelCal||{})[st],pModel=pRaw?{over:MC?sigmoid(MC.a+MC.b*logit(Math.min(.999,Math.max(.001,pRaw.over)))):pRaw.over,push:pRaw.push}:null,
+    push=pModel?pModel.push:0,pFinalOver=pmOver==null?null:blend(B,pmOver,pModel?pModel.over:null),
+    /* calibrated chance used for ranking: the same fit without the significance gate (B.rank); falls back to the final chance */
+    pCalOver=pmOver==null?null:B&&B.rank?blend(B.rank,pmOver,pModel?pModel.over:null):pFinalOver,
+    DC=pCalOver==null?null:decide({pOver:pCalOver,push,over:o.over,under:o.under});
   const D=pFinalOver==null?null:decide({pOver:pFinalOver,push,over:o.over,under:o.under}),side=D?D.side:pModel?(pModel.over>=.5?"o":"u"):null,so=p=>p==null?null:side==="o"?p:1-p;
   const why=[];if(!pmf)why.push(o.modelMissing||"no Sharpline distribution for this player and stat");if(pmOver==null)why.push("needs both sides of a price to remove the vig");
   if(pmf&&pmOver!=null&&!(B&&B.c>0))why.push(B&&(B.a||B.b!==1)?"the model hasn't shown a significant edge on this stat in walk-forward testing, so the final chance is the market's, recalibrated":"the model hasn't shown a significant edge on this stat in walk-forward testing, so the final chance is the market's no-vig price");
@@ -59,6 +64,8 @@ function build(o){const st=DK[o.stat]||o.stat,B=(o.blend||{})[st],cal=(o.calib||
     fair_price:pFinalOver==null?null:toAm(so(pFinalOver)),ev:D?D.ev:null,grade:D?gradeFromEv(D.ev):null,
     confidence:pFinalOver==null?{lv:null,text:"No final chance without a two-sided price"}:confidence(cal,pFinalOver),
     model_weight:B?{c:B.c||0,z:B.cZ??null,n:B.n||0}:null,market_line:Mk?Mk.line:null,data_timestamp:o.ts||null,model_version:o.version||null,why,
-    pOverFinal:pFinalOver,pOverModel:pModel?pModel.over:null,pOverMarket:pmOver}}
+    model_prob_raw:pRaw?(side==="o"?pRaw.over:1-pRaw.over):null,model_calibrated:!!MC,
+    cal:DC?{side:DC.side,price:DC.price,p:DC.pCond,ev:DC.ev,pOver:pCalOver}:null,
+    pOverFinal:pFinalOver,pOverModel:pModel?pModel.over:null,pOverModelRaw:pRaw?pRaw.over:null,pOverMarket:pmOver}}
 const api={DK,TIERS,S_CAP,BUCKETS,logit,sigmoid,dec,imp,devig,toAm,okPrice,gradeFromEv,gradeSlate,blend,decide,evSide,probAt,summary,confidence,build};
 root.SLProps=api;if(typeof module!=="undefined")module.exports=api})(typeof window!=="undefined"?window:globalThis);
