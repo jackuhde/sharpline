@@ -103,7 +103,7 @@ export function run(params,opt={}){
   const calibByStat={};E.ALL.forEach(st=>{calibByStat[st]=calTable(decided.filter(e=>e.st===st),e=>e.open.final)});
   const blendNow={};for(const st of E.ALL){blendNow[st]=fitBlend(decided.filter(e=>e.st===st).map(e=>({pm:e.open.pm,pAi:e.open.p,y:yOf(e,e.open.l)})))}
   const out={updated:new Date().toISOString(),version:opt.version||null,params,
-    method:"Walk-forward by week. Projections from earlier games only; the market blend, calibration and model weights from earlier weeks only. Bets priced at DraftKings' opening line and price; the closing price is used only for closing-line value. Grades from expected value at the price (S 8%+, at most 3 a day; A 4%+; B 2%+; C -1.5% to 2%; D -5% to -1.5%; F below). Intervals are 95%.",
+    method:"Walk-forward by week. Projections from earlier games only; the market blend, calibration and model weights from earlier weeks only. Bets priced at DraftKings' opening line and price; the closing price is used only for closing-line value. Backtest bets are graded by expected value at the price (S 8%+, at most 3 a day; A 4%+; B 2%+; C -1.5% to 2%; D -5% to -1.5%; F below); the app's letter grades instead rank each night's slate. Intervals are 95%.",
     weeks:evalW.map(W=>({w:W,from:rows.find(r=>wk(r.d)===W).d,trainGames:rows.filter(r=>wk(r.d)<W).length,blend:Object.fromEntries(Object.entries(blendBy[W]).map(([s,v])=>[s,{c:v.c,z:v.cZ??null,n:v.n}]))})),
     playerGames:proj.length,lines:entries.length,projection:accStat,
     probability:{all:prob(decided),byStat:Object.fromEntries(E.ALL.map(st=>[st,prob(decided.filter(e=>e.st===st))]))},
