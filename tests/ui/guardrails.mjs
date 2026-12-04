@@ -46,7 +46,7 @@ async function view(H,v,label){H.w.go(v);await H.settle(600,15000);const s=vis(H
    let sheetStuck=false;for(const c0 of cards){const c=doc.querySelector(`#topList .top[data-k="${c0.dataset.k}"]`);click(c.querySelector("[data-psheet]"));await H.settle(50,500);const b=doc.querySelector("#actBody [data-pleg]");if(b)click(b);await H.settle(50,500);if(doc.getElementById("actSheet").classList.contains("on"))sheetStuck=true}
    t("the action sheet closes after Add to parlay",!sheetStuck);
    const bar=doc.getElementById("slipBar");t("2 Board legs show the Parlay slip bar",cards.length===2&&bar&&bar.classList.contains("on")&&/2 legs/.test(bar.textContent),bar&&bar.textContent);
-   if(bar&&bar.querySelector("[data-slipopen]"))click(bar.querySelector("[data-slipopen]"));await H.settle(50,500);const odds=doc.getElementById("slipOdds");if(odds){odds.value="+260";odds.dispatchEvent(new w.Event("input",{bubbles:true}))}
+   if(bar&&bar.querySelector("[data-slipopen]"))click(bar.querySelector("[data-slipopen]"));await H.settle(50,500);const odds=doc.getElementById("slipOdds");if(odds){odds.value="260";odds.dispatchEvent(new w.Event("input",{bubbles:true}))}
    const tb=doc.querySelector("[data-sliptrack]");if(tb)click(tb);await H.settle(100,1000);
    const P=w.eval("BETS[0]");t("tracking the parlay saves a 2-leg parlay",w.eval("BETS.length")===nB+1&&P&&P.type==="parlay"&&(P.legs||[]).length===2,P&&{type:P.type,legs:(P.legs||[]).length});
    t("parlay legs carry what auto-grading needs (grading spec, teams, ESPN event id)",P&&(P.legs||[]).every(l=>l.spec&&l.home&&l.away&&l.evid),P&&(P.legs||[]).map(l=>[!!l.spec,l.home,l.evid]));

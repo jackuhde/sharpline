@@ -16,4 +16,8 @@ t("UI caps the displayed EV",/const CAP=\.10/.test(a)&&/evCap\(x\.ev\)/.test(a))
 t("UI labels old-rule lists and unproven picks",/Frozen under the old rule/.test(a)&&/Unproven/.test(a));
 /* every frozen Top 10 keeps its fields (permanent records are never rewritten by this change) */
 for(const f of fs.readdirSync("data/engine/top10")){const T=JSON.parse(fs.readFileSync("data/engine/top10/"+f,"utf8"));t("frozen "+f+" has list and frozen time",Array.isArray(T.list)&&T.frozen)}
+/* the page reads each Top 10 pick's own result ("top:"+id, graded on the Top 10's side and price) before the ledger
+   pick's result under the bare id (graded on the model's side, which can differ). Dec 4: reading the bare id first flipped results. */
+{const src=fs.readFileSync(new URL("../ailines.js",import.meta.url),"utf8");const uses=src.match(/R\[[^\]]*x\.id\][^;,)]*/g)||[];
+  const bad=uses.filter(u=>!/^R\["top:"\+x\.id\]/.test(u));t("Top 10 results: the page reads the top: entry first",uses.length>=2&&!bad.length,uses)}
 console.log(`${pass} passed, ${fail} failed`);process.exit(fail?1:0);
