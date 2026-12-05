@@ -52,7 +52,7 @@ async function renderModelOnly(el){el.innerHTML=`<div class="hint">Loading…</d
     ${list.length?list.map(x=>{const r=R&&(R["top:"+x.id]||R[x.id]),tag=oldRule?`<span class="lean-tag">Old rule · model only</span>`:x.bet?`<span class="lean-tag" style="color:var(--over)">Bet · grade ${esc(x.grade)}</span>`:`<span class="lean-tag">Unproven</span>`;
       const body=oldRule?`Model alone ${pc(x.p)} vs DraftKings no-vig ${pc(x.pMkt)} · model-only EV ${evCap(x.ev)} (uncalibrated) · model median ${x.proj??"–"}, fair line ${x.fair}`
         :`Calibrated chance ${pc(x.p)} · EV ${evCap(x.ev)} at ${am(x.price)} · DraftKings no-vig ${pc(x.pMkt)} · model alone (calibrated) ${pc(x.pModel)}${x.evModel!=null?`, EV ${evCap(x.evModel)}`:""} · median ${x.proj??"–"}, fair line ${x.fair}${x.unproven?" · the market's price doesn't support it":""}`;
-      return`<div class="top lean"><div class="rank">${oldRule?"":x.rank}</div><div class="kind">${tag} ${esc(LBL[x.st]||x.st)}</div>
+      return`<div class="top lean"><div class="rank${!oldRule&&x.rank>=10?" r2":""}">${oldRule?"":x.rank}</div><div class="kind">${tag} ${esc(LBL[x.st]||x.st)}</div>
       <h3 style="margin:4px 0">${esc(x.name)} ${x.side==="o"?"Over":"Under"} ${x.line}${oldRule?` <span class="hint">DraftKings ${am(x.price)}</span>`:""}</h3>
       <div class="fairwrap">${oldRule?"":fairRow(x)}<details class="more"><summary>More numbers</summary><div class="hint">${body}</div></details></div>
       ${r?`<div class="ai-res ${r.res}">${{W:"Won",L:"Lost",P:"Push",V:"Void"}[r.res]} · finished ${r.act??"–"} · ${esc(r.why)}</div>`:""}</div>`}).join(""):`<p class="hint">No Top 10 yet today.</p>`}
@@ -130,4 +130,39 @@ async function renderMethodology(el){el.innerHTML=`<div class="hint">Loading…<
   h+=`<h2>Data sources</h2><ul class="meth-l"><li>ESPN's free feeds: scoreboard, injuries, box scores, game logs, and DraftKings' prices (the only book in the free feed).</li><li>Prices you enter or scan from your own book.</li><li>Nothing is invented: when a number is missing, the app says so.</li></ul>
     <h2>Glossary</h2><ul class="meth-l">${Object.values(window.GLOSS||{}).map(v=>`<li>${esc(v)}</li>`).join("")}</ul></div>`;
   el.innerHTML=h}
-window.AIL={renderModelOnly,renderMethodology,explorerHTML,profileBlock,engLines}})();
+/* ---------- Game Top 10 (Dec 5 2026): the game model's favorite sides, frozen and graded like the prop Top 10 ----------
+   data/engine/gametop/DATE.json (frozen, permanent), latest.json (today's draft), record.json; results in data/engine/gameresults. */
+const GMK={spread:"Spread",total:"Total",ml:"Moneyline"};
+const sgn=v=>v>0?"+"+v:String(v);
+function gPick(c){const tm=c.side==="home"?c.home:c.away;return c.mkt==="spread"?`${tm} ${sgn(c.line)}`:c.mkt==="ml"?`${tm} to win`:`${c.side==="over"?"Over":"Under"} ${c.line}`}
+const uTxt=u=>(u>0?"+":u<0?"−":"")+Math.abs(u).toFixed(2);
+const roiTxt=x=>x.roi==null?"–":`${x.roi>=0?"+":""}${(x.roi*100).toFixed(1)}%${x.roiLo!=null?` (95% range ${(x.roiLo*100).toFixed(1)}% to ${x.roiHi>=0?"+":""}${(x.roiHi*100).toFixed(1)}%)`:""}`;
+function gCard(c,r,live){const need=decAm(1.02/c.p),dd=c.price>0?1+c.price/100:1+100/Math.abs(c.price),ok=dd>=1.02/c.p,tip=c.tip?new Date(c.tip).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"";
+  const res=r?r.res:null;
+  return`<div class="top lean gt-card ${res||""}"><div class="rank${c.rank>=10?" r2":""}">${c.rank||""}</div><div class="kind"><span class="lean-tag">${GMK[c.mkt]}</span>${c.big?` <span class="lean-tag gt-big">Big disagreement</span>`:""}${res?` <span class="gt-res ${res}">${res==="W"?"✓ Won":res==="L"?"✕ Lost":"Push"}${r.score?` · ${esc(c.away)} ${r.score[1]}, ${esc(c.home)} ${r.score[0]}`:""}</span>`:""}</div>
+    <h3 style="margin:4px 0">${esc(gPick(c))}</h3><div class="hint" style="margin:0">${esc(c.away)} @ ${esc(c.home)}${tip?" · "+tip:""} · model: ${esc(c.away)} ${c.as??"–"}, ${esc(c.home)} ${c.hs??"–"}</div>
+    <div class="fairwrap"><div class="fairrow"><div><small>Fair price</small><b>${am(c.fair)}</b></div><div class="bet"><small>Bet at</small><b>${am(need)}</b></div><div><small>DK ${live?"now":"then"}</small><b class="${ok?"ok":"no"}">${am(c.price)}</b></div></div>
+      <div class="fairnote">Model chance ${pc(c.p)}${c.big?`. The model is far off the market here (${esc(c.big)}); it may be missing injury or lineup news.`:"."}</div></div></div>`}
+async function renderGameTop(el){el.innerHTML=`<div class="hint">Loading…</div>`;const today=(window.ENG&&ENG.date)||new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
+  const [F,D,REC,GM]=await Promise.all([J(`data/engine/gametop/${today}.json`),J("data/engine/gametop/latest.json"),J("data/engine/gametop/record.json"),get("gn","data/nba/gamemodel.json")]);
+  const T=F||(D&&D.date===today?D:null),R=F?await J(`data/engine/gameresults/${today}.json`)||{}:{},bt=GM&&GM.top10Backtest;
+  const rec=REC&&REC.top10&&REC.top10.n?`<div class="t10p-sum" style="margin-bottom:8px"><div><small>Tracked record</small><b class="tk-n">${REC.top10.W}-${REC.top10.L}${REC.top10.PV?"-"+REC.top10.PV:""}</b></div><div><small>Units</small><b class="tk-n ${REC.top10.units>0?"pos":REC.top10.units<0?"neg":""}">${uTxt(REC.top10.units)}</b></div><div><small>All game picks</small><b class="tk-n">${REC.allPredictions.W}-${REC.allPredictions.L}</b></div></div>`:"";
+  el.innerHTML=`<p class="hint" style="margin:6px 2px 10px"><b style="color:var(--ink)">The game model's favorite sides, not tested bets.</b> In each game the side of the spread, total and moneyline where the model's chance beats DraftKings' price by the most, from team ratings only (no injuries, rest or lineups). ${bt?`Backtest on ${bt.nights} earlier nights (${bt.first} to ${bt.last}, ${bt.prices}): ${bt.top10.W}-${bt.top10.L}, ${uTxt(bt.top10.units)} units, ROI ${roiTxt(bt.top10)}. The range includes losing money.`:""} Bet one only if your book pays the "Bet at" price or better.</p>
+    ${rec}
+    <p class="hint" style="margin:0 2px 10px">${T?(F?`Saved permanently ${ago(F.frozen)}${F.late?" (late: games already started were left out)":""}. Graded the morning after.`:"Today's draft; it's saved at the first run within 6 hours of the first tip."):"No game picks yet today; they appear once DraftKings posts lines."}</p>
+    ${T&&T.list.length?T.list.map(c=>gCard(c,R[c.id],!F)).join(""):""}
+    <div id="gtPast"></div>`;
+  gPast(today)}
+let GPAST=null;
+async function gFind(from,dir){for(let i=1;i<=21;i++){const d=dShift(from,dir*i);const T=await J(`data/engine/gametop/${d}.json`);if(T&&T.list&&T.list.length)return{d,T}}return null}
+async function gPast(today){const el=document.getElementById("gtPast");if(!el)return;const n=await gFind(today,-1);GPAST={today};
+  if(!n){el.innerHTML=`<div class="eyebrow tk-h" style="margin:24px 4px 6px">Past nights</div><p class="hint">No earlier saved game picks yet. Results start with the first frozen night.</p>`;return}gNight(n.d,n.T)}
+async function gNight(d,T){const el=document.getElementById("gtPast");if(!el)return;const R=await J(`data/engine/gameresults/${d}.json`)||{};
+  const rs=T.list.map(c=>R[c.id]||null),g=rs.filter(r=>r&&(r.res==="W"||r.res==="L")),W=g.filter(r=>r.res==="W").length,u=rs.reduce((a,r)=>a+(r&&r.pl||0),0),pend=rs.filter(r=>!r).length;
+  const older=await gFind(d,-1),nw0=dShift(d,1)<GPAST.today?await gFind(d,1):null,nw=nw0&&nw0.d<GPAST.today?nw0:null;
+  el.innerHTML=`<div class="t10p-h"><div class="eyebrow tk-h" style="margin:0">Past nights</div><div class="t10p-nav"><button data-gtd="${older?older.d:""}" ${older?"":"disabled"} aria-label="Earlier night">‹</button><b>${dNice(d)}</b><button data-gtd="${nw?nw.d:""}" ${nw?"":"disabled"} aria-label="Later night">›</button></div></div>
+    <div class="t10p-sum"><div><small>Record</small><b class="tk-n">${W}-${g.length-W}</b></div><div><small>Units</small><b class="tk-n ${u>0?"pos":u<0?"neg":""}">${uTxt(u)}</b></div><div><small>Picks</small><b class="tk-n">${T.list.length}</b></div></div>
+    <p class="hint" style="margin:6px 2px 10px">1 unit flat at the listed price.${pend?` ${pend} not graded yet.`:""}</p>
+    <div class="t10p-list">${T.list.map((c,i)=>{const r=rs[i],res=r?r.res:null;return`<div class="t10p-row ${res||"pend"}"><span class="t10p-rk">${c.rank||""}</span><span class="t10p-pk"><b>${esc(gPick(c))}</b> ${esc(c.away)} @ ${esc(c.home)} <span class="t10p-pr">${am(c.price)}</span></span><span class="t10p-act">${r&&r.score?r.score[1]+"-"+r.score[0]:"–"}</span><span class="t10p-res">${res==="W"?"✓":res==="L"?"✕":res==="P"?"Push":"…"}</span></div>`}).join("")}</div>`}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-gtd]");if(!b||!b.dataset.gtd||!GPAST)return;const d=b.dataset.gtd,T=await J(`data/engine/gametop/${d}.json`);if(T)gNight(d,T)});
+window.AIL={renderModelOnly,renderGameTop,renderMethodology,explorerHTML,profileBlock,engLines}})();

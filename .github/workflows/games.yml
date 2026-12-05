@@ -4,7 +4,7 @@ on:
     - cron: "41 10 * * *"   # daily, after the night's games are final
   workflow_dispatch:
   push:
-    paths: ["scripts/build-nba-games.mjs", "scripts/game-model.mjs", ".github/workflows/games.yml"]
+    paths: ["scripts/build-nba-games.mjs", "scripts/game-model.mjs", "scripts/engine/gamerule.mjs", "scripts/engine/gametop.mjs", ".github/workflows/games.yml"]
 permissions:
   contents: write
 concurrency: games
@@ -20,11 +20,13 @@ jobs:
       - run: node scripts/build-nba-games.mjs
       - run: node scripts/game-model.mjs nba
       - run: node scripts/game-model.mjs nfl
+      - name: Grade the Game Top 10 and every game prediction
+        run: node scripts/engine/gametop.mjs
       - name: Commit if changed
         run: |
           git config user.name "sharpline-bot"
           git config user.email "sharpline-bot@users.noreply.github.com"
-          git add data/nba data/nfl/gamemodel.json
+          git add data/nba data/nfl/gamemodel.json data/engine/gametop data/engine/gameresults
           git diff --cached --quiet && exit 0
           git commit -m "Update game model"
           git pull --rebase -q origin main

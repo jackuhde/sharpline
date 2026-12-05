@@ -13,6 +13,7 @@
 // Output: data/<sport>/gamemodel.json. The app shows a large-disagreement warning instead of chances when the model is more
 // than 8 points off the total, 5 off the spread or 15 points off the market's win chance.
 import fs from "fs";
+import * as GR from "./engine/gamerule.mjs";
 const sport=process.argv[2];const CFG={nfl:{lam:6,hls:[999,120,60],burn:48},nba:{lam:4,hls:[25,60,120,250,600],burn:120}}[sport];
 const LIMITS={total:8,spread:5,win:.15};
 let G;if(sport==="nfl"){const S=JSON.parse(fs.readFileSync("data/nfl/stats.json","utf8"));const ab=id=>(S.teams[id]||[id])[0];
@@ -68,6 +69,15 @@ for(const [mk,f] of Object.entries(MK)){const S=[];rows.forEach(r=>{const s=f(r)
   const B=fitBlend(S);out.markets[mk]={n:S.length,blend:B,trusted:B.c>0,model:sc(s=>s.pModel),final:sc(s=>s.pf),market:sc(s=>s.pm),
     modelMinusMarket:ci(S.map(s=>llOf(s.pModel,s.y)-llOf(s.pm,s.y))),finalMinusMarket:ci(S.map(s=>llOf(s.pf,s.y)-llOf(s.pm,s.y))),
     note:B.c>0?`the model term passed on ${B.n} earlier games (weight ${B.c})`:`the model adds nothing to DraftKings' closing line on ${S.length} games; the final chance is the market's`}}
+/* Game Top 10 walk-forward backtest (Dec 5 2026): the live rule (scripts/engine/gamerule.mjs) on every tested night, at
+   DraftKings' closing lines; spreads and totals at -110 (the history has no spread or total prices), moneylines at the close.
+   Also every game prediction (the model's side in each market). 1 unit flat. */
+{const etD=d=>new Date(d).toLocaleDateString("en-CA",{timeZone:"America/New_York"}),nights={};
+  rows.forEach(r=>{const g=r.g,L={spH:g.sp??null,tot:g.tot??null,mlh:g.mlh??null,mla:g.mla??null};const C=GR.candidates(g.id,g.h,g.a,r.P,L,r.sdM,r.sdT,LIMITS);
+    (nights[etD(g.d)]=nights[etD(g.d)]||[]).push(...C.list.map(c=>({...c,_r:GR.grade(c,g.hs,g.as)})))});
+  const top=[],all=[],byM={};Object.keys(nights).sort().forEach(d=>{const cs=nights[d];all.push(...cs.map(c=>c._r));GR.top10(cs).forEach(c=>{const x=cs.find(y=>y.id===c.id)._r;top.push(x);(byM[c.mkt]=byM[c.mkt]||[]).push(x);(byM[c.big?"bigDisagreement":"normal"]=byM[c.big?"bigDisagreement":"normal"]||[]).push(x)})});
+  out.top10Backtest={rule:GR.RULE,nights:Object.keys(nights).length,first:Object.keys(nights).sort()[0]||null,last:Object.keys(nights).sort().at(-1)||null,prices:"spreads and totals at -110; moneylines at DraftKings' close",
+    top10:GR.summary(top),byMarket:Object.fromEntries(Object.entries(byM).map(([k,v])=>[k,GR.summary(v)])),allPredictions:GR.summary(all)}}
 /* points: bias and error against the closing numbers */
 const pts=(f,g)=>{const a=rows.filter(g);return{n:a.length,bias:ci(a.map(f)).mean,mae:a.length?+mae(a.map(f)).toFixed(2):null}};
 out.points={totalModel:pts(r=>r.tot-r.P.t,r=>true),totalMarket:pts(r=>r.tot-r.g.tot,r=>r.g.tot!=null),marginModel:pts(r=>r.mar-r.P.m,r=>true),marginMarket:pts(r=>r.mar+r.g.sp,r=>r.g.sp!=null),

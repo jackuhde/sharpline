@@ -23,6 +23,8 @@ jobs:
         run: node scripts/closing.mjs
       - name: Independent AI lines, pick ledger and Top 10
         run: node scripts/engine/daily.mjs
+      - name: Game Top 10 (freezes once within 6 hours of the first tip) and grading of finished games
+        run: node scripts/engine/gametop.mjs
       - name: Commit if changed
         run: |
           git config user.name "sharpline-bot"
