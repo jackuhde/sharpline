@@ -54,7 +54,7 @@ async function renderModelOnly(el){el.innerHTML=`<div class="hint">Loading…</d
         :`Calibrated chance ${pc(x.p)} · EV ${evCap(x.ev)} at ${am(x.price)} · DraftKings no-vig ${pc(x.pMkt)} · model alone (calibrated) ${pc(x.pModel)}${x.evModel!=null?`, EV ${evCap(x.evModel)}`:""} · median ${x.proj??"–"}, fair line ${x.fair}${x.unproven?" · the market's price doesn't support it":""}`;
       return`<div class="top lean"><div class="rank${!oldRule&&x.rank>=10?" r2":""}">${oldRule?"":x.rank}</div><div class="kind">${tag} ${esc(LBL[x.st]||x.st)}</div>
       <h3 style="margin:4px 0">${esc(x.name)} ${x.side==="o"?"Over":"Under"} ${x.line}${oldRule?` <span class="hint">DraftKings ${am(x.price)}</span>`:""}</h3>
-      <div class="fairwrap">${oldRule?"":fairRow(x)}<details class="more"><summary>More numbers</summary><div class="hint">${body}</div></details></div>
+      <div class="fairwrap">${oldRule?"":fairRow(x)}${!oldRule?(PICKS["p|"+x.id]=x,`<div class="t10act">${slipBtn("p",x.id)}</div>`):""}<details class="more"><summary>More numbers</summary><div class="hint">${body}</div></details></div>
       ${r?`<div class="ai-res ${r.res}">${{W:"Won",L:"Lost",P:"Push",V:"Void"}[r.res]} · finished ${r.act??"–"} · ${esc(r.why)}</div>`:""}</div>`}).join(""):`<p class="hint">No Top 10 yet today.</p>`}
     ${oldRule&&E.top10&&E.top10.length&&E.top10[0].rankBy?`<div class="eyebrow tk-h" style="margin:22px 4px 6px">Same slate under the new rule (not saved, for comparison)</div>${E.top10.map(x=>`<div class="top lean"><div class="rank">${x.rank}</div><div class="kind">${x.bet?`<span class="lean-tag" style="color:var(--over)">Bet · grade ${esc(x.grade)}</span>`:`<span class="lean-tag">Unproven</span>`} ${esc(LBL[x.st]||x.st)}</div>
       <h3 style="margin:4px 0">${esc(x.name)} ${x.side==="o"?"Over":"Under"} ${x.line}${oldRule?` <span class="hint">DraftKings ${am(x.price)}</span>`:""}</h3>
@@ -130,6 +130,22 @@ async function renderMethodology(el){el.innerHTML=`<div class="hint">Loading…<
   h+=`<h2>Data sources</h2><ul class="meth-l"><li>ESPN's free feeds: scoreboard, injuries, box scores, game logs, and DraftKings' prices (the only book in the free feed).</li><li>Prices you enter or scan from your own book.</li><li>Nothing is invented: when a number is missing, the app says so.</li></ul>
     <h2>Glossary</h2><ul class="meth-l">${Object.values(window.GLOSS||{}).map(v=>`<li>${esc(v)}</li>`).join("")}</ul></div>`;
   el.innerHTML=h}
+/* ---------- add a Top 10 pick to the bet slip (Dec 5 2026) ----------
+   One button per card; one pick tracks as a straight bet, two or more as a parlay. Odds start at DraftKings' price; edit them
+   in the slip to your book's. */
+const PICKS={};
+function gameOfId(gid){const E=window.ENG&&(ENG.games||[]).find(g=>String(g.id)===String(gid));if(E)return{G:{home:E.home,away:E.away}};
+  if(typeof SNAP==="undefined"||!window.LIVE||!LIVE.ev)return null;const gi=Object.keys(LIVE.ev).find(k=>LIVE.ev[k]&&String(LIVE.ev[k].id)===String(gid));return gi!=null?{G:SNAP[+gi],e:LIVE.ev[gi]}:null}
+function legProp(x){const g=gameOfId(x.gid),st=LBL[x.st]||x.st,side=x.side==="o"?"Over":"Under",ab=(typeof STAT!=="undefined"&&STAT[st])||st;
+  return{key:"xp:"+x.id,name:x.name,pick:`${side} ${x.line} ${ab}`,game:g?`${g.G.away} @ ${g.G.home}`:`${x.team||""} vs ${x.opp||""}`,mkt:st,odds:x.price,p:x.p,ev:x.ev,
+    spec:{kind:"prop",player:x.name,stat:st,line:x.line,side:x.side},evid:x.gid,home:g?g.G.home:null,away:g?g.G.away:null,tm:x.team,ath:x.ath,date:(window.ENG&&ENG.date)||null,src:"Prop Top 10"}}
+function legGame(c){const g=gameOfId(c.gid);
+  const team=!g?null:c.side==="home"?g.G.home:c.side==="away"?g.G.away:null,spec=c.mkt==="ml"?{kind:"ml",team}:c.mkt==="spread"?{kind:"sp",team,line:c.line}:{kind:"tot",line:c.line,side:c.side==="over"?"o":"u"};
+  return{key:"xg:"+c.id,name:c.mkt==="total"?`${c.away} @ ${c.home}`:team,pick:gPick(c).replace(" to win"," ML"),game:`${c.away} @ ${c.home}`,mkt:GMK[c.mkt],odds:c.price,p:c.p,ev:c.ev,spec,evid:c.gid,
+    home:g?g.G.home:null,away:g?g.G.away:null,date:(window.ENG&&ENG.date)||null,src:"Game Top 10"}}
+function slipBtn(kind,id){const k=(kind==="p"?"xp:":"xg:")+id,on=window.TR2&&TR2.hasKey&&TR2.hasKey(k);return`<button class="addbtn leg t10add ${on?"in":""}" data-t10slip="${kind}|${esc(id)}">${on?"✓ In bet slip":"+ Add to bet slip"}</button>`}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-t10slip]");if(!b||!window.TR2)return;const v=b.dataset.t10slip,k=v.slice(0,1),x=PICKS[v];if(!x)return;
+  const R=k==="p"?legProp(x):legGame(x);if(!R.home&&!R.away){toast("Tonight's games are still loading; try again in a moment");return}const on=TR2.toggleLeg(R);b.classList.toggle("in",on);b.textContent=on?"✓ In bet slip":"+ Add to bet slip"});
 /* ---------- Game Top 10 (Dec 5 2026): the game model's favorite sides, frozen and graded like the prop Top 10 ----------
    data/engine/gametop/DATE.json (frozen, permanent), latest.json (today's draft), record.json; results in data/engine/gameresults. */
 const GMK={spread:"Spread",total:"Total",ml:"Moneyline"};
@@ -142,7 +158,7 @@ function gCard(c,r,live){const need=decAm(1.02/c.p),dd=c.price>0?1+c.price/100:1
   return`<div class="top lean gt-card ${res||""}"><div class="rank${c.rank>=10?" r2":""}">${c.rank||""}</div><div class="kind"><span class="lean-tag">${GMK[c.mkt]}</span>${c.big?` <span class="lean-tag gt-big">Big disagreement</span>`:""}${res?` <span class="gt-res ${res}">${res==="W"?"✓ Won":res==="L"?"✕ Lost":"Push"}${r.score?` · ${esc(c.away)} ${r.score[1]}, ${esc(c.home)} ${r.score[0]}`:""}</span>`:""}</div>
     <h3 style="margin:4px 0">${esc(gPick(c))}</h3><div class="hint" style="margin:0">${esc(c.away)} @ ${esc(c.home)}${tip?" · "+tip:""} · model: ${esc(c.away)} ${c.as??"–"}, ${esc(c.home)} ${c.hs??"–"}</div>
     <div class="fairwrap"><div class="fairrow"><div><small>Fair price</small><b>${am(c.fair)}</b></div><div class="bet"><small>Bet at</small><b>${am(need)}</b></div><div><small>DK ${live?"now":"then"}</small><b class="${ok?"ok":"no"}">${am(c.price)}</b></div></div>
-      <div class="fairnote">Model chance ${pc(c.p)}${c.big?`. The model is far off the market here (${esc(c.big)}); it may be missing injury or lineup news.`:"."}</div></div></div>`}
+      <div class="fairnote">Model chance ${pc(c.p)}${c.big?`. The model is far off the market here (${esc(c.big)}); it may be missing injury or lineup news.`:"."}</div>${res?"":(PICKS["g|"+c.id]=c,`<div class="t10act">${slipBtn("g",c.id)}</div>`)}</div></div>`}
 async function renderGameTop(el){el.innerHTML=`<div class="hint">Loading…</div>`;const today=(window.ENG&&ENG.date)||new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   const [F,D,REC,GM]=await Promise.all([J(`data/engine/gametop/${today}.json`),J("data/engine/gametop/latest.json"),J("data/engine/gametop/record.json"),get("gn","data/nba/gamemodel.json")]);
   const T=F||(D&&D.date===today?D:null),R=F?await J(`data/engine/gameresults/${today}.json`)||{}:{},bt=GM&&GM.top10Backtest;
