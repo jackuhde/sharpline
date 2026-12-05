@@ -420,7 +420,10 @@ function sweat(l){const sp=l.spec;if(!sp||sp.sport==="nfl"||!l.home)return null;
   const o={st:e.state,tip:e.date,evid:e.id,kind:sp.kind,line:sp.line,side:sp.side,warn:[]};
   const n=sp.player?SharpLive.norm(sp.player):null,inj=n&&LIVE.inj?Object.values(LIVE.inj).find(j=>SharpLive.norm(j.name||"")===n):null;
   if(inj&&inj.level==="out"&&e.state!=="post")o.warn.push("ruled out");
-  if(e.state==="pre"){if(sp.kind==="prop"){const pm=preMean(l);if(pm){o.proj=pm.m;o.projSrc=pm.src}}return o}
+  o.ab=`${ab2(e.awayAb)} @ ${ab2(e.homeAb)}`;
+  if(e.state==="pre"){if(sp.kind==="prop"){const pm=preMean(l);if(pm){o.proj=pm.m;o.projSrc=pm.src}}
+    else if(window.GameModel){const P=GameModel.project("nba",e.homeAb,e.awayAb);if(P){if(sp.kind==="tot")o.proj=P.t;else{const home_=nick(sp.team||"")===nick(e.home);o.projMargin=home_?P.m:-P.m}}}
+    o.score=`${ab2(e.awayAb)} @ ${ab2(e.homeAb)}`;return o}
   o.period=e.period;o.q=ordQ(e.period);o.clock=e.clock;o.clockTxt=e.state==="in"?statusTxt(e):"Final";
   const mar=(e.homeScore||0)-(e.awayScore||0);o.score=`${ab2(e.awayAb)} ${e.awayScore}, ${ab2(e.homeAb)} ${e.homeScore}`;
   if(e.state==="in"&&e.period>=3&&Math.abs(mar)>=20)o.warn.push(`blowout, ${Math.abs(mar)}-pt game`);

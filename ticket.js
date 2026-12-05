@@ -71,23 +71,30 @@ function chip(s,l){const k=s.k;if(k==="won")return`<span class="tk-chip hit">✓
   if(k==="off")return`<span class="tk-chip off">${l.res==="P"?"PUSH":"VOID"}</span>`;if(k==="live")return`<span class="tk-chip live">LIVE</span>`;if(k==="wait")return`<span class="tk-chip off">FINAL</span>`;return""}
 const tipT=t=>{if(!t)return"";const d=new Date(t);return isNaN(d)?"":d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})};
 /* the stat meter: a track scaled so the line sits about 60% across */
-function meter(l,sw,s){const sp=l.spec||{};if(!(sp.kind==="prop"||sp.kind==="tot")||sp.line==null)return"";
-  const line=sp.line,cur=sw&&sw.cur!=null&&sw.st!=="pre"?sw.cur:null,mark=sw?(sw.st==="pre"?sw.proj:sw.pace):null;if(cur==null&&mark==null&&!sw)return"";
+const impOf=a=>a==null?null:1/(a>0?1+a/100:1+100/Math.abs(a));
+/* moneyline and spread: a chance bar, fill = Sharpline's chance (live once the game starts), tick = the chance the price implies */
+function chanceBar(l,sw,s){const p=s.k==="live"&&s.p!=null?s.p:l.p,imp=impOf(l.odds);if(p==null||l.res||s.k==="won"||s.k==="lost")return"";
+  const cls=imp!=null&&p>imp?"good":"neu";return`<div class="tk-m ${cls}" aria-hidden="true"><div class="tk-mt"><i class="tk-fill" style="width:${(p*100).toFixed(1)}%"></i>${imp!=null?`<i class="tk-tick" style="left:${(imp*100).toFixed(1)}%"></i>`:""}</div></div>`}
+function meter(l,sw,s){const sp=l.spec||{};if(sp.kind==="ml"||sp.kind==="sp")return chanceBar(l,sw,s);if(!(sp.kind==="prop"||sp.kind==="tot")||sp.line==null)return"";
+  const line=sp.line,cur=sw&&sw.cur!=null&&sw.st!=="pre"?sw.cur:null,mark=sw?(sw.st==="pre"?sw.proj:sw.pace):null;if(cur==null&&mark==null)return"";
   const max=Math.max(line/.6,(cur||0)*1.08,(mark||0)*1.08,line+2),pc=v=>Math.max(0,Math.min(100,v/max*100)).toFixed(1);
   const past=cur!=null&&cur>line,cls=s.k==="won"?"good":s.k==="lost"?"bad":sp.side==="u"?(past?"bad":"neu"):(past?"good":"go");
   return`<div class="tk-m ${cls}" aria-hidden="true"><div class="tk-mt">${cur!=null?`<i class="tk-fill" style="width:${pc(cur)}%"></i>`:""}${mark!=null?`<i class="tk-mk ${sw.st==="pre"?"ghost":"pace"}" style="left:${pc(mark)}%"></i>`:""}<i class="tk-tick" style="left:${pc(line)}%"></i></div></div>`}
 /* the live line under each leg */
-function sweatTxt(l,sw,s){const sp=l.spec||{};if(!sw)return s.txt&&s.k!=="pre"?esc(s.txt):"";
-  if(sw.st==="pre"){const p=[];if(sw.proj!=null)p.push(`Sharpline projects ${r1(sw.proj)}`);return p.join(" · ")}
+function sweatTxt(l,sw,s,grouped){const sp=l.spec||{};if(!sw)return s.txt&&s.k!=="pre"?esc(s.txt):"";
+  if(sw.st==="pre"){const p=[];if(sw.proj!=null)p.push(`${sp.kind==="tot"?"Model projects":"Sharpline projects"} ${r1(sw.proj)}`);
+    if((sp.kind==="ml"||sp.kind==="sp")&&l.p!=null){p.push(`Sharpline ${Math.round(l.p*100)}%`);const i=impOf(l.odds);if(i!=null)p.push(`price implies ${Math.round(i*100)}%`)}
+    if(sp.kind==="sp"&&sw.projMargin!=null)p.push(`model margin ${sw.projMargin>0?"+":""}${r1(sw.projMargin)}`);return p.join(" · ")}
   const bits=[];
   if(sp.kind==="prop"){bits.push(`<b class="tk-cur">${sw.cur??0}</b> ${esc(STATAB(sp.stat))}`);
-    if(sw.st==="in")bits.push(esc(sw.q+(sw.clock&&sw.clock!=="0:00"?" "+sw.clock:"")));
+    if(sw.st==="in"&&!grouped)bits.push(esc(sw.q+(sw.clock&&sw.clock!=="0:00"?" "+sw.clock:"")));
     const n=need(sw.cur,sp.line,sp.side);if(n&&!l.res&&sw.st==="in"){if(n.more)bits.push(`needs ${n.more} more`);else if(n.spare!=null)bits.push(`${n.spare} to spare`)}
     if(sw.pace!=null&&sw.st==="in"&&!l.res&&s.k!=="won"&&s.k!=="lost")bits.push(`on pace for ${r1(sw.pace)}`)}
-  else{bits.push(esc(sw.score||""));if(sw.st==="in")bits.push(esc(sw.q+(sw.clock&&sw.clock!=="0:00"?" "+sw.clock:"")));
+  else{if(!grouped){bits.push(esc(sw.score||""));if(sw.st==="in")bits.push(esc(sw.q+(sw.clock&&sw.clock!=="0:00"?" "+sw.clock:"")))}
+    if(sp.kind==="tot"&&sw.cur!=null&&grouped)bits.push(`${sw.cur} total`);
     if(sp.kind==="tot"&&sw.pace!=null&&sw.st==="in")bits.push(`on pace for ${Math.round(sw.pace)}`);
     if(sp.kind==="sp"&&sw.cover!=null)bits.push(sw.cover>0?`covering by ${r1(sw.cover)}`:sw.cover<0?`needs ${r1(-sw.cover)} more`:"on the number");
-    if(sp.kind==="ml"&&sw.margin!=null)bits.push(sw.margin>0?`up ${sw.margin}`:sw.margin<0?`down ${-sw.margin}`:"tied")}
+    if(sp.kind==="ml"&&sw.margin!=null){const t=LN(sp.team||l.name||"");bits.push(sw.margin>0?`${t} up ${sw.margin}`:sw.margin<0?`${t} down ${-sw.margin}`:"tied")}}
   return bits.filter(Boolean).join(" · ")}
 
 /* ---------- closing lines (CLV) ---------- */
@@ -113,16 +120,27 @@ function chanceOf(b,L){if(L.some(x=>x.s.k==="lost"))return 0;const legs=L.filter
   return ps.reduce((a,p)=>a*p,1)}
 const pc=v=>{if(v==null)return"–";if(v<=0)return"0%";if(v>=1)return"100%";const x=v*100;return(x<1?x.toPrecision(2):x<10||x>90?x.toFixed(1):Math.round(x))+"%"};
 
+/* legs grouped by game: drives the label ("3-leg parlay · 2 legs same game"), the footer and the per-game headers */
+const gkey=l=>String(l.evid||l.game||"?");
+function legShort(l){const sp=l.spec||{};return sp.kind==="prop"&&sp.line!=null&&sp.sport!=="nfl"?`${LN(l.name||sp.player)} ${sp.side==="u"?"U":"O"} ${sp.line} ${STATAB(sp.stat)}`:String(l.pick||"").replace(/ to win$/," ML")}
+function groupInfo(legs){const m=new Map();legs.forEach((l,i)=>{const k=gkey(l);if(!m.has(k))m.set(k,[]);m.get(k).push({l,i})});const G=[...m.values()],n=legs.length,same=G.filter(g=>g.length>1);
+  const label=n<2?"":G.length===1?`${n}-leg same-game parlay`:`${n}-leg parlay`,sub=G.length>1&&same.length?same.map(g=>`${g.length} legs same game`).join(" · "):"";
+  const foot=n<2?"":G.length===1?"Legs correlated, same game":!same.length?"Legs treated as independent":
+    [...same.map(g=>`${g.map(x=>legShort(x.l)).join(" + ")} move together (same game)`),...G.filter(g=>g.length===1).map(g=>`${legShort(g[0].l)} independent`)].join(" · ");
+  return{G,label,sub,foot,sgp:same.length>0}}
 /* ---------- one ticket ---------- */
 function legRow(b,l,i,s,sw,flags){const started=sw?sw.st!=="pre":!!l.res,warn=(sw&&!l.res&&s.k!=="won"&&s.k!=="lost"?sw.warn:[])||[];
-  const tip=sw&&sw.st==="pre"?tipT(sw.tip):"",sub=[esc(l.game||""),tip].filter(Boolean).join(" · ");
-  const st=sweatTxt(l,sw,s);
+  const tip=sw&&sw.st==="pre"?tipT(sw.tip):"",sub=flags.grouped?"":[esc(l.game||""),tip].filter(Boolean).join(" · ");
+  const st=sweatTxt(l,sw,s,flags.grouped);
   return`<div class="tk-leg k-${s.k}${flags.last&&!l.res&&s.k!=="won"&&s.k!=="off"?" is-last":""}">
     <div class="tk-lr"><div class="tk-pk">${pickHTML(l)}</div><span class="tk-lo">${b.type==="parlay"?am(l.odds):""}</span>${chip(s,l)}</div>
     ${sub?`<div class="tk-sub">${sub}</div>`:""}${meter(l,sw,s)}${st?`<div class="tk-sw">${st}</div>`:""}
     ${warn.length?`<div class="tk-warn">${warn.map(w=>`<span>⚠ ${esc(w)}</span>`).join("")}</div>`:""}
     ${clvHTML(l,clvOf(l,started))}
     ${flags.last&&!l.res&&s.k!=="won"&&s.k!=="lost"&&s.k!=="off"?`<button class="tk-hedge" data-hedge="${esc(String(b.id))}|${i}">Hedge</button>`:""}</div>`}
+function gameHead(l,sw){const lbl=sw&&sw.ab?sw.ab:(l.game||"");let right="";
+  if(sw){if(sw.st==="pre")right=tipT(sw.tip);else if(sw.st==="in")right=`${esc(sw.score||"")} · ${esc(sw.q+(sw.clock&&sw.clock!=="0:00"?" "+sw.clock:""))}`;else right=`Final · ${esc(sw.score||"")}`}
+  return`<div class="tk-gh"><span>${esc(lbl)}</span>${right?`<span class="${sw&&sw.st==="in"?"lv":""}">${right}</span>`:""}</div>`}
 function menuHTML(b){const id=esc(String(b.id));if(MENU!==String(b.id))return"";
   return`<div class="tk-menu" role="menu">${b.res?`<button data-treopen="${id}">Reopen</button>`:`<button data-tkedit="${id}">Edit odds and stake</button><button data-res="${id}|W">Mark won</button><button data-res="${id}|L">Mark lost</button><button data-res="${id}|P">Push</button><button data-res="${id}|V">Void</button>`}<button class="del" data-tkdel="${id}">Delete</button></div>`}
 function editHTML(b){if(!EDIT.has(String(b.id))||b.res)return"";const id=esc(String(b.id));
@@ -137,7 +155,7 @@ function tk(b){const legs=legsOf(b),id=String(b.id),L=legs.map((l,i)=>{const s=s
   const P=payout(b),u=(+b.stake||0)/unitOf(),big=u>3+1e-9,no=String(b.id).replace(/\D/g,"").slice(-6).padStart(6,"0");
   const live=!b.res&&ks.includes("live");let p=b.res?null:chanceOf(b,L);if(dead)p=0;
   const state=b.res==="W"?"won":b.res==="L"?"lost":b.res?"push":dead?"dead":last?"last":live?"live":"pre";
-  const kind=parlay?`${legs.length}-leg ${b.sgp?"same-game ":""}parlay`:(isLineLeg(b)?"Game line":"Straight");
+  const GI=groupInfo(legs),kind=parlay?GI.label:(isLineLeg(b)?"Game line":"Straight");
   const prof=b.res&&typeof profitOf==="function"?profitOf(b):0;
   const title="";
   const oddsLine=`<div class="tk-ol"><span class="tk-odds">${am(b.odds)}</span>${b.book?`<span>at ${esc(b.book)}</span>`:""}<span>${usd(+b.stake)} · ${r1(u)}u${big?` <em class="tk-big">over 3 units</em>`:""}</span>${b.res?"":`<button class="tk-ed" data-tkedit="${esc(id)}">Edit</button>`}</div>`;
@@ -148,10 +166,10 @@ function tk(b){const legs=legsOf(b),id=String(b.id),L=legs.map((l,i)=>{const s=s
   const head=parlay&&!ks.every(k=>k==="pre")?summary(ks):"";
   return`<article class="tk st-${state}${big?" big":""}" data-tid="${esc(id)}">
     <div class="tk-hd"><div class="tk-top"><span class="tk-kind">${esc(kind)}</span>${last?`<span class="tk-tag">LAST LEG</span>`:""}<span class="tk-no">#${no}</span><button class="tk-dots" data-tkmenu="${esc(id)}" aria-label="More">⋯</button></div>
-      ${title}${head?`<div class="tk-sum">${esc(head)}</div>`:""}${oddsLine}${menuHTML(b)}</div>
+      ${GI.sub?`<div class="tk-gsub">${esc(GI.sub)}</div>`:""}${head?`<div class="tk-sum">${esc(head)}</div>`:""}${oddsLine}${menuHTML(b)}</div>
     <div class="tk-perf" aria-hidden="true"></div>
-    <div class="tk-legs">${L.map(x=>legRow(b,x.l,x.i,x.s,x.sw,{last})).join("")}</div>
-    <div class="tk-foot">${money}${parlay?`<div class="tk-f">${b.sgp?"Legs correlated, same game":"Legs treated as independent"}</div>`:""}${b.res==="L"?`<button class="tk-colbtn sm" data-tkopen="${esc(id)}">Collapse</button>`:""}</div>
+    <div class="tk-legs">${GI.G.map(g=>{const xs=g.map(y=>L[y.i]),f=xs[0];return`<div class="tk-game">${gameHead(f.l,xs.find(x=>x.sw)?.sw)}${xs.map(x=>legRow(b,x.l,x.i,x.s,x.sw,{last,grouped:true})).join("")}</div>`}).join("")}</div>
+    <div class="tk-foot">${money}${parlay?`<div class="tk-f">${esc(GI.foot)}</div>`:""}${b.res==="L"?`<button class="tk-colbtn sm" data-tkopen="${esc(id)}">Collapse</button>`:""}</div>
     ${editHTML(b)}
     ${b.res==="W"?`<span class="tk-stamp won" aria-hidden="true">CASHED ${sUsd(prof)}</span>`:b.res==="L"?`<span class="tk-stamp lost" aria-hidden="true">LOST</span>`:""}</article>`}
 
@@ -242,5 +260,5 @@ root.addEventListener("load",()=>{if(location.hash==="#track"&&typeof go==="func
 /* the sticky header's height, for scroll offsets (anchors and scrollIntoView land below it, not under it) */
 (function(){const hd=document.querySelector("header");if(!hd)return;const set=()=>document.documentElement.style.setProperty("--hdH",hd.offsetHeight+"px");set();
   if(root.ResizeObserver)new ResizeObserver(set).observe(hd);else root.addEventListener("resize",set)})();
-root.Ticket=Object.assign(API,{pickHTML,ticketHTML,listHTML,doneHTML,recordHTML,paint,checkAlerts,alertSettingsHTML,slipMoneyHTML,closeFor,_state:{EDIT,OPEN}});
+root.Ticket=Object.assign(API,{groupInfo,legShort,pickHTML,ticketHTML,listHTML,doneHTML,recordHTML,paint,checkAlerts,alertSettingsHTML,slipMoneyHTML,closeFor,_state:{EDIT,OPEN}});
 })(typeof window!=="undefined"?window:globalThis);
