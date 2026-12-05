@@ -36,6 +36,11 @@ function profileBlock(ath,dkStat,name){const x=name?explorerHTML(name,dkStat):""
    Dec 2 2026 rule: ranked by the calibrated chance against the actual price (scripts/engine/daily.mjs). The model alone is shown
    next to the market's view, with its EV capped for display. Lists frozen under the old rule (ranked by the model alone) say so. */
 const CAP=.10,evCap=v=>v==null?"–":Math.abs(v)>CAP?(v>0?"over +":"under −")+(CAP*100).toFixed(0)+"%":(v>=0?"+":"")+(100*v).toFixed(1)+"%";
+/* fair price (break-even at the calibrated chance) and the price you need for +2% EV */
+const decAm=d=>d>=2?Math.round((d-1)*100):Math.round(-100/(d-1));
+function fairRow(x){if(x.p==null)return"";const fair=decAm(1/x.p),need=decAm(1.02/x.p),dk=x.price,dd=dk>0?1+dk/100:1+100/Math.abs(dk),ok=dd>=1.02/x.p;
+  return`<div class="fairrow"><div><small>Fair price</small><b>${am(fair)}</b></div><div class="bet"><small>Bet at</small><b>${am(need)}</b></div><div><small>DK now</small><b class="${ok?"ok":"no"}">${am(dk)}</b></div></div>
+    <div class="fairnote">${ok?"DraftKings' price is good enough to bet.":`Only bet it if your book pays ${am(need)} or better.`}</div>`}
 async function renderModelOnly(el){el.innerHTML=`<div class="hint">Loading…</div>`;const E=window.ENG,B=await get("bt","data/engine/backtest.json");
   if(!E){el.innerHTML=`<div class="empty"><b>Sharpline's lines haven't loaded</b>Refresh in a minute.</div>`;return}
   const [T,R]=await Promise.all([J(`data/engine/top10/${E.date}.json`),J(`data/engine/results/${E.date}.json`)]),list=(T?T.list:E.top10||[]).slice();
@@ -48,11 +53,11 @@ async function renderModelOnly(el){el.innerHTML=`<div class="hint">Loading…</d
       const body=oldRule?`Model alone ${pc(x.p)} vs DraftKings no-vig ${pc(x.pMkt)} · model-only EV ${evCap(x.ev)} (uncalibrated) · model median ${x.proj??"–"}, fair line ${x.fair}`
         :`Calibrated chance ${pc(x.p)} · EV ${evCap(x.ev)} at ${am(x.price)} · DraftKings no-vig ${pc(x.pMkt)} · model alone (calibrated) ${pc(x.pModel)}${x.evModel!=null?`, EV ${evCap(x.evModel)}`:""} · median ${x.proj??"–"}, fair line ${x.fair}${x.unproven?" · the market's price doesn't support it":""}`;
       return`<div class="top lean"><div class="rank">${oldRule?"":x.rank}</div><div class="kind">${tag} ${esc(LBL[x.st]||x.st)}</div>
-      <h3 style="margin:4px 0">${esc(x.name)} ${x.side==="o"?"Over":"Under"} ${x.line} <span class="hint">DraftKings ${am(x.price)}</span></h3>
-      <div class="hint">${body}</div>
+      <h3 style="margin:4px 0">${esc(x.name)} ${x.side==="o"?"Over":"Under"} ${x.line}${oldRule?` <span class="hint">DraftKings ${am(x.price)}</span>`:""}</h3>
+      <div class="fairwrap">${oldRule?"":fairRow(x)}<details class="more"><summary>More numbers</summary><div class="hint">${body}</div></details></div>
       ${r?`<div class="ai-res ${r.res}">${{W:"Won",L:"Lost",P:"Push",V:"Void"}[r.res]} · finished ${r.act??"–"} · ${esc(r.why)}</div>`:""}</div>`}).join(""):`<p class="hint">No Top 10 yet today.</p>`}
     ${oldRule&&E.top10&&E.top10.length&&E.top10[0].rankBy?`<div class="eyebrow tk-h" style="margin:22px 4px 6px">Same slate under the new rule (not saved, for comparison)</div>${E.top10.map(x=>`<div class="top lean"><div class="rank">${x.rank}</div><div class="kind">${x.bet?`<span class="lean-tag" style="color:var(--over)">Bet · grade ${esc(x.grade)}</span>`:`<span class="lean-tag">Unproven</span>`} ${esc(LBL[x.st]||x.st)}</div>
-      <h3 style="margin:4px 0">${esc(x.name)} ${x.side==="o"?"Over":"Under"} ${x.line} <span class="hint">DraftKings ${am(x.price)}</span></h3>
+      <h3 style="margin:4px 0">${esc(x.name)} ${x.side==="o"?"Over":"Under"} ${x.line}${oldRule?` <span class="hint">DraftKings ${am(x.price)}</span>`:""}</h3>
       <div class="hint">Calibrated chance ${pc(x.p)} · EV ${evCap(x.ev)} · DraftKings no-vig ${pc(x.pMkt)} · model alone (calibrated) ${pc(x.pModel)}</div></div>`).join("")}`:""}
     <div id="t10Past"></div>`;
   pastNight(E.date,0)}
