@@ -1,7 +1,13 @@
 name: Prop line history
 on:
   schedule:
-    - cron: "37 9 * * *"   # daily, after the previous night's games are final
+    # GitHub's scheduler often runs this hours late or skips it (Dec 3 to 6), so it's tried five times each morning.
+    # The first run that grades last night does the work; the later ones see it's done and stop in seconds.
+    - cron: "37 9 * * *"
+    - cron: "13 11 * * *"
+    - cron: "47 12 * * *"
+    - cron: "29 14 * * *"
+    - cron: "53 16 * * *"
   workflow_dispatch:
   push:
     paths: ["scripts/collect-props.mjs", "scripts/closing.mjs", "scripts/engine/**", "engine.js", "market.js", ".github/workflows/props-history.yml"]
@@ -14,15 +20,29 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Already graded last night? (scheduled retries stop here)
+        id: done
+        run: |
+          y=$(TZ=America/New_York date -d yesterday +%F)
+          ok=$(node -e '
+            const fs=require("fs"),y=process.argv[1],rd=p=>{try{return JSON.parse(fs.readFileSync(p,"utf8"))}catch(e){return null}};
+            const T=rd(`data/engine/top10/${y}.json`),R=rd(`data/engine/results/${y}.json`);
+            console.log(T&&R&&(T.list||[]).every(x=>R["top:"+x.id])?1:0)' "$y")
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$ok" = "1" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "Last night ($y) is already graded."; else echo "skip=0" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-node@v4
+        if: steps.done.outputs.skip != '1'
         with:
           node-version: 20
       - run: node scripts/collect-props.mjs
+        if: steps.done.outputs.skip != '1'
       - name: Closing lines for the Tracker's beat-the-close check
+        if: steps.done.outputs.skip != '1'
         run: node scripts/closing.mjs
       - name: Grade the AI ledger and Top 10, then self-improve (Mondays) and refit the independent engine
+        if: steps.done.outputs.skip != '1'
         run: node scripts/engine/grade.mjs && node scripts/engine/improve.mjs && node scripts/engine/backtest.mjs --quiet
       - name: Commit if changed
+        if: steps.done.outputs.skip != '1'
         run: |
           git config user.name "sharpline-bot"
           git config user.email "sharpline-bot@users.noreply.github.com"
