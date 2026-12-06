@@ -87,15 +87,20 @@ writeJSON(picksP,ledger);
    The model alone is shown next to the market's view, never used to rank. A pick is a bet only if the market-anchored final
    chance grades B or better at the price; every other pick is labeled unproven. (The old rule ranked by the model alone, which
    picked the props where the model was most wrong.) */
+/* the live version of the rule (scripts/engine/top10rule.mjs tunes it automatically): margin = projection must sit this far on
+   the pick's side of the line; shrink = share of the calibrated chance's gap from the no-vig chance kept for ranking */
+const T10R=(()=>{const R=readJSON("data/engine/models/top10rule.json"),v=R&&R.versions.find(x=>x.id===R.current);return v?{id:v.id,margin:v.margin,shrink:v.shrink}:{id:"r1",margin:0,shrink:1}})();
 const cand=[];out.games.filter(g=>g.state==="live").forEach(g=>g.players.forEach(p=>Object.entries(p.market||{}).forEach(([st,m])=>{const c=m.cal;if(!c||c.ev==null||!c.near||m.conf==="Low"||p.injury)return;
+  const gap=m.mean==null?null:c.side==="o"?m.mean-m.l:m.l-m.mean;if(T10R.margin>0&&(gap==null||gap<T10R.margin))return;
   const so=v=>v==null?null:+(c.side==="o"?v:1-v).toFixed(4),aiSame=m.ai&&m.ai.side===c.side;
   cand.push({gid:g.id,ath:p.ath,name:p.name,st,team:p.team,opp:p.opp,line:m.l,side:c.side,price:c.price,p:c.p,ev:c.ev,rankBy:"calibrated chance vs price",
     pModel:so(m.pAi),evModel:aiSame?m.ai.ev:null,pMkt:so(m.pMkt),pFinal:so(m.pFinal),evFinal:m.side===c.side?m.ev:null,
-    grade:m.grade,conf:m.conf,proj:m.mean,fair:p.lines[st].fair,models:m.models})})));
-const seen=new Set(),top=[];cand.sort((a,b)=>b.ev-a.ev).forEach(c=>{if(top.length>=10||seen.has(c.ath))return;seen.add(c.ath);const bet=c.evFinal!=null&&["S","A","B"].includes(c.grade);
-  top.push({...c,rank:top.length+1,id:idOf(date,c.gid,c.ath,c.st,out.version),bet,unproven:!bet})});
+    grade:m.grade,conf:m.conf,proj:m.mean,fair:p.lines[st].fair,models:m.models,gap:gap==null?null:+gap.toFixed(2),
+    evRank:(()=>{const q=so(m.pMkt);if(q==null||T10R.shrink===1)return c.ev;const pa=q+T10R.shrink*(c.p-q),d=c.price>0?1+c.price/100:1+100/Math.abs(c.price);return+(pa*d-1).toFixed(4)})()})})));
+const seen=new Set(),top=[];cand.sort((a,b)=>b.evRank-a.evRank).forEach(c=>{if(top.length>=10||seen.has(c.ath))return;seen.add(c.ath);const bet=c.evFinal!=null&&["S","A","B"].includes(c.grade);
+  top.push({...c,rank:top.length+1,id:idOf(date,c.gid,c.ath,c.st,out.version),bet,unproven:!bet,ruleVersion:T10R.id})});
 out.top10=top;
-const RULE="ranked by calibrated chance against the actual price, one per player, calibrated chance 40-60% and both prices about -150 to +150, not low confidence; bet = the market-anchored final chance grades B or better, otherwise unproven";
+const RULE=`ranked by calibrated chance against the actual price${T10R.shrink!==1?` (keeping ${Math.round(T10R.shrink*100)}% of its gap from the no-vig price)`:""}, one per player, calibrated chance 40-60% and both prices about -150 to +150, not low confidence${T10R.margin>0?`, the model projection at least ${T10R.margin} on the side of the pick`:""}; bet = the market-anchored final chance grades B or better, otherwise unproven; rule version ${T10R.id}, tuned automatically`;
 const firstTip=slate.filter(g=>g.hid).map(g=>Date.parse(g.tip)).sort((a,b)=>a-b)[0],tP=`${OUT}/top10/${date}.json`;
 /* freeze: the first run within 6 hours of the first tip. If every run in that window was missed (Dec 1: GitHub skipped the
    evening runs), the first later run still freezes, from games not yet started, marked late. */

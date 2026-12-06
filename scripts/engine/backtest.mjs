@@ -78,7 +78,7 @@ export function run(params,opt={}){
     const res=y==null?"P":(R.side==="o"?y:1-y)?"W":"L",pl=res==="P"?0:res==="W"?M.dec(R.price)-1:-1;
     let clv=null;if(e.close&&e.close.l===e.open.l){clv=(R.side==="o"?e.close.pm:1-e.close.pm)-(R.side==="o"?e.open.pm:1-e.open.pm)}
     const ai=PC.decide({pOver:e.open.p,push:e.open.push,over:e.open.o,under:e.open.u}),rk=PC.decide({pOver:e.open.rank,push:e.open.push,over:e.open.o,under:e.open.u});
-    return{d:e.d,w:e.w,name:e.name,ath:e.ath,st:e.st,line:e.open.l,side:R.side,price:R.price,p:R.pCond,ev:R.ev,res,pl,clv,act:e.act,median:e.median,
+    return{d:e.d,w:e.w,name:e.name,ath:e.ath,st:e.st,line:e.open.l,side:R.side,price:R.price,p:R.pCond,ev:R.ev,res,pl,clv,act:e.act,median:e.median,mean:e.mean,pm:e.open.pm,
       cal:{side:rk.side,price:rk.price,p:rk.pCond,ev:rk.ev,res:y==null?"P":(rk.side==="o"?y:1-y)?"W":"L",pl:y==null?0:(rk.side==="o"?y:1-y)?M.dec(rk.price)-1:-1,clv:e.close&&e.close.l===e.open.l?(rk.side==="o"?e.close.pm:1-e.close.pm)-(rk.side==="o"?e.open.pm:1-e.open.pm):null},
       ai:{side:ai.side,price:ai.price,p:ai.pCond,ev:ai.ev,res:y==null?"P":(ai.side==="o"?y:1-y)?"W":"L",clv:e.close&&e.close.l===e.open.l?(ai.side==="o"?e.close.pm:1-e.close.pm)-(ai.side==="o"?e.open.pm:1-e.open.pm):null}}});
   picks.forEach(p=>{p.ai.pl=p.ai.res==="P"?0:p.ai.res==="W"?M.dec(p.ai.price)-1:-1});
@@ -100,6 +100,24 @@ export function run(params,opt={}){
     const g=top.filter(p=>p.res!=="P");let corr=null;if(g.length>=20){const xs=g.map(p=>p.rank),ys=g.map(p=>p.pl),mx=xs.reduce((s,v)=>s+v,0)/xs.length,my=ys.reduce((s,v)=>s+v,0)/ys.length;
       corr=+(xs.reduce((s,v,i)=>s+(v-mx)*(ys[i]-my),0)/Math.sqrt(xs.reduce((s,v)=>s+(v-mx)**2,0)*ys.reduce((s,v)=>s+(v-my)**2,0))).toFixed(3)}
     return{days:Object.keys(byDay).length,all:sum(top),rank1:sum(top.filter(p=>p.rank===1)),top3:sum(top.filter(p=>p.rank<=3)),rest:sum(top.filter(p=>p.rank>3)),byRank:by(top,p=>String(p.rank).padStart(2,"0")),corrRankVsReturn:corr}};
+  /* Top 10 rule tuning (Dec 6 2026). Two knobs on the live rule: margin = the model's projection must sit at least this far
+     on the pick's side of the line; shrink = how much of the calibrated chance's gap from DraftKings' no-vig chance to keep
+     (1 = all of it, the current rule). Walk-forward: each week uses the variant that made the most units in the weeks
+     before it, compared day by day with the live variant over the same weeks. scripts/engine/top10rule.mjs decides. */
+  const T10V=[];for(const margin of [0,.5,1,1.5,2])for(const shrink of [1,.75,.5,.25])T10V.push({margin,shrink});
+  const vKey=v=>`m${v.margin}k${v.shrink}`;
+  const t10=(a,v)=>{const seen=new Set(),top=[];a.map(p=>{const c=p.cal;if(c.price==null||p.mean==null)return null;const q=c.side==="o"?p.pm:1-p.pm,pa=q+v.shrink*(c.p-q),gap=c.side==="o"?p.mean-p.line:p.line-p.mean;
+      return{...c,ath:p.ath,d:p.d,w:p.w,ev2:pa*M.dec(c.price)-1,gap}}).filter(x=>x&&x.p>=.4&&x.p<=.6&&x.price>=-150&&x.price<=150&&x.gap>=v.margin)
+    .sort((x,y)=>y.ev2-x.ev2).forEach(x=>{if(top.length>=10||seen.has(x.ath))return;seen.add(x.ath);top.push(x)});return top};
+  const T10=Object.fromEntries(T10V.map(v=>[vKey(v),Object.values(byDay).flatMap(a=>t10(a,v))]));
+  const units=(a)=>a.reduce((s,x)=>s+x.pl,0);
+  const t10Tune=live=>{live=live||{margin:0,shrink:1};const L=vKey(live),weeks=[...new Set(picks.map(p=>p.w))].sort((a,b)=>a-b),sel=[],chosen={};
+    weeks.forEach((W,i)=>{if(i<2)return;let best=L,bu=-1e9;for(const v of T10V){const k=vKey(v),tr=T10[k].filter(x=>x.w<W);if(tr.length<60)continue;const u=units(tr);if(u>bu+1e-9){bu=u;best=k}}chosen[W]=best;sel.push(...T10[best].filter(x=>x.w===W).map(x=>({...x,v:best})))});
+    const tw=Object.keys(chosen).map(Number),cur=T10[L].filter(x=>tw.includes(x.w)),days=[...new Set([...sel,...cur].map(x=>x.d))].sort();
+    const dd=days.map(d=>units(sel.filter(x=>x.d===d))-units(cur.filter(x=>x.d===d))),n=dd.length,mu=n?dd.reduce((s,x)=>s+x,0)/n:0,sd=n>1?Math.sqrt(dd.reduce((s,x)=>s+(x-mu)**2,0)/(n-1)):0,se=n?sd/Math.sqrt(n):0;
+    let best=L,bu=-1e9;for(const v of T10V){const u=units(T10[vKey(v)]);if(T10[vKey(v)].length>=60&&u>bu+1e-9){bu=u;best=vKey(v)}}
+    return{live:L,variants:Object.fromEntries(T10V.map(v=>[vKey(v),{...v,...sum(T10[vKey(v)])}])),testWeeks:tw,chosenByWeek:chosen,
+      walkForward:{selected:sum(sel),live:sum(cur),days:n,dailyDiff:+mu.toFixed(4),se:+se.toFixed(4),lo90:+(mu-1.645*se).toFixed(4)},best:{key:best,...T10V.find(v=>vKey(v)===best)}}};
   const calibByStat={};E.ALL.forEach(st=>{calibByStat[st]=calTable(decided.filter(e=>e.st===st),e=>e.open.final)});
   const blendNow={};for(const st of E.ALL){blendNow[st]=fitBlend(decided.filter(e=>e.st===st).map(e=>({pm:e.open.pm,pAi:e.open.p,y:yOf(e,e.open.l)})))}
   const out={updated:new Date().toISOString(),version:opt.version||null,params,
@@ -109,7 +127,7 @@ export function run(params,opt={}){
     probability:{all:prob(decided),byStat:Object.fromEntries(E.ALL.map(st=>[st,prob(decided.filter(e=>e.st===st))]))},
     calibration:{final:calTable(decided,e=>e.open.final),model:calTable(decided,e=>e.open.p),market:calTable(decided,e=>e.open.pm)},
     bets:{all:sum(picks.filter(p=>["S","A","B"].includes(p.grade))),byGrade:by(picks,p=>p.grade),bySide:by(picks.filter(p=>["S","A","B"].includes(p.grade)),p=>p.side==="o"?"Over":"Under")},
-    rankCheck:{calibratedEv:rankCheck(p=>p),calibratedChance:rankCheck(p=>({...p,...p.cal,ath:p.ath,d:p.d})),modelOnly:rankCheck(p=>({...p,...p.ai,ath:p.ath,d:p.d}))},blendNow,
+    top10Tuning:t10Tune(opt.top10Live),rankCheck:{calibratedEv:rankCheck(p=>p),calibratedChance:rankCheck(p=>({...p,...p.cal,ath:p.ath,d:p.d})),modelOnly:rankCheck(p=>({...p,...p.ai,ath:p.ath,d:p.d}))},blendNow,
     modelCalibration:params.calib?{byWeek:Object.fromEntries(evalW.map(W=>[W,calBy[W]])),
       heldOut:evalW.map(W=>{const a=decided.filter(e=>e.w===W);return{w:W,n:a.length,raw:score(a,e=>e.open.pRaw),calibrated:score(a,e=>e.open.p),market:score(a,e=>e.open.pm),rankChance:score(a,e=>e.open.rank),final:score(a,e=>e.open.final)}}),
       tables:{raw:calTable(decided,e=>e.open.pRaw),calibrated:calTable(decided,e=>e.open.p),rankChance:calTable(decided,e=>e.open.rank)}}:null};
@@ -122,6 +140,7 @@ export function run(params,opt={}){
   return{out,fit,entries,picks,rows}}
 if(process.argv[1]&&process.argv[1].endsWith("backtest.mjs")){
   const cur=loadParams(),over=process.argv[2]&&process.argv[2].startsWith("{")?JSON.parse(process.argv[2]):{};const params={...cur.params,...over};
-  const t0=Date.now(),R=run(params,{version:cur.version});writeJSON("data/engine/backtest.json",R.out);writeJSON("data/engine/fit.json",R.fit);
+  const RR=readJSON("data/engine/models/top10rule.json"),liveT=RR&&RR.versions.find(v=>v.id===RR.current);
+  const t0=Date.now(),R=run(params,{version:cur.version,top10Live:liveT?{margin:liveT.margin,shrink:liveT.shrink}:null});writeJSON("data/engine/backtest.json",R.out);writeJSON("data/engine/fit.json",R.fit);
   if(!process.argv.includes("--quiet")){const o=R.out;console.log(JSON.stringify({secs:((Date.now()-t0)/1000).toFixed(1),lines:o.lines,prob:o.probability.all,proj:o.projection.pts,w:o.ensembleWeights,bets:o.bets.byGrade,
     blend:Object.fromEntries(Object.entries(o.blendNow).map(([k,v])=>[k,[v.a,v.b,v.c,v.cZ]])),rank:o.rankCheck},null,1))}}
