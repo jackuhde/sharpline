@@ -32,5 +32,6 @@ jobs:
           git add data/pregame data/engine data/closing
           git diff --cached --quiet && exit 0
           git commit -m "Pregame prop snapshot"
-          git pull --rebase -q origin "${{ github.ref_name }}"
+          # if another job saved the same files first, keep its copy (a frozen list is first-writer-wins)
+          git pull --rebase -X ours -q origin "${{ github.ref_name }}"
           git push -q origin "HEAD:${{ github.ref_name }}"

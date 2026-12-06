@@ -29,5 +29,6 @@ jobs:
           git add data/nba data/nfl/gamemodel.json data/engine/gametop data/engine/gameresults data/engine/gametop-nfl data/engine/gameresults-nfl
           git diff --cached --quiet && exit 0
           git commit -m "Update game model"
-          git pull --rebase -q origin main
+          # if another job saved the same files first, keep its copy (a frozen list is first-writer-wins)
+          git pull --rebase -X ours -q origin main
           git push -q origin HEAD:main
