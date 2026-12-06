@@ -48,4 +48,8 @@ t("graded every prediction once the games are final",F.all.every(c=>R[c.id]&&["W
 const REC=JSON.parse(fs.readFileSync(`${tmp}/gametop/record.json`,"utf8"));t("record.json totals the Top 10 and all predictions",REC.top10.n===F.list.length&&REC.allPredictions.n===F.all.length,REC.top10);
 t("the frozen night is unchanged by grading",fs.readFileSync(`${tmp}/gametop/2026-12-01.json`,"utf8")===before);
 fs.rmSync(tmp,{recursive:true,force:true});
+/* NFL: same rule and files, in their own folder */
+{const tmp2=fs.mkdtempSync(path.join(os.tmpdir(),"gtn-"));execFileSync("node",["scripts/engine/gametop.mjs","--sport=nfl","2026-12-06"],{env:{...process.env,GT_OUT:tmp2,GT_SCOREBOARD:"tests/fixtures/slate/04efd9e1af593598.json",GT_NOW:"2026-12-06T13:00:00Z"}});
+  const NF=JSON.parse(fs.readFileSync(`${tmp2}/gametop-nfl/2026-12-06.json`,"utf8"));t("NFL: freezes into gametop-nfl with the NFL model",NF.sport==="nfl"&&NF.list.length>0&&NF.list.length<=10&&!fs.existsSync(`${tmp2}/gametop/2026-12-06.json`),NF.list.length);
+  t("NFL: the NBA folder is untouched",!fs.existsSync(`${tmp2}/gametop/latest.json`));fs.rmSync(tmp2,{recursive:true,force:true})}
 console.log(`${pass} passed, ${fail} failed`);process.exit(fail?1:0);

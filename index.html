@@ -1086,6 +1086,8 @@ body[data-view=track]{padding-bottom:calc(124px + env(safe-area-inset-bottom))}
 .fairnote{font:700 12.5px Archivo;color:var(--mute);margin:7px 2px 2px}
 .top details.more>summary{cursor:pointer;font:800 12.5px Archivo;color:var(--acc2);margin-top:10px;list-style:none}.top details.more>summary::before{content:"▸ "}.top details.more[open]>summary::before{content:"▾ "}
 /* Game Top 10 */
+.nf-act2{display:flex;gap:8px}.nf-act2 .addbtn{flex:1;width:auto;margin:0;white-space:nowrap;text-align:center;padding:11px 8px;font-size:13.5px}
+body.gtop #gamesMain,body.gtop #nflLive,body.gtop #nflLines{display:none!important}
 .t10act{margin-top:10px}.t10add{display:block;width:100%;padding:11px;font-size:14px;white-space:nowrap;text-align:center}
 .rank.r2{font-size:38px;letter-spacing:-3px}
 .gt-big{color:var(--gold)!important}.gt-res{font:900 11px Archivo;letter-spacing:.04em;margin-left:4px}.gt-res.W{color:var(--over)}.gt-res.L{color:var(--under)}.gt-card.L{opacity:.75}
@@ -1145,8 +1147,8 @@ body[data-view=track]{padding-bottom:calc(124px + env(safe-area-inset-bottom))}
   <section class="view" id="v-lines">
     <div class="ph"><div class="eyebrow">Games</div><h1>Games</h1>
       <p>DraftKings spreads, totals and moneylines through ESPN, with live scores and lines once a game tips. "Fair" is DraftKings' own price with the vig removed<span class="tipq" tabindex="0" role="button" data-gloss="novig" title="No-vig">?</span>, so neither side is an edge at DraftKings; compare it with your book's price.</p></div>
-    <div class="seg bview nba-only" style="margin-top:4px"><button data-gview="games" class="on">Games</button><button data-gview="top">Game Top 10</button></div>
-    <div id="gameTop" class="nba-only" style="display:none"></div>
+    <div class="seg bview" style="margin-top:4px"><button data-gview="games" class="on">Games</button><button data-gview="top">Game Top 10</button></div>
+    <div id="gameTop" style="display:none"></div>
     <div class="nfl-pane" id="nflLive"></div>
     <div id="gamesMain">
     <div id="liveBody" class="games-live"></div>
@@ -1215,30 +1217,30 @@ body[data-view=track]{padding-bottom:calc(124px + env(safe-area-inset-bottom))}
   <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More</button>
 </nav>
 <div class="toast" id="toast"></div>
-<script src="props-core.js?v=1796568720"></script>
-<script src="teams.js?v=1796568720"></script>
-<script src="ocrparse.js?v=1796568720"></script>
-<script src="rank.js?v=1796568720"></script>
-<script src="nfl-model.js?v=1796568720"></script>
-<script src="live.js?v=1796568720"></script>
-<script src="profile.js?v=1796568720"></script>
-<script src="follow.js?v=1796568720"></script>
-<script src="sync.js?v=1796568720"></script>
-<script src="fantasy.js?v=1796568720"></script>
-<script src="engine.js?v=1796568720"></script>
-<script src="ailines.js?v=1796568720"></script>
-<script src="tracker2.js?v=1796568720"></script>
-<script src="ticket.js?v=1796568720"></script>
-<script src="recs.js?v=1796568720"></script>
-<script src="gamemodel.js?v=1796568720"></script>
-<script src="corr.js?v=1796568720"></script>
-<script src="livegame.js?v=1796568720"></script>
-<script src="nfl.js?v=1796568720"></script>
-<script src="nfl-profile.js?v=1796568720"></script>
-<script src="betparse.js?v=1796568720"></script>
-<script src="layout.js?v=1796568720"></script>
-<script src="vision.js?v=1796568720"></script>
-<script src="scanner.js?v=1796568720"></script>
+<script src="props-core.js?v=1796569263"></script>
+<script src="teams.js?v=1796569263"></script>
+<script src="ocrparse.js?v=1796569263"></script>
+<script src="rank.js?v=1796569263"></script>
+<script src="nfl-model.js?v=1796569263"></script>
+<script src="live.js?v=1796569263"></script>
+<script src="profile.js?v=1796569263"></script>
+<script src="follow.js?v=1796569263"></script>
+<script src="sync.js?v=1796569263"></script>
+<script src="fantasy.js?v=1796569263"></script>
+<script src="engine.js?v=1796569263"></script>
+<script src="ailines.js?v=1796569263"></script>
+<script src="tracker2.js?v=1796569263"></script>
+<script src="ticket.js?v=1796569263"></script>
+<script src="recs.js?v=1796569263"></script>
+<script src="gamemodel.js?v=1796569263"></script>
+<script src="corr.js?v=1796569263"></script>
+<script src="livegame.js?v=1796569263"></script>
+<script src="nfl.js?v=1796569263"></script>
+<script src="nfl-profile.js?v=1796569263"></script>
+<script src="betparse.js?v=1796569263"></script>
+<script src="layout.js?v=1796569263"></script>
+<script src="vision.js?v=1796569263"></script>
+<script src="scanner.js?v=1796569263"></script>
 <script>
 
 const TEAMS={"Atlanta Hawks":["ATL","#E03A3E","#C1D32F"],"Boston Celtics":["BOS","#007A33","#BA9653"],"Brooklyn Nets":["BKN","#222","#888"],"Charlotte Hornets":["CHA","#1D1160","#00788C"],"Chicago Bulls":["CHI","#CE1141","#111"],"Cleveland Cavaliers":["CLE","#860038","#FDBB30"],"Dallas Mavericks":["DAL","#00538C","#B8C4CA"],"Denver Nuggets":["DEN","#0E2240","#FEC524"],"Detroit Pistons":["DET","#C8102E","#1D42BA"],"Golden State Warriors":["GSW","#1D428A","#FFC72C"],"Houston Rockets":["HOU","#CE1141","#C4CED4"],"Indiana Pacers":["IND","#002D62","#FDBB30"],"Los Angeles Clippers":["LAC","#C8102E","#1D428A"],"Los Angeles Lakers":["LAL","#552583","#FDB927"],"Memphis Grizzlies":["MEM","#5D76A9","#12173F"],"Miami Heat":["MIA","#98002E","#F9A01B"],"Milwaukee Bucks":["MIL","#00471B","#EEE1C6"],"Minnesota Timberwolves":["MIN","#0C2340","#78BE20"],"New Orleans Pelicans":["NOP","#0C2340","#C8102E"],"New York Knicks":["NYK","#006BB6","#F58426"],"Oklahoma City Thunder":["OKC","#007AC1","#EF3B24"],"Orlando Magic":["ORL","#0077C0","#C4CED4"],"Philadelphia 76ers":["PHI","#006BB6","#ED174C"],"Phoenix Suns":["PHX","#1D1160","#E56020"],"Portland Trail Blazers":["POR","#E03A3E","#222"],"Sacramento Kings":["SAC","#5A2D81","#63727A"],"San Antonio Spurs":["SAS","#8a96a0","#111"],"Toronto Raptors":["TOR","#CE1141","#111"],"Utah Jazz":["UTA","#002B5C","#F9A01B"],"Washington Wizards":["WAS","#002B5C","#E31837"]};
@@ -2245,11 +2247,11 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-bview]");i
   document.getElementById("topList").style.display=BVIEW==="bets"?"":"none";const mo=document.getElementById("modelOnly");mo.style.display=BVIEW==="model"?"":"none";if(BVIEW==="model"&&window.AIL)AIL.renderModelOnly(mo)});
 /* Games tab: the games, or the Game Top 10 */
 document.addEventListener("click",e=>{const b=e.target.closest("[data-gview]");if(!b)return;const top=b.dataset.gview==="top";document.querySelectorAll("[data-gview]").forEach(x=>x.classList.toggle("on",x===b));
-  document.getElementById("gamesMain").style.display=top?"none":"";const gt=document.getElementById("gameTop");gt.style.display=top?"":"none";if(top&&window.AIL)AIL.renderGameTop(gt)});
+  document.body.classList.toggle("gtop",top);const gt=document.getElementById("gameTop");gt.style.display=top?"":"none";if(top&&window.AIL)AIL.renderGameTop(gt,SPORT)});
 function renderMore(){const el=document.getElementById("methodology");if(el&&window.AIL)AIL.renderMethodology(el)}
 /* ---------- sport: NBA or NFL. Filters, tab and tracker are kept when switching ---------- */
 let SPORT=LS0("sl_sport","nba");
-function setSport(sp,quiet){SPORT=sp==="nfl"?"nfl":"nba";LS.set("sl_sport",SPORT);document.body.classList.toggle("sp-nfl",SPORT==="nfl");document.body.classList.toggle("sp-nba",SPORT==="nba");try{setWhen()}catch(e){}
+function setSport(sp,quiet){SPORT=sp==="nfl"?"nfl":"nba";LS.set("sl_sport",SPORT);document.body.classList.toggle("sp-nfl",SPORT==="nfl");document.body.classList.toggle("sp-nba",SPORT==="nba");if(document.body.classList.contains("gtop")&&window.AIL){const gt=document.getElementById("gameTop");if(gt)AIL.renderGameTop(gt,SPORT)}try{setWhen()}catch(e){}
   document.querySelectorAll("[data-sport]").forEach(b=>{b.classList.toggle("on",b.dataset.sport===SPORT);b.setAttribute("aria-selected",b.dataset.sport===SPORT)});
   document.title="Sharpline "+SPORT.toUpperCase();if(window.NFL)NFL.setOn(SPORT==="nfl");
   const wrap=document.querySelector(".wrap");if(!quiet&&wrap){wrap.classList.remove("sp-in");void wrap.offsetWidth;wrap.classList.add("sp-in")}go(CURV)}

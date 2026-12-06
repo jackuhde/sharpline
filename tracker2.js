@@ -45,7 +45,7 @@ function slipMoneyNow(){const m=document.getElementById("slipMoney");if(!m||!win
   m.innerHTML=Ticket.slipMoneyHTML(SLIP,C,+(document.getElementById("slipStake")||{}).value||UNIT,+(document.getElementById("slipOdds")||{}).value)}
 function trackStraight(){const l=SLIP[0],o=+document.getElementById("slipOdds").value||l.odds,stake=+document.getElementById("slipStake").value||UNIT;
   if(o==null||!isFinite(o)||Math.abs(o)<100){toast("Enter the odds you got");return}
-  BETS.unshift({id:Date.now(),type:"straight",date:l.date||DATA_DATE,key:l.key,name:l.name,pick:l.pick,game:l.game,mkt:l.mkt,odds:Math.round(o),p:l.p,ev:l.p!=null?l.p*amToDec(o)-1:null,stake,book:BOOK,res:null,spec:l.spec,evid:l.evid,home:l.home,away:l.away,tm:l.tm,ath:l.ath,src:l.src});
+  BETS.unshift({id:Date.now(),type:"straight",sport:l.sport,tip:l.tip,date:l.date||DATA_DATE,key:l.key,name:l.name,pick:l.pick,game:l.game,mkt:l.mkt,odds:Math.round(o),p:l.p,ev:l.p!=null?l.p*amToDec(o)-1:null,stake,book:BOOK,res:null,spec:l.spec,evid:l.evid,home:l.home,away:l.away,tm:l.tm,ath:l.ath,src:l.src});
   saveBets();SLIP=[];saveSlip();paintSlip();document.getElementById("slipSheet").classList.remove("on");renderAll();toast("Bet tracked")}
 /* add or remove a ready-made leg (Top 10 cards); returns true when it's in the slip afterwards */
 function toggleLeg(R){if(SLIP.some(l=>l.key===R.key)){SLIP=SLIP.filter(l=>l.key!==R.key);saveSlip();paintSlip();toast("Removed from slip");return false}

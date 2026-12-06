@@ -21,12 +21,12 @@ jobs:
       - run: node scripts/game-model.mjs nba
       - run: node scripts/game-model.mjs nfl
       - name: Grade the Game Top 10 and every game prediction
-        run: node scripts/engine/gametop.mjs
+        run: node scripts/engine/gametop.mjs && node scripts/engine/gametop.mjs --sport=nfl
       - name: Commit if changed
         run: |
           git config user.name "sharpline-bot"
           git config user.email "sharpline-bot@users.noreply.github.com"
-          git add data/nba data/nfl/gamemodel.json data/engine/gametop data/engine/gameresults
+          git add data/nba data/nfl/gamemodel.json data/engine/gametop data/engine/gameresults data/engine/gametop-nfl data/engine/gameresults-nfl
           git diff --cached --quiet && exit 0
           git commit -m "Update game model"
           git pull --rebase -q origin main
