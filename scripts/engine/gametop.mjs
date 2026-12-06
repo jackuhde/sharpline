@@ -19,13 +19,19 @@ async function board(d){const j=process.env.GT_SCOREBOARD?JSON.parse(fs.readFile
 
 /* 1. today's list */
 const M=readJSON(`data/${SPORT}/gamemodel.json`);const games=await board(today);
-const proj=(h,a)=>{const H=M.R[h],A=M.R[a];if(!H||!A)return null;const hs=M.avg+M.hfa/2+H[0]-A[1],as=M.avg-M.hfa/2+A[0]-H[1];return{m:hs-as,t:hs+as,hs,as}};
+/* NFL: usual starting QB out or doubtful on ESPN's injury report -> the model's QB adjustment (data/nfl/gamemodel.json qb) */
+let INJ={};if(SPORT==="nfl"&&M.qb&&M.qb.on&&!process.env.GT_SCOREBOARD){try{const j=await (await fetch(`${BASE}/injuries`)).json();(j.injuries||[]).forEach(t=>(t.injuries||[]).forEach(i=>{const href=((i.athlete||{}).links||[]).map(l=>l.href).find(x=>/\/id\/\d+/.test(x||""))||"",m=href.match(/\/id\/(\d+)/);
+  if(m&&/^out|injured reserve|^ir|suspend|doubt/i.test(i.status||""))INJ[m[1]]=i.status}))}catch(e){console.log("injuries unavailable")}}
+const proj=(h,a)=>{const H=M.R[h],A=M.R[a];if(!H||!A)return null;let hs=M.avg+M.hfa/2+H[0]-A[1],as=M.avg-M.hfa/2+A[0]-H[1];const qbOut=[];
+  if(SPORT==="nfl"&&M.qb&&M.qb.on){const o=t=>{const id=M.qb.usual&&M.qb.usual[t];return id&&INJ[id]};if(o(h)){hs+=M.qb.beta;qbOut.push(h)}if(o(a)){as+=M.qb.beta;qbOut.push(a)}}
+  return{m:hs-as,t:hs+as,hs,as,qbOut}};
 const all=[],skipped=[];
 for(const e of games){if(e.state!=="pre"||!e.odds)continue;const P=proj(e.hRaw,e.aRaw);if(!P){skipped.push({gid:e.id,why:"no team ratings"});continue}
   const o=e.odds,L={spH:o.spread.home,spHo:o.spread.homeOdds,spAo:o.spread.awayOdds,tot:o.total.line,ov:o.total.over,un:o.total.under,mlh:o.ml.home,mla:o.ml.away};
   const C=GR.candidates(e.id,e.hRaw,e.aRaw,P,L,M.sdM,M.sdT,M.limits);
-  C.list.forEach(c=>all.push({...c,tip:e.date,hs:Math.round(P.hs*10)/10,as:Math.round(P.as*10)/10}))}
-const list=GR.top10(all),tips=games.map(e=>Date.parse(e.date)).filter(Boolean),firstTip=tips.length?Math.min(...tips):null;
+  C.list.forEach(c=>all.push({...c,tip:e.date,hs:Math.round(P.hs*10)/10,as:Math.round(P.as*10)/10,qbOut:P.qbOut&&P.qbOut.length?P.qbOut:undefined}))}
+const RV=(()=>{try{const R=JSON.parse(fs.readFileSync(`data/engine/models/gametop-rule-${SPORT}.json`,"utf8"));return R.versions.find(v=>v.id===R.current)}catch(e){return null}})();
+const list=GR.top10(GR.adjust(all,RV&&{shrink:RV.shrink,dropBig:RV.dropBig})).map(c=>({...c,ruleVersion:RV?RV.id:"g1"})),tips=games.map(e=>Date.parse(e.date)).filter(Boolean),firstTip=tips.length?Math.min(...tips):null;
 const meta={sport:SPORT,date:today,generated:NOW.toISOString(),rule:GR.RULE,staking:"1 unit flat per pick at the listed price",model:{updated:M.updated,hl:M.hl,trusted:Object.fromEntries(Object.entries(M.markets||{}).map(([k,v])=>[k,!!v.trusted]))},
   backtest:M.top10Backtest||null,skipped};
 writeJSON(`${DIR}/latest.json`,{...meta,draft:true,list,all});

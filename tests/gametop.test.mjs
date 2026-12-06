@@ -48,6 +48,13 @@ t("graded every prediction once the games are final",F.all.every(c=>R[c.id]&&["W
 const REC=JSON.parse(fs.readFileSync(`${tmp}/gametop/record.json`,"utf8"));t("record.json totals the Top 10 and all predictions",REC.top10.n===F.list.length&&REC.allPredictions.n===F.all.length,REC.top10);
 t("the frozen night is unchanged by grading",fs.readFileSync(`${tmp}/gametop/2026-12-01.json`,"utf8")===before);
 fs.rmSync(tmp,{recursive:true,force:true});
+/* tuned versions of the rule */
+{const C2=GR.candidates("g9","BOS","NY",{m:20,t:250},L,14,19,{total:8,spread:5,win:.15}).list.concat(GR.candidates("g8","LAL","DEN",{m:5,t:225},L,14,19,{total:8,spread:5,win:.15}).list);
+  const half=GR.adjust(C2,{shrink:.5,dropBig:false}),nob=GR.adjust(C2,{shrink:1,dropBig:true});
+  t("shrink 0.5 halves the model's gap from the no-vig chance",half.every((c,i)=>near(c.p-c.pMkt,(C2[i].p-C2[i].pMkt)/2,1e-3)),half.map(c=>c.p));
+  t("dropBig leaves out picks far off the market",nob.every(c=>!c.big)&&nob.length<C2.length);
+  t("the live version (shrink 1, keep all) changes nothing",JSON.stringify(GR.adjust(C2,{shrink:1,dropBig:false}))===JSON.stringify(C2));
+  t("six versions are tested",GR.VARIANTS.length===6&&new Set(GR.VARIANTS.map(GR.vKey)).size===6)}
 /* NFL: same rule and files, in their own folder */
 {const tmp2=fs.mkdtempSync(path.join(os.tmpdir(),"gtn-"));execFileSync("node",["scripts/engine/gametop.mjs","--sport=nfl","2026-12-06"],{env:{...process.env,GT_OUT:tmp2,GT_SCOREBOARD:"tests/fixtures/slate/04efd9e1af593598.json",GT_NOW:"2026-12-06T13:00:00Z"}});
   const NF=JSON.parse(fs.readFileSync(`${tmp2}/gametop-nfl/2026-12-06.json`,"utf8"));t("NFL: freezes into gametop-nfl with the NFL model",NF.sport==="nfl"&&NF.list.length>0&&NF.list.length<=10&&!fs.existsSync(`${tmp2}/gametop/2026-12-06.json`),NF.list.length);

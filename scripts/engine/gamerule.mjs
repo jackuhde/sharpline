@@ -25,6 +25,12 @@ export function candidates(gid,home,away,P,L,sdM,sdT,lim){const out=[];lim=lim||
   if(L.mlh!=null&&L.mla!=null){const ph=Phi(P.m/sdM),eh=ph*dec(L.mlh)-1,ea=(1-ph)*dec(L.mla)-1,ok=a=>a>=-300&&a<=300;
     if(eh>=ea){if(ok(L.mlh))add("ml","home",null,L.mlh,ph,r1(P.m),L.mla)}else if(ok(L.mla))add("ml","away",null,L.mla,1-ph,r1(P.m),L.mlh)}
   return{flags,list:out}}
+/* the tuned version of the rule (Dec 6 2026; scripts/engine/gamerule-tune.mjs picks it per sport from the walk-forward test):
+   shrink = share of the model's gap from the no-vig chance that is kept; dropBig = leave out picks far off the market */
+export const VARIANTS=[];for(const shrink of [1,.5,.25])for(const dropBig of [false,true])VARIANTS.push({shrink,dropBig});
+export const vKey=v=>`k${v.shrink}${v.dropBig?"-nobig":""}`;
+export function adjust(all,v){if(!v)return all;return all.filter(c=>!(v.dropBig&&c.big)).map(c=>{if(v.shrink===1||c.pMkt==null)return c;const p=c.pMkt+v.shrink*(c.p-c.pMkt);
+  return{...c,p:r4(p),edge:r4(p-c.pMkt),ev:r4(p*dec(c.price)-1),fair:fairAm(p),shrunk:v.shrink}})}
 export function top10(all){const byG={};all.forEach(c=>{(byG[c.gid]=byG[c.gid]||[]).push(c)});const keep=[];
   Object.values(byG).forEach(cs=>{const side=cs.filter(c=>c.mkt!=="total").sort((a,b)=>b.edge-a.edge)[0];if(side)keep.push(side);const t=cs.find(c=>c.mkt==="total");if(t)keep.push(t)});
   return keep.filter(c=>c.ev>0).sort((a,b)=>b.edge-a.edge).slice(0,10).map((c,i)=>({...c,rank:i+1}))}

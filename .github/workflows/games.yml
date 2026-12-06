@@ -4,7 +4,7 @@ on:
     - cron: "41 10 * * *"   # daily, after the night's games are final
   workflow_dispatch:
   push:
-    paths: ["scripts/build-nba-games.mjs", "scripts/game-model.mjs", "scripts/engine/gamerule.mjs", "scripts/engine/gametop.mjs", ".github/workflows/games.yml"]
+    paths: ["scripts/build-nba-games.mjs", "scripts/game-model.mjs", "scripts/engine/gamerule.mjs", "scripts/engine/gametop.mjs", "scripts/engine/gamerule-tune.mjs", ".github/workflows/games.yml"]
 permissions:
   contents: write
 concurrency: games
@@ -21,12 +21,12 @@ jobs:
       - run: node scripts/game-model.mjs nba
       - run: node scripts/game-model.mjs nfl
       - name: Grade the Game Top 10 and every game prediction
-        run: node scripts/engine/gametop.mjs && node scripts/engine/gametop.mjs --sport=nfl
+        run: node scripts/engine/gamerule-tune.mjs nba && node scripts/engine/gamerule-tune.mjs nfl && node scripts/engine/gametop.mjs && node scripts/engine/gametop.mjs --sport=nfl
       - name: Commit if changed
         run: |
           git config user.name "sharpline-bot"
           git config user.email "sharpline-bot@users.noreply.github.com"
-          git add data/nba data/nfl/gamemodel.json data/engine/gametop data/engine/gameresults data/engine/gametop-nfl data/engine/gameresults-nfl
+          git add data/nba data/nfl/gamemodel.json data/engine/gametop data/engine/gameresults data/engine/gametop-nfl data/engine/gameresults-nfl data/engine/models
           git diff --cached --quiet && exit 0
           git commit -m "Update game model"
           # if another job saved the same files first, keep its copy (a frozen list is first-writer-wins)
