@@ -4,7 +4,7 @@ on:
     - cron: "23 */3 * * *"   # every 3 hours: new finals, roster status, and pregame prop lines
   workflow_dispatch:
   push:
-    paths: ["scripts/build-nfl.mjs", "scripts/nfl-backtest.mjs", "nfl-model.js", ".github/workflows/nfl.yml"]
+    paths: ["scripts/build-nfl.mjs", "scripts/nfl-backtest.mjs", "nfl-model.js", "nfl.js", "scripts/engine/nfltop.mjs", ".github/workflows/nfl.yml"]
 permissions:
   contents: write
 concurrency: nfl
@@ -20,12 +20,15 @@ jobs:
       - run: node scripts/build-nfl.mjs
       - run: node scripts/nfl-backtest.mjs
       - run: node scripts/nfl-corr.mjs
+      - run: npm ci --no-audit --no-fund
+      - name: NFL Prop Top 10 (frozen each game day, graded the morning after, record by week)
+        run: node scripts/engine/nfltop.mjs
       - name: Commit if changed
         run: |
           git config user.name "sharpline-bot"
           git config user.email "sharpline-bot@users.noreply.github.com"
-          git add data/nfl
+          git add data/nfl data/engine/nfltop
           git diff --cached --quiet && exit 0
           git commit -m "Update NFL data"
-          git pull --rebase -q origin "${{ github.ref_name }}"
+          git pull --rebase -X ours -q origin "${{ github.ref_name }}"
           git push -q origin "HEAD:${{ github.ref_name }}"

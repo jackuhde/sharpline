@@ -288,6 +288,24 @@ function gameChip(e,on){const s=e.state==="in"?`<em class="nf-lv">${h(e.detail)}
 const fresh=t=>`<span class="nf-fr ${t&&Date.now()-t<10*60000?"ok":"old"}">${ago(t)}</span>`;
 const evc=v=>v==null?"ev-na":v>=((typeof SET!=='undefined'&&SET.minEdge)||.02)?"ev-pos":v>-.01?"ev-mid":"ev-neg";
 
+/* the saved NFL Prop Top 10: record by week (data/engine/nfltop, written by scripts/engine/nfltop.mjs) */
+let T10REC=null,T10LAST=null,T10RT=0;
+async function loadT10Rec(){if(Date.now()-T10RT<5*60000)return;T10RT=Date.now();const R=await getJSON("data/engine/nfltop/record.json").catch(()=>null);T10REC=R;
+  const d=R&&R.weeks&&R.weeks.flatMap(w=>w.days).filter(x=>x.graded).map(x=>x.date).sort().pop();
+  if(d){const [T,X]=await Promise.all([getJSON(`data/engine/nfltop/${d}.json`).catch(()=>null),getJSON(`data/engine/nfltop/results/${d}.json`).catch(()=>null)]);T10LAST=T?{d,T,X:X||{}}:null}
+  const el=document.getElementById("nfT10Rec");if(el)el.innerHTML=t10RecHTML()}
+function t10RecHTML(){if(!T10REC){loadT10Rec();return`<div class="hint" style="margin:20px 2px">Loading the record…</div>`}
+  const u=v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(2),R=T10REC,t=R.total,dn=d=>new Date(d+"T12:00:00Z").toLocaleDateString([],{weekday:"short",month:"short",day:"numeric",timeZone:"UTC"});
+  if(!R.weeks||!R.weeks.length)return`<div class="eyebrow tk-h" style="margin:24px 4px 6px">Record by week</div><p class="hint">No saved game days yet. The first list is saved about 6 hours before the next kickoff.</p>`;
+  return`<div class="eyebrow tk-h" style="margin:24px 4px 8px">Record by week</div>
+    <div class="t10p-sum"><div><small>Season</small><b class="tk-n">${t.W}-${t.L}${t.PV?"-"+t.PV:""}</b></div><div><small>Units</small><b class="tk-n ${t.units>0?"pos":t.units<0?"neg":""}">${u(t.units)}</b></div><div><small>Picks graded</small><b class="tk-n">${t.graded}</b></div></div>
+    <p class="hint" style="margin:6px 2px 10px">1 unit flat at -115 per pick. Graded every morning after games.</p>
+    <div class="t10p-list">${R.weeks.map(w=>`<div class="t10p-row nf-wk ${w.units>0?"W":w.units<0?"L":"pend"}"><span class="t10p-rk">W${w.week}</span><span class="t10p-pk"><b>Week ${w.week}</b> ${w.days.map(d=>`${dn(d.date).split(",")[0]} ${d.W}-${d.L}${d.graded<d.picks?" (…)":""}`).join(" · ")}</span><span class="t10p-act">${w.W}-${w.L}</span><span class="t10p-res">${u(w.units)}</span></div>`).join("")}</div>
+    ${T10LAST?`<div class="eyebrow tk-h" style="margin:22px 4px 8px">Last graded day · ${dn(T10LAST.d)}</div><div class="t10p-list">${T10LAST.T.list.map(x=>{const r=T10LAST.X[x.id],res=r?r.res:null;return`<div class="t10p-row ${res||"pend"}"><span class="t10p-rk">${x.rank}</span><span class="t10p-pk"><b>${h(x.name)}</b> ${x.side==="o"?"O":"U"} ${x.line} ${h(x.stat)} <span class="t10p-pr">${h(x.game)}</span></span><span class="t10p-act">${r&&r.detail?h((r.detail.match(/ (\d+(?:\.\d+)?) /)||[])[1]||"–"):"–"}</span><span class="t10p-res">${res==="W"?"✓":res==="L"?"✕":res==="P"?"Push":res==="V"?"Void":"…"}</span></div>`}).join("")}</div>`:""}`}
+/* the NFL Prop Top 10 rule, shared by the Board and the daily tracker (scripts/engine/nfltop.mjs): sides near 50/50 on stats
+   that beat 54% out of sample, one per player, best EV first (at your price, or the stand-in until you enter one) */
+function t10Cand(){return allProps().filter(x=>x.p!=null&&!x.why&&x.e.state==="pre"&&!(x.inj&&(x.inj.lv==="out"||x.inj.lv==="doubt")))}
+function t10List(cand){cand=cand||t10Cand();const seen=new Set(),t10=[];cand.filter(x=>trusted(x.st)&&near(x)&&!x.yn).map(x=>({x,ev:gradeNfl(x).ev})).filter(o=>o.ev!=null).sort((a,b)=>b.ev-a.ev).forEach(o=>{if(t10.length>=10||seen.has(o.x.id))return;seen.add(o.x.id);t10.push(o.x)});return t10}
 function topHTML(){computeRelNfl();const L=allProps();const pre=N.events.filter(e=>e.state==="pre"),loaded=pre.filter(e=>N.props[e.id]).length;
   const cand=L.filter(x=>x.p!=null&&!x.why&&x.e.state==="pre"&&!(x.inj&&(x.inj.lv==="out"||x.inj.lv==="doubt")));
   const priced=cand.filter(x=>x.price!=null&&x.ev!=null),minE=(typeof SET!=='undefined'&&SET.minEdge)||.02;
@@ -351,9 +369,10 @@ function topHTML(){computeRelNfl();const L=allProps();const pre=N.events.filter(
       ${det}<p class="hint" style="margin:8px 0 0">${call}</p></details></div></div>`};
   const seg=`<div class="seg bview" style="margin:12px 0 4px"><button data-nfbview="bets" class="${N.bview!=="t10"?"on":""}">Bets</button><button data-nfbview="t10" class="${N.bview==="t10"?"on":""}">Prop Top 10</button></div>`;
   if(N.bview==="t10"){/* the same rule as the NBA Prop Top 10: sides near 50/50, one per player, best EV first (at your price, or at -110 until you enter one); trusted stats only */
-    const seen=new Set(),t10=[];cand.filter(x=>trusted(x.st)&&near(x)&&!x.yn).map(x=>({x,ev:gradeNfl(x).ev})).filter(o=>o.ev!=null).sort((a,b)=>b.ev-a.ev).forEach(o=>{if(t10.length>=10||seen.has(o.x.id))return;seen.add(o.x.id);t10.push(o.x)});
-    return`${weekNav()}${dash}${seg}<p class="hint" style="margin:6px 2px 10px"><b style="color:var(--ink)">The model's ten best sides this week, not bets by default.</b> One per player, near 50/50, on stats that beat 54% out of sample, ranked by EV at your price or at ${NFL_STANDIN} until you enter one. Bet one only if your book pays the "Bet at" price or better. Unlike the NBA list, this one isn't saved or graded yet.</p>
-      ${t10.length?`<div class="nf-tops">${t10.map((x,i)=>card(x,i)).join("")}</div>`:`<div class="hint" style="margin:14px 2px">No qualifying sides yet this week; they appear once DraftKings posts player lines.</div>`}`}
+    const t10=t10List(cand);
+    return`${weekNav()}${dash}${seg}<p class="hint" style="margin:6px 2px 10px"><b style="color:var(--ink)">The model's ten best sides this week, not bets by default.</b> One per player, near 50/50, on stats that beat 54% out of sample, ranked by EV at your price or at ${NFL_STANDIN} until you enter one. Bet one only if your book pays the "Bet at" price or better. Each game day's list is saved about 6 hours before the first kickoff and graded the morning after; the record is below, week by week.</p>
+      ${t10.length?`<div class="nf-tops">${t10.map((x,i)=>card(x,i)).join("")}</div>`:`<div class="hint" style="margin:14px 2px">No qualifying sides yet this week; they appear once DraftKings posts player lines.</div>`}
+      <div id="nfT10Rec">${t10RecHTML()}</div>`}
   return`${weekNav()}${dash}${seg}
     <div class="scanline" style="margin:12px 2px;font:700 12.5px Archivo">Scanned ${all} DraftKings props from ${new Set(L.map(x=>x.id)).size} players in ${loaded} games. ${mod} priced by the model.</div>${cov}
     ${soon.length?`<div class="eyebrow tk-h">${soonDay} · ${h(soonT)}</div><p class="hint">Strongest sides on backtested stats for the next game. A side is a bet only if your book's price beats "Fair".</p><div class="nf-tops">${soon.map((x,i)=>card(x,i,!(x.price!=null&&x.ev>=minE))).join("")}</div>`:""}
@@ -576,6 +595,6 @@ setInterval(()=>{if(!document.hidden&&BETS.some(b=>!b.res&&(b.sport==="nfl"||(b.
 /* header line for the sport switch (Dec 1 review: it showed the NBA game count in NFL mode) */
 function header(){const pre=N.events.filter(e=>e.state==="pre").length,live=N.events.filter(e=>e.state==="in").length;
   return{label:N.week!=null?`${N.stype===3?"Playoffs":"Week"} ${N.week}`:"NFL",games:N.events.length,pre,live}}
-window.NFL={header,N,SHORT,loadInj,loadProps,getJSON,SB,parseEvent,repairBets,eventOfTeam,relEVs:()=>NREL_EVS,preBet,gradeNfl,_live:live,setPx,scanNames,scanTeams,scanQuote,scanBet,openMarket,openProfileId:(id,key)=>openProfile(id,key),show,setOn,paint,ensure,betChance,gradeAll,ocrCtx,applyScan,openProfile,allProps,loadStatic,_eval:{evalProp,gradeSpec,statVal},
+window.NFL={t10List,t10Cand,summary,computeRelNfl,trusted,near,header,N,SHORT,loadInj,loadProps,getJSON,SB,parseEvent,repairBets,eventOfTeam,relEVs:()=>NREL_EVS,preBet,gradeNfl,_live:live,setPx,scanNames,scanTeams,scanQuote,scanBet,openMarket,openProfileId:(id,key)=>openProfile(id,key),show,setOn,paint,ensure,betChance,gradeAll,ocrCtx,applyScan,openProfile,allProps,loadStatic,_eval:{evalProp,gradeSpec,statVal},
   _p:{N,M,RK,T,ath,h,am,pc,pc1,evs,r1,ago,evalProp,evalTD,gradeNfl,ctxFor,LBL,SHORT,STAT_ORDER,btNote,trusted,oddsSheet,nflAvatar,logo,priceOf,NFL_STANDIN,computeRelNfl,rel:()=>({R:NREL,n:NREL_N}),ensure,loadProps,getJSON}};
 })();
