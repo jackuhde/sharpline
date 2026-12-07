@@ -8,6 +8,12 @@ on:
     - cron: "47 12 * * *"
     - cron: "29 14 * * *"
     - cron: "53 16 * * *"
+  # Backup that doesn't depend on GitHub's scheduler for this job: whenever any other Sharpline job finishes (the pregame
+  # snapshot runs up to 10 times a day, plus NFL data, game model, matchup stats and tests), this job starts too. If last
+  # night is already graded it stops in seconds.
+  workflow_run:
+    workflows: ["Pregame prop snapshot", "NFL data", "Game model", "Opponent vs position stats", "Tests and UI guardrails"]
+    types: [completed]
   workflow_dispatch:
   push:
     paths: ["scripts/collect-props.mjs", "scripts/closing.mjs", "scripts/engine/**", "engine.js", "market.js", ".github/workflows/props-history.yml"]
@@ -28,7 +34,7 @@ jobs:
             const fs=require("fs"),y=process.argv[1],rd=p=>{try{return JSON.parse(fs.readFileSync(p,"utf8"))}catch(e){return null}};
             const T=rd(`data/engine/top10/${y}.json`),R=rd(`data/engine/results/${y}.json`);
             console.log(T&&R&&(T.list||[]).every(x=>R["top:"+x.id])?1:0)' "$y")
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$ok" = "1" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "Last night ($y) is already graded."; else echo "skip=0" >> "$GITHUB_OUTPUT"; fi
+          if { [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event_name }}" = "workflow_run" ]; } && [ "$ok" = "1" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "Last night ($y) is already graded."; else echo "skip=0" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-node@v4
         if: steps.done.outputs.skip != '1'
         with:
