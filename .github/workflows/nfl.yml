@@ -30,5 +30,5 @@ jobs:
           git add data/nfl data/engine/nfltop
           git diff --cached --quiet && exit 0
           git commit -m "Update NFL data"
-          git pull --rebase -X ours -q origin "${{ github.ref_name }}"
-          git push -q origin "HEAD:${{ github.ref_name }}"
+          # another job may push at the same moment: retry, keeping the copy already saved on conflict (frozen lists are first-writer-wins)
+          for i in 1 2 3 4 5; do git rebase --abort 2>/dev/null || true; git pull --rebase -X ours -q origin "${{ github.ref_name }}" && git push -q origin "HEAD:${{ github.ref_name }}" && exit 0; sleep $((i*7)); done; exit 1
