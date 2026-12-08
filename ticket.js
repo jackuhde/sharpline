@@ -161,7 +161,7 @@ function tk(b){const legs=legsOf(b),id=String(b.id),L=legs.map((l,i)=>{const s=s
   const oddsLine=`<div class="tk-ol"><span class="tk-odds">${am(b.odds)}</span>${b.book?`<span>at ${esc(b.book)}</span>`:""}<span>${usd(+b.stake)} · ${r1(u)}u${big?` <em class="tk-big">over 3 units</em>`:""}</span>${b.res?"":`<button class="tk-ed" data-tkedit="${esc(id)}">Edit</button>`}</div>`;
   if(b.res==="L"&&!OPEN.has(id))return`<article class="tk st-lost tk-col" data-tid="${esc(id)}"><button class="tk-colbtn" data-tkopen="${esc(id)}"><span class="tk-kind">${esc(kind)}</span><span class="tk-one">${esc(parlay?b.pick:(b.name&&!isLineLeg(b)?LN(b.name)+" ":"")+b.pick)}</span><span class="tk-stamp lost" aria-hidden="true">LOST</span><span class="tk-amt neg">Lost ${usd(Math.abs(prof))}</span></button></article>`;
   const money=b.res?`<div class="tk-pay one"><div><small>${b.res==="W"?"Won":b.res==="L"?"Lost":b.res==="P"?"Push":"Void"}</small><b class="tk-n ${b.res==="W"?"pos":b.res==="L"?"neg":""}">${b.res==="W"?usd(prof):b.res==="L"?usd(-prof):usd(+b.stake)+" back"}</b></div><div><small>Odds</small><b class="tk-n">${am(b.odds)}</b></div><div><small>Stake</small><b class="tk-n">${usd(+b.stake)}</b></div></div>`
-    :`<div class="tk-pay"><div><small>To win</small><b class="tk-n">${usd(P.toWin)}</b></div><div><small>Returns</small><b class="tk-n">${usd(P.returns)}</b></div><div class="tk-ch"><small>Chance to cash</small><b class="tk-n ${p==null?"":p>=.5?"pos":p>=.2?"mid":"neg"}">${pc(p)}</b></div></div>
+    :`<div class="tk-pay"><div><small>Total risk</small><b class="tk-n">${usd(P.stake)}</b></div><div><small>Total payout</small><b class="tk-n">${usd(P.returns)}</b></div><div class="tk-ch"><small>Chance to cash</small><b class="tk-n ${p==null?"":p>=.5?"pos":p>=.2?"mid":"neg"}">${pc(p)}</b></div></div>
       ${P.rep?`<div class="tk-rep">Repriced: ${P.rep.n} leg${P.rep.n===1?"":"s"} ${P.rep.word}${P.rep.all?", stake comes back":P.rep.sgp?", same-game parlay kept at your odds (your book reprices it)":P.rep.noOdds?", enter each leg's odds to reprice":` · now ${am(P.rep.am)}`}</div>`:""}`;
   const head=parlay&&!ks.every(k=>k==="pre")?summary(ks):"";
   return`<article class="tk st-${state}${big?" big":""}" data-tid="${esc(id)}">
@@ -232,7 +232,7 @@ function hedgeOut(){const out=document.getElementById("hgOut");if(!out||!HG)retu
 function slipMoneyHTML(legs,C,stake,typed){const dec=typed&&Math.abs(typed)>=100?amToDec(typed):C.am!=null?C.dec:null;
   if(dec==null)return`<div class="tk-pay"><div class="tk-wide"><small>Payout</small><b>Enter all odds to see payout</b></div></div>`;
   const M=slipMoney(stake,dec,C.p);if(!M)return"";
-  return`<div class="tk-pay"><div><small>To win</small><b class="tk-n">${usd(M.toWin)}</b></div><div><small>Returns</small><b class="tk-n">${usd(M.returns)}</b></div><div><small>Expected</small><b class="tk-n ${M.exp==null?"":M.exp>=0?"pos":"neg"}">${M.exp==null?"–":sUsd(M.exp)}</b></div></div>`}
+  return`<div class="tk-pay"><div><small>Total risk</small><b class="tk-n">${usd(M.returns-M.toWin)}</b></div><div><small>Total payout</small><b class="tk-n">${usd(M.returns)}</b></div><div><small>Expected</small><b class="tk-n ${M.exp==null?"":M.exp>=0?"pos":"neg"}">${M.exp==null?"–":sUsd(M.exp)}</b></div></div>`}
 
 /* ---------- drawing ---------- */
 function listHTML(pend){return`${alertBarHTML()}<div class="tk-list">${pend.map(ticketHTML).join("")}</div>`}

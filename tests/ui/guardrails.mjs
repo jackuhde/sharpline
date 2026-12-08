@@ -54,7 +54,7 @@ async function view(H,v,label){H.w.go(v);await H.settle(600,15000);const s=vis(H
    t("parlay legs keep a numeric EV (not an event id)",P&&(P.legs||[]).every(l=>l.ev==null||typeof l.ev==="number"&&Math.abs(l.ev)<1),P&&(P.legs||[]).map(l=>[l.ev,l.evid]));
    {/* the tracked parlay as a ticket on the Tracker */
     w.go("track");await H.settle(100,1000);const tk=P&&doc.querySelector(`.tk[data-tid="${P.id}"]`);
-    t("the parlay shows as a ticket: number, tear line, one row per leg, To win / Returns / Chance to cash",tk&&tk.querySelector(".tk-no")&&tk.querySelector(".tk-perf")&&tk.querySelectorAll(".tk-leg").length===2&&/To win/.test(tk.textContent)&&/Returns/.test(tk.textContent)&&/Chance to cash/.test(tk.textContent),tk&&tk.textContent.slice(0,200));
+    t("the parlay shows as a ticket: number, tear line, one row per leg, Total risk / Total payout / Chance to cash",tk&&tk.querySelector(".tk-no")&&tk.querySelector(".tk-perf")&&tk.querySelectorAll(".tk-leg").length===2&&/Total risk/.test(tk.textContent)&&/Total payout/.test(tk.textContent)&&/Chance to cash/.test(tk.textContent),tk&&tk.textContent.slice(0,200));
     t("tickets drop the old clutter (est %, Grades itself, expected return sentence)",tk&&!/est \d|Grades itself|expected return|PREGAME CHANCE|pregame estimate/i.test(tk.textContent),tk&&tk.textContent.slice(0,300));
     t("footer says how legs are combined",tk&&/Legs (treated as independent|correlated, same game)/.test(tk.textContent));
     if(tk)click(tk.querySelector("[data-tkmenu]"));await H.settle(50,300);const tk2=P&&doc.querySelector(`.tk[data-tid="${P.id}"]`);
