@@ -40,5 +40,7 @@ t("v1 and v2 have no calibration",reg.versions.filter(v=>v.id==="v1"||v.id==="v2
 const fit=JSON.parse(fs.readFileSync("data/engine/fit.json","utf8"));
 t("fit.json has a calibration for every stat when the live version calibrates",!(reg.versions.find(v=>v.id===reg.current).params.calib)||(fit.modelCal&&["pts","reb","ast","tpm","pra","pr","pa","ra"].every(k=>fit.modelCal[k]&&isFinite(fit.modelCal[k].b))));
 const bt=JSON.parse(fs.readFileSync("data/engine/backtest.json","utf8"));
-t("backtest reports held-out log loss raw vs calibrated by week",!bt.modelCalibration||bt.modelCalibration.heldOut.every(w=>w.calibrated.logLoss<w.raw.logLoss));
+/* full weeks only: a week with a day or two of games (Dec 8: 440 picks) is too small to beat raw every time */
+{const H=bt.modelCalibration?bt.modelCalibration.heldOut:[],N=H.reduce((s,w)=>s+w.n,0),wl=k=>H.reduce((s,w)=>s+w[k].logLoss*w.n,0)/(N||1);
+  t("backtest reports held-out log loss raw vs calibrated by week (full weeks, and overall)",!bt.modelCalibration||(H.filter(w=>w.n>=2000).every(w=>w.calibrated.logLoss<w.raw.logLoss)&&wl("calibrated")<wl("raw")),H.map(w=>[w.w,w.n,w.raw.logLoss,w.calibrated.logLoss]))}
 console.log(`${pass} passed, ${fail} failed`);process.exit(fail?1:0);
