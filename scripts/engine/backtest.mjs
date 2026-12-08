@@ -104,10 +104,12 @@ export function run(params,opt={}){
      on the pick's side of the line; shrink = how much of the calibrated chance's gap from DraftKings' no-vig chance to keep
      (1 = all of it, the current rule). Walk-forward: each week uses the variant that made the most units in the weeks
      before it, compared day by day with the live variant over the same weeks. scripts/engine/top10rule.mjs decides. */
-  const T10V=[];for(const margin of [0,.5,1,1.5,2])for(const shrink of [1,.75,.5,.25])T10V.push({margin,shrink});
-  const vKey=v=>`m${v.margin}k${v.shrink}`;
+  /* margins in points favor big combo lines (1.5 is nothing on a 35.5 PRA but a lot on a 3.5 assist line), so the projection
+     margin is also tried as a share of the line (rel 5/10/15/20%); Dec 8, after a 9-1 night carried by small-line assist Overs */
+  const T10V=[];for(const shrink of [1,.75,.5,.25]){for(const margin of [0,.5,1,1.5,2])T10V.push({margin,shrink});for(const rel of [.05,.1,.15,.2])T10V.push({margin:0,rel,shrink})}
+  const vKey=v=>v.rel?`r${v.rel}k${v.shrink}`:`m${v.margin}k${v.shrink}`;
   const t10=(a,v)=>{const seen=new Set(),top=[];a.map(p=>{const c=p.cal;if(c.price==null||p.mean==null)return null;const q=c.side==="o"?p.pm:1-p.pm,pa=q+v.shrink*(c.p-q),gap=c.side==="o"?p.mean-p.line:p.line-p.mean;
-      return{...c,ath:p.ath,d:p.d,w:p.w,ev2:pa*M.dec(c.price)-1,gap}}).filter(x=>x&&x.p>=.4&&x.p<=.6&&x.price>=-150&&x.price<=150&&x.gap>=v.margin)
+      return{...c,ath:p.ath,d:p.d,w:p.w,line:p.line,ev2:pa*M.dec(c.price)-1,gap}}).filter(x=>x&&x.p>=.4&&x.p<=.6&&x.price>=-150&&x.price<=150&&x.gap>=v.margin&&(!v.rel||x.gap>=v.rel*x.line))
     .sort((x,y)=>y.ev2-x.ev2).forEach(x=>{if(top.length>=10||seen.has(x.ath))return;seen.add(x.ath);top.push(x)});return top};
   const T10=Object.fromEntries(T10V.map(v=>[vKey(v),Object.values(byDay).flatMap(a=>t10(a,v))]));
   const units=(a)=>a.reduce((s,x)=>s+x.pl,0);
@@ -141,6 +143,6 @@ export function run(params,opt={}){
 if(process.argv[1]&&process.argv[1].endsWith("backtest.mjs")){
   const cur=loadParams(),over=process.argv[2]&&process.argv[2].startsWith("{")?JSON.parse(process.argv[2]):{};const params={...cur.params,...over};
   const RR=readJSON("data/engine/models/top10rule.json"),liveT=RR&&RR.versions.find(v=>v.id===RR.current);
-  const t0=Date.now(),R=run(params,{version:cur.version,top10Live:liveT?{margin:liveT.margin,shrink:liveT.shrink}:null});writeJSON("data/engine/backtest.json",R.out);writeJSON("data/engine/fit.json",R.fit);
+  const t0=Date.now(),R=run(params,{version:cur.version,top10Live:liveT?{margin:liveT.margin,shrink:liveT.shrink,...(liveT.rel?{rel:liveT.rel}:{})}:null});writeJSON("data/engine/backtest.json",R.out);writeJSON("data/engine/fit.json",R.fit);
   if(!process.argv.includes("--quiet")){const o=R.out;console.log(JSON.stringify({secs:((Date.now()-t0)/1000).toFixed(1),lines:o.lines,prob:o.probability.all,proj:o.projection.pts,w:o.ensembleWeights,bets:o.bets.byGrade,
     blend:Object.fromEntries(Object.entries(o.blendNow).map(([k,v])=>[k,[v.a,v.b,v.c,v.cZ]])),rank:o.rankCheck},null,1))}}

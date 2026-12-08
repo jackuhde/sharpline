@@ -10,11 +10,11 @@ import {readJSON,writeJSON} from "./core.mjs";
 const F="data/engine/models/top10rule.json",B=readJSON("data/engine/backtest.json"),now=new Date().toISOString();
 const R=readJSON(F)||{current:"r1",versions:[{id:"r1",created:now,margin:0,shrink:1,parent:null,reason:"Dec 2 rule: rank by calibrated chance against the price, no projection margin",evidence:null}],checks:[]};
 const T=B&&B.top10Tuning;if(!T){console.log("no top10Tuning in backtest.json");process.exit(0)}
-const live=R.versions.find(v=>v.id===R.current),key=v=>`m${v.margin}k${v.shrink}`,wf=T.walkForward,z=wf.se>0?wf.dailyDiff/wf.se:0;
+const live=R.versions.find(v=>v.id===R.current),key=v=>v.rel?`r${v.rel}k${v.shrink}`:`m${v.margin}k${v.shrink}`,wf=T.walkForward,z=wf.se>0?wf.dailyDiff/wf.se:0;
 const ok=T.best.key!==key(live)&&wf.days>=10&&wf.dailyDiff>0&&z>=1&&wf.selected.roi.mean>wf.live.roi.mean;
 const check={date:now,live:key(live),best:T.best.key,testDays:wf.days,unitsPerDayBetter:wf.dailyDiff,se:wf.se,z:+z.toFixed(2),
   selectedRoi:wf.selected.roi.mean,liveRoi:wf.live.roi.mean,changed:ok};
-if(ok){const id="r"+(R.versions.length+1);R.versions.push({id,created:now,margin:T.best.margin,shrink:T.best.shrink,parent:live.id,
+if(ok){const id="r"+(R.versions.length+1);R.versions.push({id,created:now,margin:T.best.margin,...(T.best.rel?{rel:T.best.rel}:{}),shrink:T.best.shrink,parent:live.id,
   reason:`walk-forward over ${wf.days} test days: ${wf.dailyDiff>0?"+":""}${wf.dailyDiff} units a day better than ${key(live)} (z ${z.toFixed(2)}), ROI ${(wf.selected.roi.mean*100).toFixed(1)}% vs ${(wf.live.roi.mean*100).toFixed(1)}%`,
   evidence:{walkForward:wf,variant:T.variants[T.best.key]}});R.current=id;console.log("Top 10 rule changed to",id,T.best.key)}
 else console.log(`Top 10 rule stays ${live.id} (${key(live)}); best ${T.best.key}, ${wf.days} test days, ${wf.dailyDiff} units/day, z ${z.toFixed(2)}`);
