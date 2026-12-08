@@ -1,39 +1,43 @@
 name: Pregame prop snapshot
 on:
   schedule:
-    - cron: "11 13,15,17,19,20,21,22,23 * * *"   # 8 AM to 6 PM Eastern (standard time); early runs cover weekend matinee slates; extra runs because GitHub drops some scheduled runs
+    - cron: "11 13,15,17,19,20,21,22,23 * * *"   # 8 AM to 6 PM Eastern (standard time); extra runs because GitHub drops some scheduled runs
     - cron: "41 0,1,2 * * *"
+  # GitHub's scheduler can skip every run for hours (Dec 7: none from 11 AM to 10 PM Eastern, so Monday's NBA Top 10 was never
+  # saved). So this job also starts whenever the game-model, matchup-stats or NFL data jobs finish, and after its first pass it
+  # waits for today's save window if one opens within 5 hours and runs again inside it (see scripts/engine/nextfreeze.mjs).
+  workflow_run:
+    workflows: ["Game model", "Opponent vs position stats", "NFL data"]
+    types: [completed]
   workflow_dispatch:
   push:
-    paths: ["scripts/snapshot-pregame.mjs", "scripts/engine/daily.mjs", ".github/workflows/pregame.yml"]
+    paths: ["scripts/snapshot-pregame.mjs", "scripts/engine/daily.mjs", "scripts/pregame-run.sh", "scripts/engine/nextfreeze.mjs", ".github/workflows/pregame.yml"]
 permissions:
   contents: write
 concurrency: pregame
 jobs:
   snap:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 345
+    env:
+      REF: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node scripts/snapshot-pregame.mjs
-      - name: Last snapshot before tip, for the Tracker's beat-the-close check until the close is in
-        run: node scripts/closing.mjs
-      - name: Independent AI lines, pick ledger and Top 10
-        run: node scripts/engine/daily.mjs
-      - name: Game Top 10 (freezes once within 6 hours of the first tip) and grading of finished games
-        run: node scripts/engine/gametop.mjs && node scripts/engine/gametop.mjs --sport=nfl
       - run: npm ci --no-audit --no-fund
-      - name: NFL Prop Top 10 (frozen each game day, graded the morning after)
-        run: node scripts/engine/nfltop.mjs
-      - name: Commit if changed
+      - name: Pregame pass (snapshot, AI lines and Prop Top 10, Game Top 10, NFL Prop Top 10) and save
         run: |
           git config user.name "sharpline-bot"
           git config user.email "sharpline-bot@users.noreply.github.com"
-          git add data/pregame data/engine data/closing
-          git diff --cached --quiet && exit 0
-          git commit -m "Pregame prop snapshot"
-          # another job may push at the same moment: retry, keeping the copy already saved on conflict (frozen lists are first-writer-wins)
-          for i in 1 2 3 4 5; do git rebase --abort 2>/dev/null || true; git pull --rebase -X ours -q origin "${{ github.ref_name }}" && git push -q origin "HEAD:${{ github.ref_name }}" && exit 0; sleep $((i*7)); done; exit 1
+          bash scripts/pregame-run.sh
+      - name: If a Top 10 still needs saving today, wait for its window and run again (up to 3 more passes)
+        run: |
+          for pass in 1 2 3; do
+            w=$(node scripts/engine/nextfreeze.mjs)
+            if [ "$w" -lt 0 ]; then echo "Nothing waiting to be saved in the next 5 hours."; exit 0; fi
+            echo "Waiting $((w/60)) minutes for the save window (pass $pass)"; sleep "$w"
+            git pull --rebase -q origin "$REF" || true
+            bash scripts/pregame-run.sh
+          done
