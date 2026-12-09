@@ -8,7 +8,8 @@
 //  4. Promote only if the rule passes. Every promotion or revert writes a new version entry; old entries are never edited.
 //  5. Revert: the current version is re-checked against its parent on the held-out weeks under the same rule, and from the
 //     live record (data/engine/audit.json, shadow predictions). If it fails, the parent's parameters return as a new version.
-// Usage: node scripts/engine/improve.mjs [--force]  (runs Mondays from the props-history workflow)
+// Usage: node scripts/engine/improve.mjs [--force]  (runs every morning from the props-history workflow with --force since Dec 9;
+// without --force it runs only on Mondays)
 import {E,readJSON,writeJSON,loadParams,ll} from "./core.mjs";import {run} from "./backtest.mjs";
 const REG="data/engine/models/registry.json",HELD=3;
 const reg=readJSON(REG)||{current:"v1",versions:[{id:"v1",created:new Date().toISOString(),params:{...E.DEFAULTS},parent:null,reason:"initial independent engine",evidence:null}]};

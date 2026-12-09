@@ -44,9 +44,9 @@ jobs:
       - name: Closing lines for the Tracker's beat-the-close check
         if: steps.done.outputs.skip != '1'
         run: node scripts/closing.mjs
-      - name: Grade the AI ledger and Top 10, self-improve (Mondays), refit the engine, and re-tune the Top 10 rule
+      - name: Grade, test engine changes (nightly), refit, re-tune the Top 10 rule, and write the postgame audit
         if: steps.done.outputs.skip != '1'
-        run: node scripts/engine/grade.mjs && node scripts/engine/improve.mjs && node scripts/engine/backtest.mjs --quiet && node scripts/engine/top10rule.mjs
+        run: node scripts/engine/grade.mjs && node scripts/engine/improve.mjs --force && node scripts/engine/backtest.mjs --quiet && node scripts/engine/top10rule.mjs && node scripts/engine/postmortem.mjs
       - name: Commit if changed
         if: steps.done.outputs.skip != '1'
         run: |

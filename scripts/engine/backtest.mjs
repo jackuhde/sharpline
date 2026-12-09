@@ -78,7 +78,7 @@ export function run(params,opt={}){
     const res=y==null?"P":(R.side==="o"?y:1-y)?"W":"L",pl=res==="P"?0:res==="W"?M.dec(R.price)-1:-1;
     let clv=null;if(e.close&&e.close.l===e.open.l){clv=(R.side==="o"?e.close.pm:1-e.close.pm)-(R.side==="o"?e.open.pm:1-e.open.pm)}
     const ai=PC.decide({pOver:e.open.p,push:e.open.push,over:e.open.o,under:e.open.u}),rk=PC.decide({pOver:e.open.rank,push:e.open.push,over:e.open.o,under:e.open.u});
-    return{d:e.d,w:e.w,name:e.name,ath:e.ath,st:e.st,line:e.open.l,side:R.side,price:R.price,p:R.pCond,ev:R.ev,res,pl,clv,act:e.act,median:e.median,mean:e.mean,pm:e.open.pm,
+    return{agreeO:e.models?["A","B","C","D"].filter(k=>e.models[k]!=null&&e.models[k]>e.open.l).length:null,agreeU:e.models?["A","B","C","D"].filter(k=>e.models[k]!=null&&e.models[k]<e.open.l).length:null,d:e.d,w:e.w,name:e.name,ath:e.ath,st:e.st,line:e.open.l,side:R.side,price:R.price,p:R.pCond,ev:R.ev,res,pl,clv,act:e.act,median:e.median,mean:e.mean,pm:e.open.pm,
       cal:{side:rk.side,price:rk.price,p:rk.pCond,ev:rk.ev,res:y==null?"P":(rk.side==="o"?y:1-y)?"W":"L",pl:y==null?0:(rk.side==="o"?y:1-y)?M.dec(rk.price)-1:-1,clv:e.close&&e.close.l===e.open.l?(rk.side==="o"?e.close.pm:1-e.close.pm)-(rk.side==="o"?e.open.pm:1-e.open.pm):null},
       ai:{side:ai.side,price:ai.price,p:ai.pCond,ev:ai.ev,res:y==null?"P":(ai.side==="o"?y:1-y)?"W":"L",clv:e.close&&e.close.l===e.open.l?(ai.side==="o"?e.close.pm:1-e.close.pm)-(ai.side==="o"?e.open.pm:1-e.open.pm):null}}});
   picks.forEach(p=>{p.ai.pl=p.ai.res==="P"?0:p.ai.res==="W"?M.dec(p.ai.price)-1:-1});
@@ -106,10 +106,12 @@ export function run(params,opt={}){
      before it, compared day by day with the live variant over the same weeks. scripts/engine/top10rule.mjs decides. */
   /* margins in points favor big combo lines (1.5 is nothing on a 35.5 PRA but a lot on a 3.5 assist line), so the projection
      margin is also tried as a share of the line (rel 5/10/15/20%); Dec 8, after a 9-1 night carried by small-line assist Overs */
-  const T10V=[];for(const shrink of [1,.75,.5,.25]){for(const margin of [0,.5,1,1.5,2])T10V.push({margin,shrink});for(const rel of [.05,.1,.15,.2])T10V.push({margin:0,rel,shrink})}
-  const vKey=v=>v.rel?`r${v.rel}k${v.shrink}`:`m${v.margin}k${v.shrink}`;
+  /* Dec 9 postmortem: two more knobs. agree = all four sub-models (A-D) on the pick's side (live picks where only most of
+     them agreed won 44% against 52% predicted); noTpm = leave out 3-pointers (live 44% against 50% predicted; season ROI -7%). */
+  const T10V=[];for(const shrink of [1,.75,.5,.25])for(const agree of [false,true])for(const noTpm of [false,true]){for(const margin of [0,.5,1,1.5,2])T10V.push({margin,shrink,agree,noTpm});for(const rel of [.05,.1,.15,.2])T10V.push({margin:0,rel,shrink,agree,noTpm})}
+  const vKey=v=>(v.rel?`r${v.rel}k${v.shrink}`:`m${v.margin}k${v.shrink}`)+(v.agree?"-agree":"")+(v.noTpm?"-no3pm":"");
   const t10=(a,v)=>{const seen=new Set(),top=[];a.map(p=>{const c=p.cal;if(c.price==null||p.mean==null)return null;const q=c.side==="o"?p.pm:1-p.pm,pa=q+v.shrink*(c.p-q),gap=c.side==="o"?p.mean-p.line:p.line-p.mean;
-      return{...c,ath:p.ath,d:p.d,w:p.w,line:p.line,ev2:pa*M.dec(c.price)-1,gap}}).filter(x=>x&&x.p>=.4&&x.p<=.6&&x.price>=-150&&x.price<=150&&x.gap>=v.margin&&(!v.rel||x.gap>=v.rel*x.line))
+      return{...c,ath:p.ath,d:p.d,w:p.w,line:p.line,st:p.st,agree:c.side==="o"?p.agreeO:p.agreeU,ev2:pa*M.dec(c.price)-1,gap}}).filter(x=>x&&x.p>=.4&&x.p<=.6&&x.price>=-150&&x.price<=150&&x.gap>=v.margin&&(!v.rel||x.gap>=v.rel*x.line)&&(!v.agree||x.agree===4)&&(!v.noTpm||x.st!=="tpm"))
     .sort((x,y)=>y.ev2-x.ev2).forEach(x=>{if(top.length>=10||seen.has(x.ath))return;seen.add(x.ath);top.push(x)});return top};
   const T10=Object.fromEntries(T10V.map(v=>[vKey(v),Object.values(byDay).flatMap(a=>t10(a,v))]));
   const units=(a)=>a.reduce((s,x)=>s+x.pl,0);
@@ -143,6 +145,6 @@ export function run(params,opt={}){
 if(process.argv[1]&&process.argv[1].endsWith("backtest.mjs")){
   const cur=loadParams(),over=process.argv[2]&&process.argv[2].startsWith("{")?JSON.parse(process.argv[2]):{};const params={...cur.params,...over};
   const RR=readJSON("data/engine/models/top10rule.json"),liveT=RR&&RR.versions.find(v=>v.id===RR.current);
-  const t0=Date.now(),R=run(params,{version:cur.version,top10Live:liveT?{margin:liveT.margin,shrink:liveT.shrink,...(liveT.rel?{rel:liveT.rel}:{})}:null});writeJSON("data/engine/backtest.json",R.out);writeJSON("data/engine/fit.json",R.fit);
+  const t0=Date.now(),R=run(params,{version:cur.version,top10Live:liveT?{margin:liveT.margin,shrink:liveT.shrink,...(liveT.rel?{rel:liveT.rel}:{}),agree:!!liveT.agree,noTpm:!!liveT.noTpm}:null});writeJSON("data/engine/backtest.json",R.out);writeJSON("data/engine/fit.json",R.fit);
   if(!process.argv.includes("--quiet")){const o=R.out;console.log(JSON.stringify({secs:((Date.now()-t0)/1000).toFixed(1),lines:o.lines,prob:o.probability.all,proj:o.projection.pts,w:o.ensembleWeights,bets:o.bets.byGrade,
     blend:Object.fromEntries(Object.entries(o.blendNow).map(([k,v])=>[k,[v.a,v.b,v.c,v.cZ]])),rank:o.rankCheck},null,1))}}
