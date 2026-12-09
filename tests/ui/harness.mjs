@@ -5,6 +5,7 @@ import fs from "fs";import path from "path";import crypto from "crypto";import {
 import {JSDOM,ResourceLoader,VirtualConsole} from "jsdom";
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../..");const SITE="https://jackuhde.github.io/sharpline/";
 export const FIX=path.join(ROOT,"tests/fixtures/slate");
+const PINNED=["data/engine/lines/latest.json"];
 const keyOf=u=>{const x=new URL(u);["t","v","_"].forEach(k=>x.searchParams.delete(k));return crypto.createHash("sha1").update(x.toString()).digest("hex").slice(0,16)};
 class Loader extends ResourceLoader{fetch(url){if(url.startsWith(SITE)){const p=path.join(ROOT,new URL(url).pathname.replace("/sharpline/",""));return Promise.resolve(fs.existsSync(p)?fs.readFileSync(p):Buffer.from(""))}return Promise.resolve(Buffer.from(""))}}
 export async function boot(o={}){const record=!!process.env.RECORD,meta=fs.existsSync(path.join(FIX,"meta.json"))?JSON.parse(fs.readFileSync(path.join(FIX,"meta.json"),"utf8")):null;
@@ -19,7 +20,11 @@ export async function boot(o={}){const record=!!process.env.RECORD,meta=fs.exist
       w.scrollTo=()=>{};w.matchMedia=w.matchMedia||(()=>({matches:false,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){}}));
       w.HTMLElement.prototype.scrollIntoView=function(){};w.requestAnimationFrame=f=>setTimeout(f,0);
       w.fetch=async(u,opt)=>{const url=new URL(String(u),SITE).toString();const id={};pending.add(id);
-        try{if(url.startsWith(SITE)){const p=path.join(ROOT,new URL(url).pathname.replace("/sharpline/",""));if(!fs.existsSync(p))return new w.Response("",{status:404});return new w.Response(fs.readFileSync(p,"utf8"),{status:200,headers:{"content-type":"application/json"}})}
+        try{if(url.startsWith(SITE)){const rel=new URL(url).pathname.replace("/sharpline/",""),pin=path.join(FIX,"local",rel);
+          /* files that change every day are pinned to the recorded slate (tests/fixtures/slate/local/), so the result does not
+             depend on what the live pipeline committed last (Dec 9 2026: an empty pregame lines file blanked the Board) */
+          if(PINNED.includes(rel)){if(record){fs.mkdirSync(path.dirname(pin),{recursive:true});fs.copyFileSync(path.join(ROOT,rel),pin)}if(fs.existsSync(pin))return new w.Response(fs.readFileSync(pin,"utf8"),{status:200,headers:{"content-type":"application/json"}})}
+          const p=path.join(ROOT,rel);if(!fs.existsSync(p))return new w.Response("",{status:404});return new w.Response(fs.readFileSync(p,"utf8"),{status:200,headers:{"content-type":"application/json"}})}
           const f=path.join(FIX,keyOf(url)+".json");
           if(!record){if(fs.existsSync(f))return new w.Response(fs.readFileSync(f,"utf8"),{status:200});missing++;throw new w.TypeError("offline fixture: "+url)}
           const r=await fetch(url);const t=await r.text();if(r.ok)fs.writeFileSync(f,t);return new w.Response(t,{status:r.status})}
