@@ -23,12 +23,12 @@ const M=readJSON(`data/${SPORT}/gamemodel.json`);const games=await board(today);
 /* NBA (Dec 11 2026): regulars Out or Doubtful -> the missing-players adjustment (data/nba/gamemodel.json inj), when its test
    switched it on. GT_INJ (test hook) is a JSON list of athlete ids to treat as out. */
 const NBAINJ=SPORT==="nba"&&M.inj&&M.inj.on&&M.inj.teams;
-let INJ={};if(process.env.GT_INJ)JSON.parse(process.env.GT_INJ).forEach(id=>INJ[id]="Out");
+let INJ={};const INJN={};if(process.env.GT_INJ)JSON.parse(process.env.GT_INJ).forEach(id=>INJ[id]="Out");
 else if(((SPORT==="nfl"&&M.qb&&M.qb.on)||NBAINJ)&&!process.env.GT_SCOREBOARD){try{const j=await (await fetch(`${BASE}/injuries`)).json();(j.injuries||[]).forEach(t=>(t.injuries||[]).forEach(i=>{const href=((i.athlete||{}).links||[]).map(l=>l.href).find(x=>/\/id\/\d+/.test(x||""))||"",m=href.match(/\/id\/(\d+)/);
-  if(m&&/^out|injured reserve|^ir|suspend|doubt/i.test(i.status||""))INJ[m[1]]=i.status}))}catch(e){console.log("injuries unavailable")}}
+  if(m&&/^out|injured reserve|^ir|suspend|doubt/i.test(i.status||"")){INJ[m[1]]=i.status;INJN[m[1]]=(i.athlete||{}).displayName}}))}catch(e){console.log("injuries unavailable")}}
 const proj=(h,a)=>{const H=M.R[h],A=M.R[a];if(!H||!A)return null;let hs=M.avg+M.hfa/2+H[0]-A[1],as=M.avg-M.hfa/2+A[0]-H[1];const qbOut=[];
   if(SPORT==="nfl"&&M.qb&&M.qb.on){const o=t=>{const id=M.qb.usual&&M.qb.usual[t];return id&&INJ[id]};if(o(h)){hs+=M.qb.beta;qbOut.push(h)}if(o(a)){as+=M.qb.beta;qbOut.push(a)}}
-  const injOut=[];if(NBAINJ){const x=t=>(M.inj.teams[t]||[]).reduce((q,r)=>{const out=!!INJ[r.id];if(out&&r.rate>=.5)injOut.push(r.name||r.id);return q+r.v*(r.rate-(out?0:1))},0),xh=x(h),xa=x(a);
+  const injOut=[];if(NBAINJ){const x=t=>(M.inj.teams[t]||[]).reduce((q,r)=>{const out=!!INJ[r.id];if(out&&r.rate>=.5)injOut.push(r.name||INJN[r.id]||"a regular");return q+r.v*(r.rate-(out?0:1))},0),xh=x(h),xa=x(a);
     hs+=M.inj.bo*xh+M.inj.bp*xa;as+=M.inj.bo*xa+M.inj.bp*xh}
   return{m:hs-as,t:hs+as,hs,as,qbOut,injOut}};
 const all=[],skipped=[];

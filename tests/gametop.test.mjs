@@ -61,7 +61,7 @@ fs.rmSync(tmp,{recursive:true,force:true});
   const A0=go({}),c0=A0.find(c=>(M.inj.teams[c.home]||[]).length),R=[...M.inj.teams[c0.home]].sort((a,b)=>b.v*b.rate-a.v*a.rate)[0];
   const A1=go({GT_INJ:JSON.stringify([R.id])}),c1=A1.find(c=>c.gid===c0.gid);
   t("NBA: a regular out lowers his team's projected score by beta x his scoring",c1&&Math.abs((c0.hs-c1.hs)-(-M.inj.bo*R.v))<.11,{before:c0.hs,after:c1&&c1.hs,v:R.v,bo:M.inj.bo});
-  t("NBA: the pick names the player out",A1.filter(c=>c.gid===c0.gid).every(c=>c.injOut&&c.injOut.includes(R.name||R.id)));
+  t("NBA: the pick names the player out",A1.filter(c=>c.gid===c0.gid).every(c=>c.injOut&&c.injOut.includes(R.name||"a regular")));
   t("NBA: no one out, no names",A0.every(c=>!c.injOut));fs.rmSync(tmp3,{recursive:true,force:true})}}
 /* NFL: same rule and files, in their own folder */
 {const tmp2=fs.mkdtempSync(path.join(os.tmpdir(),"gtn-"));execFileSync("node",["scripts/engine/gametop.mjs","--sport=nfl","2026-12-06"],{env:{...process.env,GT_OUT:tmp2,GT_SCOREBOARD:"tests/fixtures/slate/04efd9e1af593598.json",GT_NOW:"2026-12-06T13:00:00Z"}});
