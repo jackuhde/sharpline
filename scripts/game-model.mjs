@@ -42,11 +42,28 @@ function predict(M,h,a){const H=M.R[h],A=M.R[a];if(!H||!A)return null;const hs=M
 const usualQB=(prior,team)=>{const c={},last={};prior.forEach(x=>{const q=x.h===team?x.qh:x.a===team?x.qa:null;if(q){c[q]=(c[q]||0)+1;last[q]=x.d}});
   const e=Object.entries(c).sort((a,b)=>b[1]-a[1]||(last[b[0]]>last[a[0]]?1:-1))[0];return e&&e[1]>=2?e[0]:null};
 const QBA={on:sport==="nfl"};
-function walk(hl,qbOn){const rows=[];for(let i=CFG.burn;i<G.length;i++){const g=G[i];const prior=G.filter(x=>x.d<g.d);if(prior.length<CFG.burn)continue;let P=predict(fit(prior,hl),g.h,g.a);if(!P)continue;
+/* NBA missing players (Dec 11 2026). Box scores (data/dvp-games.json) say who played. For each team-game, each regular (3+ of
+   the team's last 10 games, 15+ minutes a game) adds his points a game times (how often he played in those 10 games minus
+   whether he plays now). Positive = more of the usual scoring sits than the ratings were built on; negative = someone is
+   back from an absence. Its effect on the team's own score and on the opponent's (beta) is fitted on earlier games only,
+   shrunk toward 0 and used only once 60 earlier games are in, and switched on only if it lowers the walk-forward error of margins and totals on the later half of tested
+   games. Live, "plays now" = not Out or Doubtful on ESPN's injury report. GM_INJ=off turns it off (for comparisons). */
+const INJA={on:false};let BOX=null;if(sport==="nba"){try{BOX=JSON.parse(fs.readFileSync("data/dvp-games.json","utf8")).games}catch(e){}}
+const IK=10,IMIN=15,ILAM=50;
+const boxOf=(g,t)=>{const b=BOX&&BOX[g.id];if(!b)return null;const sd=t===g.h?1:0;return new Map(b.p.filter(p=>p[0]===sd).map(p=>[p[1],p]))};
+function regulars(before,t){const prev=[];for(let j=before.length-1;j>=0&&prev.length<IK;j--){const x=before[j];if(x.h===t||x.a===t){const pp=boxOf(x,t);if(pp)prev.push(pp)}}
+  if(prev.length<5)return[];const agg=new Map();prev.forEach(pp=>pp.forEach((p,id)=>{const a=agg.get(id)||{c:0,v:0,m:0};a.c++;a.v+=p[5];a.m+=p[4];agg.set(id,a)}));
+  return[...agg].filter(([id,a])=>a.c>=3&&a.m/a.c>=IMIN).map(([id,a])=>({id,v:+(a.v/a.c).toFixed(1),rate:+(a.c/prev.length).toFixed(2)}))}
+const missX=(regs,plays)=>regs.reduce((s,r)=>s+r.v*(r.rate-(plays(r.id)?1:0)),0);
+const MXC={};const missOf=(g,prior)=>{if(MXC[g.id])return MXC[g.id];const bh=boxOf(g,g.h),ba=boxOf(g,g.a);
+  return MXC[g.id]=bh&&ba?{h:missX(regulars(prior,g.h),id=>bh.has(id)),a:missX(regulars(prior,g.a),id=>ba.has(id))}:{h:0,a:0}};
+const injBeta=E=>{let oo=0,oy=0,pp=0,py=0;E.forEach(e=>{[[e.xh,e.xa,e.g.hs-e.raw.hs],[e.xa,e.xh,e.g.as-e.raw.as]].forEach(([o,q,y])=>{oo+=o*o;oy+=o*y;pp+=q*q;py+=q*y})});return{bo:oy/(oo+ILAM),bp:py/(pp+ILAM)}};
+function walk(hl,qbOn,injOn){const rows=[];for(let i=CFG.burn;i<G.length;i++){const g=G[i];const prior=G.filter(x=>x.d<g.d);if(prior.length<CFG.burn)continue;let P=predict(fit(prior,hl),g.h,g.a);if(!P)continue;
     let bh=0,ba=0;if(sport==="nfl"){const uh=usualQB(prior,g.h),ua=usualQB(prior,g.a);bh=uh&&g.qh&&g.qh!==uh?1:0;ba=ua&&g.qa&&g.qa!==ua?1:0}
     const raw=P;if(qbOn&&(bh||ba)){const earlier=rows.filter(r=>r.g.d<g.d);let sr=0,nb=0;earlier.forEach(r=>{if(r.bh){sr+=r.g.hs-r.raw.hs;nb++}if(r.ba){sr+=r.g.as-r.raw.as;nb++}});const beta=sr/(nb+8);
       const hs=P.hs+beta*bh,as=P.as+beta*ba;P={hs,as,m:hs-as,t:hs+as}}
-    rows.push({g,P,raw,bh,ba,mar:g.hs-g.as,tot:g.hs+g.as})}return rows}
+    let xh=0,xa=0;if(injOn){const X=missOf(g,prior);xh=X.h;xa=X.a;const Eg=rows.filter(r=>r.g.d<g.d),B=Eg.length>=60?injBeta(Eg):{bo:0,bp:0};const hs=P.hs+B.bo*xh+B.bp*xa,as=P.as+B.bo*xa+B.bp*xh;P={hs,as,m:hs-as,t:hs+as}}
+    rows.push({g,P,raw,bh,ba,xh,xa,mar:g.hs-g.as,tot:g.hs+g.as})}return rows}
 const mae=a=>a.length?a.reduce((s,v)=>s+Math.abs(v),0)/a.length:null;
 /* choose HL on the first half of tested games only */
 const cand=CFG.hls.map(hl=>{const r=walk(hl),half=r.slice(0,Math.floor(r.length/2));return{hl,rows:r,score:mae(half.map(x=>x.mar-x.P.m))+mae(half.map(x=>x.tot-x.P.t))}});
@@ -57,6 +74,14 @@ if(sport==="nfl"){const withQB=walk(best.hl,true),half=r=>r.slice(Math.floor(r.l
   /* each team's usual starter now, for the live adjustment */
   QBA.usual=Object.fromEntries([...new Set(G.flatMap(g=>[g.h,g.a]))].map(t=>[t,usualQB(G,t)]));
   QBA.note=`A team starting someone other than its usual QB scores ${Math.abs(QBA.beta)} points ${QBA.beta<0?"fewer":"more"} than its rating says (fitted on ${n} backup starts, shrunk toward 0). ${QBA.on?"On: it lowered the walk-forward error of margins and totals":"Off: it didn't lower the walk-forward error"} (${QBA.errBefore} to ${QBA.errAfter} on the later half of tested games).`}
+if(sport==="nba"&&BOX){const withI=walk(best.hl,false,true),half=r=>r.slice(Math.floor(r.length/2)),eM=r=>mae(r.map(x=>x.mar-x.P.m)),eT=r=>mae(r.map(x=>x.tot-x.P.t));
+  const B=injBeta(withI);Object.assign(INJA,{bo:+B.bo.toFixed(4),bp:+B.bp.toFixed(4),k:IK,minMin:IMIN,
+    errBefore:{margin:+eM(half(rows)).toFixed(3),total:+eT(half(rows)).toFixed(3)},errAfter:{margin:+eM(half(withI)).toFixed(3),total:+eT(half(withI)).toFixed(3)},tested:half(withI).length});
+  INJA.on=process.env.GM_INJ!=="off"&&INJA.errAfter.margin+INJA.errAfter.total<INJA.errBefore.margin+INJA.errBefore.total;if(INJA.on)rows=withI;
+  /* each team's regulars now, with names from the prop ledger, for the live adjustment */
+  const NM={};try{for(const f of fs.readdirSync("data/engine/picks").sort().slice(-21)){const d=JSON.parse(fs.readFileSync("data/engine/picks/"+f,"utf8"));Object.values(d.games||{}).forEach(x=>(x.picks||[]).forEach(p=>{if(p.ath&&p.name)NM[p.ath]=p.name}))}}catch(e){}
+  INJA.teams=Object.fromEntries([...new Set(G.flatMap(g=>[g.h,g.a]))].map(t=>[t,regulars(G,t).map(r=>({...r,name:NM[r.id]||null}))]));
+  INJA.note=`Each point a game of a regular's usual scoring that sits changes his team's score by ${INJA.bo} and the opponent's by ${INJA.bp} (fitted on earlier games, shrunk toward 0). ${INJA.on?"On":"Off"}: walk-forward error on the later half of tested games, margin ${INJA.errBefore.margin} to ${INJA.errAfter.margin}, total ${INJA.errBefore.total} to ${INJA.errAfter.total}.`}
 /* uncertainty: walk-forward residual spread from earlier games (default until 40 games are in) */
 const sdBefore=(i,f,d)=>{const a=rows.slice(0,i).map(f);if(a.length<40)return d;return Math.sqrt(a.reduce((s,v)=>s+v*v,0)/a.length)};
 rows.forEach((r,i)=>{r.sdM=sdBefore(i,x=>x.mar-x.P.m,sport==="nfl"?13.5:14);r.sdT=sdBefore(i,x=>x.tot-x.P.t,sport==="nfl"?10:19)});
@@ -79,7 +104,7 @@ const MK={spread:r=>r.g.sp==null||r.mar+r.g.sp===0?null:{pm:.5,pModel:Phi((r.P.m
   ml:r=>r.g.mlh==null||r.g.mla==null||r.mar===0?null:{pm:devig(r.g.mlh,r.g.mla),pModel:Phi(r.P.m/r.sdM),y:r.mar>0?1:0}};
 const ci=a=>{const n=a.length;if(!n)return{n:0,mean:null,lo:null,hi:null};const m=a.reduce((s,v)=>s+v,0)/n,sd=n>1?Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(n-1)):0,h=1.96*sd/Math.sqrt(n);return{n,mean:+m.toFixed(4),lo:+(m-h).toFixed(4),hi:+(m+h).toFixed(4)}};
 const llOf=(p,y)=>{p=Math.min(1-1e-9,Math.max(1e-9,p));return-(y?Math.log(p):Math.log(1-p))};
-const out={sport,qb:sport==="nfl"?QBA:undefined,updated:new Date().toISOString(),method:"walk-forward: ratings, half-life, spreads and the market blend use earlier games only; scored against DraftKings' closing line",
+const out={sport,qb:sport==="nfl"?QBA:undefined,inj:sport==="nba"&&BOX?INJA:undefined,updated:new Date().toISOString(),method:"walk-forward: ratings, half-life, spreads and the market blend use earlier games only; scored against DraftKings' closing line",
   halfLife:{chosen:best.hl,candidates:cand.map(c=>({hl:c.hl,firstHalfMae:+c.score.toFixed(2)})),note:"chosen on the first half of tested games only"},games:G.length,tested:rows.length,limits:LIMITS,markets:{}};
 for(const [mk,f] of Object.entries(MK)){const S=[];rows.forEach(r=>{const s=f(r);if(s)S.push({...s,r})});
   S.forEach((s,i)=>{s.B=fitBlend(S.slice(0,i));s.pf=blend(s.B,s.pm,s.pModel)});
