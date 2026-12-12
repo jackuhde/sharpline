@@ -46,7 +46,7 @@ jobs:
         run: node scripts/closing.mjs
       - name: Grade, test engine changes (nightly), refit, re-tune the Top 10 rule, and write the postgame audit
         if: steps.done.outputs.skip != '1'
-        run: node scripts/engine/grade.mjs && node scripts/engine/improve.mjs --force && node scripts/engine/backtest.mjs --quiet && node scripts/engine/top10rule.mjs && node scripts/engine/postmortem.mjs
+        run: node scripts/engine/grade.mjs && node scripts/engine/improve.mjs --force && node scripts/engine/backtest.mjs --quiet && node scripts/engine/top10rule.mjs && node scripts/engine/postmortem.mjs && node scripts/engine/bestbets.mjs && node scripts/engine/bestbets.mjs --season
       - name: Commit if changed
         if: steps.done.outputs.skip != '1'
         run: |

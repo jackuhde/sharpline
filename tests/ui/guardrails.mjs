@@ -15,6 +15,15 @@ async function view(H,v,label){H.w.go(v);await H.settle(600,15000);const s=vis(H
   for(const v of ["top","props","lines","track","more"])await view(H,v,"NBA");
   /* model-only view */
   w.go("top");await H.settle(300,5000);const mb=doc.querySelector('[data-bview="model"]');if(mb){mb.click();await H.settle(600,8000);const s=doc.getElementById("modelOnly").textContent;t("NBA model-only: no undefined/NaN/null",!words(s).length,words(s).slice(0,3));doc.querySelector('[data-bview="bets"]').click()}
+  /* Best Bets (Dec 12 2026): both tabs render, every listed straight is validated and positive at the low end, or the empty state says why */
+  {const bb=doc.querySelector('[data-bview="best"]');t("Board has a Best Bets tab",!!bb);if(bb){bb.click();await H.settle(500,8000);const el=doc.getElementById("bestBets"),s=el.textContent;
+    t("Best Bets: Straight Bets and Parlays tabs",/Straight Bets/.test(s)&&/Parlays/.test(s));t("Best Bets: no undefined/NaN/null",!words(s).length,words(s).slice(0,3));
+    const R=w.eval("SLBest.build([...BestUI.nbaCands(),...BestUI.nflCands()])");
+    t("Best Bets: every straight is validated with a positive low-end EV",R.straights.every(b=>b.validated&&b.evLo>0));
+    t("Best Bets: an empty list explains itself",R.straights.length>0||/No straight bets qualify/.test(s));
+    doc.querySelector('[data-bbtab="parlay"]').click();await H.settle(200,3000);const s2=doc.getElementById("bestBets").textContent;
+    t("Best Bets: parlays tab shows parlays or says why none qualify",/-leg parlay/.test(s2)||/No parlays qualify/.test(s2));t("Best Bets parlays: no undefined/NaN/null",!words(s2).length,words(s2).slice(0,3));
+    doc.querySelector('[data-bview="bets"]').click()}}
   /* counts */
   w.go("top");await H.settle(300,5000);const C=w.eval("topItems.counts");
   if(C){t("counts: priced + unpriced = props",C.priced+C.unpriced===C.props,C);t("counts: subsets in order",C.props<=C.markets&&C.posEV<=C.priced&&C.qualified<=C.priced&&C.shown<=C.qualified,C)}

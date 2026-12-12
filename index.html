@@ -408,6 +408,11 @@ header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,rgba(7
 .tlead{margin:4px 2px 10px;font:600 14px/1.5 Archivo;color:var(--mute)}.tlead b{color:var(--ink);font-size:16px}.why-d{display:inline}.why-d summary{display:inline;color:var(--acc);cursor:pointer;font-weight:800}.why-d p{margin:8px 0 0;font:600 13px/1.55 Archivo}
 .cta{display:flex;gap:8px;margin:6px 0 14px}.cta-b{flex:1;padding:13px;border-radius:12px;border:0;background:var(--acc);color:#14120c;font:900 14px Archivo;cursor:pointer}.cta-b.sec{background:var(--s2);color:var(--ink);border:1px solid var(--line2)}
 details.closest{margin:16px 0;opacity:.75}details.closest summary{font:800 13px Archivo;color:var(--mute);cursor:pointer;padding:8px 2px}
+.bb-card{background:var(--s1);border:1px solid var(--line2);border-radius:14px;padding:12px;margin:0 0 10px}.bb-top{display:flex;gap:10px;align-items:center}.bb-h{flex:1;min-width:0}.bb-h b{display:block;font:800 14px Archivo}.bb-h small{color:var(--mute);font:600 12px Archivo}
+.bb-st{font:800 12.5px Archivo;color:var(--ink);text-align:right}.bb-g{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:900 15px Archivo;background:var(--s2);color:var(--ink)}.bb-g.g-S,.bb-g.g-A{background:var(--over);color:#000}.bb-g.g-B{border:1px solid var(--over)}
+.bb-nums{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 4px;font:700 12.5px Archivo;color:var(--mute)}.bb-why{font:600 12.5px/1.5 Archivo;color:var(--mute)}.bb-why b{color:var(--ink)}.bb-gap{margin-top:6px;font:600 12px/1.45 Archivo;color:#e0a84a}
+.bb-calc{margin-top:6px}.bb-calc summary{font:700 12.5px Archivo;color:var(--acc);cursor:pointer}.bb-calc table{width:100%;margin-top:6px;font:600 12px Archivo;border-collapse:collapse}.bb-calc td{padding:4px 2px;border-top:1px solid var(--line2);vertical-align:top}.bb-calc td:first-child{color:var(--mute);width:45%}
+.bb-legs{margin:8px 0 2px 18px;font:600 12.5px/1.6 Archivo}.bb-legs small{color:var(--mute)}.bb-none{background:var(--s1);border:1px dashed var(--line2);border-radius:14px;padding:14px;font:600 13px/1.55 Archivo;color:var(--mute);margin-bottom:10px}.bb-none b{color:var(--ink);display:block;margin-bottom:4px}.bb-sz{font:800 13px Archivo;margin:12px 2px 6px;color:var(--mute)}
 .seg.bview{display:flex;gap:6px;margin:0 2px 12px}.seg.bview button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--mute);font:800 13px Archivo}.seg.bview button.on{background:var(--s2);color:var(--ink);border-color:var(--acc)}
 .more-links{display:flex;flex-direction:column;gap:8px;margin:6px 0 16px}.more-links a{text-decoration:none}
 .meth h2{font:900 18px Archivo;margin:22px 0 8px}.meth h3{font:800 14px Archivo;margin:16px 0 6px}.meth-l{font:600 13px/1.6 Archivo;color:var(--ink);padding-left:18px}.meth-l li{margin:4px 0}
@@ -1131,8 +1136,8 @@ body.gtop #gamesMain,body.gtop #nflLive,body.gtop #nflLines{display:none!importa
 <div class="wrap">
   <section class="view on" id="v-top">
     <div class="ph"><div class="eyebrow"><span class="nba-t">Tonight's slate</span><span class="nfl-t">This week's NFL slate</span></div><h1>Board</h1><div id="stale"></div><div id="dash"></div></div>
-    <div class="seg bview nba-only"><button data-bview="bets" class="on">Bets</button><button data-bview="model">Prop Top 10</button></div>
-    <div id="topList"></div><div id="modelOnly" style="display:none"></div>
+    <div class="seg bview nba-only"><button data-bview="bets" class="on">Bets</button><button data-bview="best">Best Bets</button><button data-bview="model">Prop Top 10</button></div>
+    <div id="topList"></div><div id="bestBets" style="display:none"></div><div id="modelOnly" style="display:none"></div>
     <div class="nfl-pane" id="nflTop"></div>
   </section>
 
@@ -1218,30 +1223,32 @@ body.gtop #gamesMain,body.gtop #nflLive,body.gtop #nflLines{display:none!importa
   <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More</button>
 </nav>
 <div class="toast" id="toast"></div>
-<script src="props-core.js?v=1797012504"></script>
-<script src="teams.js?v=1797012504"></script>
-<script src="ocrparse.js?v=1797012504"></script>
-<script src="rank.js?v=1797012504"></script>
-<script src="nfl-model.js?v=1797012504"></script>
-<script src="live.js?v=1797012504"></script>
-<script src="profile.js?v=1797012504"></script>
-<script src="follow.js?v=1797012504"></script>
-<script src="sync.js?v=1797012504"></script>
-<script src="fantasy.js?v=1797012504"></script>
-<script src="engine.js?v=1797012504"></script>
-<script src="ailines.js?v=1797012504"></script>
-<script src="tracker2.js?v=1797012504"></script>
-<script src="ticket.js?v=1797012504"></script>
-<script src="recs.js?v=1797012504"></script>
-<script src="gamemodel.js?v=1797012504"></script>
-<script src="corr.js?v=1797012504"></script>
-<script src="livegame.js?v=1797012504"></script>
-<script src="nfl.js?v=1797012504"></script>
-<script src="nfl-profile.js?v=1797012504"></script>
-<script src="betparse.js?v=1797012504"></script>
-<script src="layout.js?v=1797012504"></script>
-<script src="vision.js?v=1797012504"></script>
-<script src="scanner.js?v=1797012504"></script>
+<script src="props-core.js?v=1797097171"></script>
+<script src="teams.js?v=1797097171"></script>
+<script src="ocrparse.js?v=1797097171"></script>
+<script src="rank.js?v=1797097171"></script>
+<script src="bestbets.js?v=1797097171"></script>
+<script src="bestui.js?v=1797097171"></script>
+<script src="nfl-model.js?v=1797097171"></script>
+<script src="live.js?v=1797097171"></script>
+<script src="profile.js?v=1797097171"></script>
+<script src="follow.js?v=1797097171"></script>
+<script src="sync.js?v=1797097171"></script>
+<script src="fantasy.js?v=1797097171"></script>
+<script src="engine.js?v=1797097171"></script>
+<script src="ailines.js?v=1797097171"></script>
+<script src="tracker2.js?v=1797097171"></script>
+<script src="ticket.js?v=1797097171"></script>
+<script src="recs.js?v=1797097171"></script>
+<script src="gamemodel.js?v=1797097171"></script>
+<script src="corr.js?v=1797097171"></script>
+<script src="livegame.js?v=1797097171"></script>
+<script src="nfl.js?v=1797097171"></script>
+<script src="nfl-profile.js?v=1797097171"></script>
+<script src="betparse.js?v=1797097171"></script>
+<script src="layout.js?v=1797097171"></script>
+<script src="vision.js?v=1797097171"></script>
+<script src="scanner.js?v=1797097171"></script>
 <script>
 
 const TEAMS={"Atlanta Hawks":["ATL","#E03A3E","#C1D32F"],"Boston Celtics":["BOS","#007A33","#BA9653"],"Brooklyn Nets":["BKN","#222","#888"],"Charlotte Hornets":["CHA","#1D1160","#00788C"],"Chicago Bulls":["CHI","#CE1141","#111"],"Cleveland Cavaliers":["CLE","#860038","#FDBB30"],"Dallas Mavericks":["DAL","#00538C","#B8C4CA"],"Denver Nuggets":["DEN","#0E2240","#FEC524"],"Detroit Pistons":["DET","#C8102E","#1D42BA"],"Golden State Warriors":["GSW","#1D428A","#FFC72C"],"Houston Rockets":["HOU","#CE1141","#C4CED4"],"Indiana Pacers":["IND","#002D62","#FDBB30"],"Los Angeles Clippers":["LAC","#C8102E","#1D428A"],"Los Angeles Lakers":["LAL","#552583","#FDB927"],"Memphis Grizzlies":["MEM","#5D76A9","#12173F"],"Miami Heat":["MIA","#98002E","#F9A01B"],"Milwaukee Bucks":["MIL","#00471B","#EEE1C6"],"Minnesota Timberwolves":["MIN","#0C2340","#78BE20"],"New Orleans Pelicans":["NOP","#0C2340","#C8102E"],"New York Knicks":["NYK","#006BB6","#F58426"],"Oklahoma City Thunder":["OKC","#007AC1","#EF3B24"],"Orlando Magic":["ORL","#0077C0","#C4CED4"],"Philadelphia 76ers":["PHI","#006BB6","#ED174C"],"Phoenix Suns":["PHX","#1D1160","#E56020"],"Portland Trail Blazers":["POR","#E03A3E","#222"],"Sacramento Kings":["SAC","#5A2D81","#63727A"],"San Antonio Spurs":["SAS","#8a96a0","#111"],"Toronto Raptors":["TOR","#CE1141","#111"],"Utah Jazz":["UTA","#002B5C","#F9A01B"],"Washington Wizards":["WAS","#002B5C","#E31837"]};
@@ -1582,7 +1589,7 @@ function topItems(){
   topItems.lopsided=ok.filter(c=>c.ev>=SET.minEdge&&TOP_GRADES.includes(gradeOfCand(c))&&!SLRank.near50(c.p,c.price,SET.band)).length;
   const SEL=SLRank.selectTop(Q.map(c=>({...c,conf:c.conf&&c.conf.lv})),{max:10,perPlayer:SET.perPlayer,perGame:SET.perGame,minEdge:SET.minEdge});
   const byBase=Object.fromEntries(Q.map(c=>[c.base,c])),out=SEL.out.map(o=>{const c=byBase[o.base];if(o.corr){const first=SEL.out.find(x=>x.ath===o.ath&&x.base!==o.base);c.corr=first?byBase[first.base].head:null}return c}),taken=new Set(out.map(c=>c.base));
-  topItems.qual=Q;topItems.held=SEL.held;topItems.qualified=Q.length;
+  topItems.qual=Q;topItems.held=SEL.held;topItems.qualified=Q.length;topItems.pool=ok;
   /* closest, not recommended: the best EVs that don't qualify, one per player, sides close to 50/50; shown collapsed and muted */
   /* Best Available: ranked by the same calibrated-chance EV as the letter grades, so #1 here is the top grade */
   const cEv=c=>c.rec&&c.rec.cal&&c.rec.cal.ev!=null?c.rec.cal.ev:c.ev,cP=c=>c.rec&&c.rec.cal?c.rec.cal.p:c.p,cPr=c=>c.rec&&c.rec.cal?c.rec.cal.price:c.price;
@@ -1974,6 +1981,7 @@ function renderSettings(){const sel=(id,opts,v)=>`<select id="${id}">${opts.map(
   <div class="sgp"><label>Top List: bets per game before others fill in</label>${sel("setPG",[["2","2"],["3","3 (default)"],["4","4"],["99","No limit"]],SET.perGame)}</div>
   <div class="sgp"><label>Top List: minimum confidence</label>${sel("setConf",[["Any","Any"],["Medium","Medium or High"],["High","High only"]],SET.minConf)}
     <div class="sh">These are your filters. They hide bets but never change Sharpline's grade, edge or confidence.</div></div>
+  <div class="sgp"><label>Bankroll for Best Bets stakes ($)</label><input id="setBank" type="number" inputmode="decimal" value="${+SET.bankroll>0?SET.bankroll:""}" placeholder="Not set"><div class="sh">Best Bets sizes stakes at quarter Kelly, never more than 2% of this a bet, 3% a game, 10% a day or 25% a week. Leave empty for no stake sizes. Stakes never go up after a loss.</div></div>
   <div class="sgp"><label>Default stake for tracked bets ($)</label><input id="setUnit" type="number" inputmode="decimal" value="${UNIT}"><div class="sh">Flat stakes. Sharpline never raises your stake after a loss. This is one unit on the Tracker; bets over 3 units are flagged.</div></div>
   ${window.Ticket?Ticket.alertSettingsHTML():""}
   <button class="go2" data-setsave="1">Save settings</button>
@@ -1982,7 +1990,7 @@ function renderSettings(){const sel=(id,opts,v)=>`<select id="${id}">${opts.map(
     <div class="sh">${window.SLSync&&SLSync.state.user?"Tracked bets and settings sync to your account and stay on this phone.":"Everything is stored on this phone."} Screenshots are read on the phone and never saved or uploaded.</div></div>
   <div class="sgp"><label>About the numbers</label><div class="sh" style="font-size:12.5px">Game lines and player props come live from DraftKings (through ESPN's free feeds) every few minutes, for every player DraftKings posts. Season and last-10 averages come from each player's ESPN game log. A research pass about every hour adds other books, prediction markets and injury notes. ${researchLine()}. Grades: S 8%+ expected return (at most 3 a night), A 4%+, B 2%+, C between −1.5% and +2%, D and F mean the posted price is worse than fair. Estimates are estimates, not guarantees, and Pass is a normal answer. For 21+ only where legal. If betting stops being fun, call or text 1-800-GAMBLER.</div></div>`}
 function saveSettings(){const v=id=>document.getElementById(id).value;
-  BOOK=(v("setBook").trim()||"Fliff").slice(0,24);SET.book=BOOK;SET.minEdge=+v("setEdge");SET.minConf=v("setConf");SET.perPlayer=v("setPP");SET.perGame=v("setPG");const u=+v("setUnit");if(u>0){UNIT=u;LS.set("sl_unit",UNIT)}
+  BOOK=(v("setBook").trim()||"Fliff").slice(0,24);SET.book=BOOK;SET.minEdge=+v("setEdge");SET.minConf=v("setConf");SET.perPlayer=v("setPP");SET.perGame=v("setPG");{const bk=+v("setBank");SET.bankroll=bk>0?bk:null}const u=+v("setUnit");if(u>0){UNIT=u;LS.set("sl_unit",UNIT)}
   LS.set("sl_set",SET);Object.keys(SAVED).forEach(k=>syncFind(k));document.getElementById("setSheet").classList.remove("on");renderAll();toast("Settings saved")}
 
 /* ---------- top list ---------- */
@@ -2245,7 +2253,8 @@ function hideIdleLive(){const el=document.getElementById("liveBody");if(!el)retu
 /* Board: bets, or the model-only view (Sharpline's biggest disagreements with DraftKings; not bets, not ranked) */
 let BVIEW="bets";
 document.addEventListener("click",e=>{const b=e.target.closest("[data-bview]");if(!b)return;BVIEW=b.dataset.bview;document.querySelectorAll("[data-bview]").forEach(x=>x.classList.toggle("on",x.dataset.bview===BVIEW));
-  document.getElementById("topList").style.display=BVIEW==="bets"?"":"none";const mo=document.getElementById("modelOnly");mo.style.display=BVIEW==="model"?"":"none";if(BVIEW==="model"&&window.AIL)AIL.renderModelOnly(mo)});
+  document.getElementById("topList").style.display=BVIEW==="bets"?"":"none";const mo=document.getElementById("modelOnly");mo.style.display=BVIEW==="model"?"":"none";if(BVIEW==="model"&&window.AIL)AIL.renderModelOnly(mo);
+  const bb=document.getElementById("bestBets");bb.style.display=BVIEW==="best"?"":"none";if(BVIEW==="best"&&window.BestUI)BestUI.render(bb)});
 /* Games tab: the games, or the Game Top 10 */
 document.addEventListener("click",e=>{const b=e.target.closest("[data-gview]");if(!b)return;const top=b.dataset.gview==="top";document.querySelectorAll("[data-gview]").forEach(x=>x.classList.toggle("on",x===b));
   document.body.classList.toggle("gtop",top);const gt=document.getElementById("gameTop");gt.style.display=top?"":"none";if(top&&window.AIL)AIL.renderGameTop(gt,SPORT)});
@@ -2309,7 +2318,7 @@ document.addEventListener("input",e=>{const rv=e.target.closest("[data-rv]");if(
 /* screenshot picking, paste and drag-and-drop are handled in scanner.js */
 function toast(m,kind){const t=document.getElementById("toast");t.textContent=m;t.className="on"+(kind?" "+kind:"");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),kind?2600:1600)}
 function renderAll(){if(window.PF&&PF.open)setTimeout(()=>renderProfile(true),0);const open=[...document.querySelectorAll(".row.open")].map(r=>r.dataset.row);
-  renderTop();renderProps();renderLines();renderTrack();document.querySelectorAll("[data-edbox]").forEach(b=>updRec(b.dataset.edbox));open.forEach(i=>{const r=document.querySelector(`[data-row="${i}"]`);if(r){r.classList.add("open");fillLazy(r)}})}
+  renderTop();renderProps();renderLines();renderTrack();if(typeof BVIEW!=="undefined"&&BVIEW==="best"&&window.BestUI)BestUI.render(document.getElementById("bestBets"));document.querySelectorAll("[data-edbox]").forEach(b=>updRec(b.dataset.edbox));open.forEach(i=>{const r=document.querySelector(`[data-row="${i}"]`);if(r){r.classList.add("open");fillLazy(r)}})}
 /* ================= live layer: ESPN game lines, status, injuries, auto-grading ================= */
 let JERSEY=LS0("sl_jersey",{d:"",m:{}}).m||{};
 const LIVE={ev:{},inj:{},injTs:0,oddsTs:0,okOdds:null,okInj:null,boardOk:null,last:0,busy:null,props:{},propsTs:0,okProps:null,ids:{},logs:{},logsBusy:null};
