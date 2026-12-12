@@ -63,7 +63,7 @@ const out={generated:new Date().toISOString(),night,tonight,ledger,season,causes
    own result. Recommended = graded B or better on the market-anchored final chance at the saved price; the rest are the
    shadow list (tracked, not recommended). These are the server's records; picks your phone logged are not in them. */
 {const T=[];for(const d of [...dates].filter(d=>d<=night)){const F=readJSON(`data/engine/top10/${d}.json`),R=readJSON(`data/engine/results/${d}.json`)||{};if(!F||!F.list)continue;
-    F.list.forEach(x=>{const r=R["top:"+x.id]||null;T.push({d,rank:x.rank,st:x.st,side:x.side,price:x.price,p:x.p,ev:x.ev,grade:x.grade,bet:!!x.bet,rule:x.ruleVersion||"r0",frozen:F.frozen,res:r&&r.res,pl:r&&r.pl,clv:r&&r.clv})})}
+    F.list.forEach(x=>{const r=R["top:"+x.id]||null;T.push({d,gid:x.gid,rank:x.rank,st:x.st,side:x.side,price:x.price,p:x.p,ev:x.ev,grade:x.grade,bet:!!x.bet,rule:x.ruleVersion||"r0",frozen:F.frozen,res:r&&r.res,pl:r&&r.pl,clv:r&&r.clv})})}
   const g=T.filter(x=>x.res==="W"||x.res==="L"||x.res==="P"),S=a=>{const n=a.length,W=a.filter(x=>x.res==="W").length,L=a.filter(x=>x.res==="L").length,u=a.reduce((q,x)=>q+(x.pl||0),0),c=a.filter(x=>x.clv!=null),dd=a.map(x=>x.price>0?1+x.price/100:1+100/Math.abs(x.price));
     return{n,W,L,P:n-W-L,winPct:W+L?+(W/(W+L)).toFixed(4):null,predicted:n?+(a.reduce((q,x)=>q+x.p,0)/n).toFixed(4):null,units:+u.toFixed(2),roi:n?+(u/n).toFixed(4):null,avgEv:n?+(a.reduce((q,x)=>q+x.ev,0)/n).toFixed(4):null,
       avgOdds:n?(()=>{const m=dd.reduce((q,x)=>q+x,0)/n;return m>=2?Math.round((m-1)*100):Math.round(-100/(m-1))})():null,clv:c.length?+(c.reduce((q,x)=>q+x.clv,0)/c.length).toFixed(4):null,clvN:c.length}};
@@ -72,6 +72,11 @@ const out={generated:new Date().toISOString(),night,tonight,ledger,season,causes
   const wk=d=>{const t=new Date(d+"T12:00:00Z"),m=new Date(t);m.setUTCDate(t.getUTCDate()-((t.getUTCDay()+6)%7));return"week of "+m.toISOString().slice(5,10)};
   out.top10Dash={source:"server: frozen pregame Top 10 files and their results",nights:new Set(T.map(x=>x.d)).size,first:T[0]&&T[0].d,last:night,all:S(g),recommended:S(g.filter(x=>x.bet)),shadow:S(g.filter(x=>!x.bet)),
     last7:since(7),last14:since(14),last30:since(30),byGrade:B(x=>x.grade),byStat:B(x=>x.st),bySide:B(x=>x.side==="o"?"Over":"Under"),byOdds:B(x=>x.price<=-130?"-130 or shorter":x.price<-105?"-129 to -106":x.price<=105?"-105 to +105":"+106 or longer"),
-    byRank:B(x=>x.rank<=3?"1-3":x.rank<=6?"4-6":"7-10"),byWeek:B(x=>wk(x.d)),byRuleVersion:B(x=>x.rule),sport:{nba:S(g)},note:"NFL props have their own weekly record (data/engine/nfltop/record.json)."}}
+    byRank:B(x=>x.rank<=3?"1-3":x.rank<=6?"4-6":"7-10"),
+    /* the 2-leg parlay Best Bets shows when nothing is validated: each night's two best-ranked picks in different games */
+    parlay2:(()=>{const R2=[];[...new Set(T.map(x=>x.d))].forEach(d=>{const L=T.filter(x=>x.d===d).sort((a,b)=>a.rank-b.rank),two=[];const gs=new Set();L.forEach(x=>{if(two.length<2&&!gs.has(x.gid)){gs.add(x.gid);two.push(x)}});
+      if(two.length<2||two.some(x=>!["W","L","P"].includes(x.res)))return;const dd=x=>x.price>0?1+x.price/100:1+100/Math.abs(x.price);
+      const pl=two.some(x=>x.res==="L")?-1:two.reduce((q,x)=>q*(x.res==="W"?dd(x):1),1)-1;R2.push({d,res:pl>0?"W":pl<0?"L":"P",pl})});
+      const W=R2.filter(x=>x.res==="W").length,L=R2.filter(x=>x.res==="L").length,u=R2.reduce((q,x)=>q+x.pl,0);return{n:R2.length,W,L,units:+u.toFixed(2),roi:R2.length?+(u/R2.length).toFixed(4):null}})(),byWeek:B(x=>wk(x.d)),byRuleVersion:B(x=>x.rule),sport:{nba:S(g)},note:"NFL props have their own weekly record (data/engine/nfltop/record.json)."}}
 writeJSON(`${OUT}/${night}.json`,out);writeJSON(`${OUT}/latest.json`,out);
 console.log(`postmortem ${night}: ${tonight.all} picks graded, Top 10 ${ledger.top10LastNight.W}-${ledger.top10LastNight.L}; losses by cause`,JSON.stringify(ledger.byCause.lastNight));

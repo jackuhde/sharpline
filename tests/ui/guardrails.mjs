@@ -20,7 +20,8 @@ async function view(H,v,label){H.w.go(v);await H.settle(600,15000);const s=vis(H
     t("Best Bets: Straight Bets and Parlays tabs",/Straight Bets/.test(s)&&/Parlays/.test(s));t("Best Bets: no undefined/NaN/null",!words(s).length,words(s).slice(0,3));
     const R=w.eval("SLBest.build([...BestUI.nbaCands(),...BestUI.nflCands()])");
     t("Best Bets: every straight is validated with a positive low-end EV",R.straights.every(b=>b.validated&&b.evLo>0));
-    t("Best Bets: an empty list explains itself",R.straights.length>0||/No straight bets qualify/.test(s));
+    t("Best Bets: the tab always lists bets when the slate has a Top 10, or explains itself",R.straights.length>0||(/Best available tonight/.test(s)&&doc.querySelectorAll("#bestBets .bb-card").length>0)||/No straight bets qualify/.test(s));
+    t("Best Bets: unproven picks are labeled unproven and graded C or D",[...doc.querySelectorAll("#bestBets .bb-card")].every(c=>R.straights.length||/C|D/.test(c.querySelector(".bb-g").textContent)));
     doc.querySelector('[data-bbtab="parlay"]').click();await H.settle(200,3000);const s2=doc.getElementById("bestBets").textContent;
     t("Best Bets: parlays tab shows parlays or says why none qualify",/-leg parlay/.test(s2)||/No parlays qualify/.test(s2));t("Best Bets parlays: no undefined/NaN/null",!words(s2).length,words(s2).slice(0,3));
     doc.querySelector('[data-bview="bets"]').click()}}

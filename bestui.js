@@ -43,20 +43,42 @@ function card(b){const why=`${pc(b.p)} estimated against a ${pc(b.breakEven)} br
 function pcard(P){return`<div class="bb-card"><div class="bb-top"><span class="bb-g g-${P.grade}">${P.grade}</span><div class="bb-h"><b>${P.n}-leg parlay</b><small>${am(P.price)} · ${P.priceSource}</small></div><div class="bb-st">${stakeTxt(P)}</div></div>
     <ol class="bb-legs">${P.legs.map(l=>`<li>${h(l.label||l.name)} <small>${am(l.price)} · ${pc(l.p)}</small></li>`).join("")}</ol>
     <div class="bb-nums"><span>Joint ${pc(P.pJoint)}</span><span>EV ${sg(P.ev)}</span><span>Low-end EV ${sg(P.evLo)}</span></div>
-    <div class="bb-why"><b>Why this parlay?</b> Every leg is a validated positive-EV bet in a different game. ${h(P.vsStraights.verdict)}.</div>${gaps(P)}${calc(P)}</div>`}
+    <div class="bb-why"><b>Why this parlay?</b> ${P.unproven?"Built from tonight's two best-ranked picks in different games; the legs are unproven.":"Every leg is a validated positive-EV bet in a different game."} ${h(P.vsStraights.verdict)}.</div>${gaps(P)}${calc(P)}</div>`}
 function recHTML(){if(!REC)return"";const v=REC.validated,s=REC.shadow,f=x=>x&&x.n?`${x.W}-${x.L}${x.P?"-"+x.P:""}, ${x.units>=0?"+":""}${x.units}u (${sg(x.roi)}), predicted ${pc(x.predicted)}, won ${pc(x.winPct)}`:"no bets yet";
   return`<details class="dd bb-rec"><summary>Best Bets record (server, ${h(REC.first||"")} to ${h(REC.last||"")})</summary>
     <div class="dl"><b>Recommended straights</b> ${f(v&&v.straight.all)}</div><div class="dl"><b>Recommended parlays</b> ${f(v&&v.parlay.all)}</div>
     <div class="dl"><b>Shadow straights</b> ${f(s&&s.straight.all)}</div><div class="dl"><b>Shadow parlays</b> ${f(s&&s.parlay.all)}</div>
     <div class="hint">Shadow = the same rules on Sharpline's own model chance, which hasn't beaten the market. Never recommended; tracked so the evidence builds. DraftKings prices, 1 unit per bet.</div></details>`}
 
+/* When nothing is validated, the tab still lists tonight's best available bets: the Top 10's picks (ranked by Sharpline's
+   calibrated chance against the price), labeled unproven, with their real record. Grade C when the model's own EV is
+   positive at the price, D when it isn't. Stake: at most 0.5% of bankroll, and only on C. A 2-leg parlay of the two best in
+   different games, with its record; 3-leg parlays of these picks lost 18% in the season test, so they aren't offered. */
+function unproven(bank){const E=window.ENG,L=(E&&E.top10||[]).slice().sort((a,b)=>a.rank-b.rank);
+  const lbl=x=>`${x.name} ${x.side==="o"?"Over":"Under"} ${x.line} ${({pts:"Points",reb:"Rebounds",ast:"Assists",pa:"Pts+Ast",pr:"Pts+Reb",ra:"Reb+Ast",pra:"Pts+Reb+Ast",tpm:"3-Pointers",stl:"Steals",blk:"Blocks"})[x.st]||x.st}`;
+  const st=L.map(x=>{const b=SLBest.straight({id:x.id,sport:"nba",game:"nba:"+x.gid,ath:x.ath,stat:x.st,side:x.side,line:x.line,price:x.price,book:"DraftKings",p:x.p,pLo:x.p,validated:true,name:x.name,label:lbl(x),
+      evidence:"Sharpline's calibrated chance, which hasn't beaten the market out of sample"});
+    const g=b.ev>0?"C":"D",k=b.ev>0?Math.min(.005,SLBest.LIMITS.kellyFrac*SLBest.kelly(b.p,b.dec)):0;
+    return{...b,rank:x.rank,grade:g,unproven:true,gaps:[...b.gaps,"unproven: this chance hasn't beaten DraftKings' prices out of sample"],stake:bank?Math.floor(k*bank*100)/100:null,stakePct:k,
+      stakeWhy:k>0?"unproven edge: capped at 0.5% of bankroll":"no stake: negative EV even by Sharpline's own chance"}});
+  const two=[],gs=new Set();st.forEach(b=>{if(two.length<2&&!gs.has(b.game)){gs.add(b.game);two.push(b)}});
+  let par=null;if(two.length===2){par=SLBest.parlay(two);const k=par.ev>0?Math.min(.0025,SLBest.LIMITS.kellyFrac*SLBest.kelly(par.pJoint,par.dec)):0;
+    par={...par,grade:par.ev>0?"C":"D",unproven:true,gaps:[...par.gaps,"unproven: built from unproven picks"],stake:bank?Math.floor(k*bank*100)/100:null,stakeWhy:k>0?"unproven edge: capped at 0.25% of bankroll":"no stake: negative EV even by Sharpline's own chance"}}
+  return{st,par}}
+let PMA=null,pmaLoading=false;
+function recLine(x){return x&&x.n?`${x.W}-${x.L}, ${x.units>=0?"+":""}${x.units}u (${sg(x.roi)})`:"no graded picks yet"}
 async function render(el){if(!el)return;if(!window.SLBest){el.innerHTML=`<div class="hint">Loading…</div>`;return}
+  if(!PMA&&!pmaLoading){pmaLoading=true;J("data/engine/postmortem/latest.json").then(r=>{PMA=r;render(el)})}
   if(!REC&&!recLoading){recLoading=true;J("data/engine/bestbets/record.json").then(r=>{REC=r;render(el)})}
   const bank=typeof SET!=="undefined"&&+SET.bankroll>0?+SET.bankroll:null;
   const R=SLBest.build([...nbaCands(),...nflCands()],{bankroll:bank,used:used()}),P=[...R.parlays[2],...R.parlays[3],...R.parlays[4]];
-  const tabs=`<div class="seg bview"><button data-bbtab="straight" class="${TAB==="straight"?"on":""}">Straight Bets (${R.straights.length})</button><button data-bbtab="parlay" class="${TAB==="parlay"?"on":""}">Parlays (${P.length})</button></div>`;
-  const head=`<p class="hint" style="margin:4px 2px 10px"><b style="color:var(--ink)">Best Bets only lists bets with a validated edge at the actual price.</b> ${R.evaluated} evaluated, ${R.positiveAtPrice} positive EV at their price${R.positiveUnvalidated?` (${R.positiveUnvalidated} only by Sharpline's unvalidated model)`:""}. Grades S to F use the low end of each estimate; stakes are quarter Kelly, at most 2% of bankroll a bet, 3% a game, 10% a day.${bank?"":" Set a bankroll in Settings for stake sizes."}</p>`;
-  let body="";if(TAB==="straight")body=R.straights.length?R.straights.map(card).join(""):`<div class="bb-none"><b>No straight bets qualify.</b> ${h(R.reason)}</div>${R.closest.length?`<details class="dd"><summary>Closest, not recommended</summary>${R.closest.map(b=>`<div class="dl"><b>${b.grade}</b> ${h(b.label||b.name)} ${am(b.price)} · EV ${sg(b.ev)}${b.gradeWhy&&b.gradeWhy.length?" · "+h(b.gradeWhy[0]):""}</div>`).join("")}</details>`:""}`;
+  const nS=R.straights.length||(window.ENG&&ENG.top10||[]).length,nP=P.length||((window.ENG&&ENG.top10||[]).length>=2?1:0);
+  const tabs=`<div class="seg bview"><button data-bbtab="straight" class="${TAB==="straight"?"on":""}">Straight Bets (${nS})</button><button data-bbtab="parlay" class="${TAB==="parlay"?"on":""}">Parlays (${nP})</button></div>`;
+  const head=`<p class="hint" style="margin:4px 2px 10px"><b style="color:var(--ink)">Best Bets only lists bets with a validated edge at the actual price.</b> ${R.evaluated} evaluated, ${R.positiveAtPrice-R.positiveUnvalidated} positive EV by the validated chance. Grades S to F use the low end of each estimate; stakes are quarter Kelly, at most 2% of bankroll a bet, 3% a game, 10% a day.${bank?"":" Set a bankroll in Settings for stake sizes."}</p>`;
+  const U=unproven(bank),D=PMA&&PMA.top10Dash,uHead=`<div class="bb-none" style="border-style:solid"><b>Best available tonight (unproven)</b>Nothing has a validated edge at DraftKings' prices, so these are Sharpline's best opinions, not proven bets. Their record so far: ${D?`Top 10 picks ${recLine(D.all)}, closing-line value ${D.all.clv!=null?sg(D.all.clv):"–"} (lines usually moved against them), so the record may be luck`:"loading"}. Enter your book's price on any of them: if it beats DraftKings' fair price, it becomes a validated bet above.</div>`;
+  let body="";if(TAB==="straight"&&!R.straights.length&&U.st.length)body=uHead+U.st.map(card).join("");
+  else if(TAB==="parlay"&&!P.length&&U.par)body=`<div class="bb-none" style="border-style:solid"><b>Best available parlay tonight (unproven)</b>The two best-ranked Top 10 picks in different games. This 2-leg parlay has gone ${D&&D.parlay2?recLine(D.parlay2):"–"} on past nights. Bigger parlays of these picks lost money in testing, so they aren't offered.</div>`+pcard(U.par);
+  else if(TAB==="straight")body=R.straights.length?R.straights.map(card).join(""):`<div class="bb-none"><b>No straight bets qualify.</b> ${h(R.reason)}</div>${R.closest.length?`<details class="dd"><summary>Closest, not recommended</summary>${R.closest.map(b=>`<div class="dl"><b>${b.grade}</b> ${h(b.label||b.name)} ${am(b.price)} · EV ${sg(b.ev)}${b.gradeWhy&&b.gradeWhy.length?" · "+h(b.gradeWhy[0]):""}</div>`).join("")}</details>`:""}`;
   else body=P.length?[2,3,4].map(k=>R.parlays[k].length?`<h3 class="bb-sz">${k} legs</h3>${R.parlays[k].map(pcard).join("")}`:"").join(""):`<div class="bb-none"><b>No parlays qualify.</b> ${R.straights.length?"No combination of the qualifying bets beats its own break-even at the low end.":"Parlays are built only from validated positive-EV bets in different games, and there are none tonight. A parlay of bets without an edge multiplies the book's cut."} Same-game parlays aren't built: DraftKings reprices them for correlation, and Sharpline doesn't have that price or NBA correlation data. Paste or scan a same-game parlay to check it.</div>`;
   el.innerHTML=head+tabs+body+recHTML()}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-bbtab]");if(!b)return;TAB=b.dataset.bbtab;render(document.getElementById("bestBets"))});
