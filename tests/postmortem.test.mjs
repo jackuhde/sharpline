@@ -11,5 +11,8 @@ t("last night's causes add up to last night's losses",Object.values(L.byCause.la
 t("Top 10 picks are a subset of the ledger",L.top10All.n<=L.all.n&&O.tonight.top10.every(x=>x.top10>=1&&x.top10<=10));
 t("each Top 10 pick keeps line, price, projection, chance, grade, version and timestamp",O.tonight.top10.every(x=>x.line!=null&&x.price!=null&&x.proj!=null&&x.p!=null&&x.grade&&x.version&&x.ts));
 t("breakdowns cover both sides",L.breakdown.side.Over&&L.breakdown.side.Under);
+{const D=O.top10Dash;t("Top 10 dashboard: recommended + shadow = all",D&&D.recommended.n+D.shadow.n===D.all.n,D&&{a:D.all.n,r:D.recommended.n,s:D.shadow.n});
+  t("Top 10 dashboard: grades, stats and sides each add up to all",["byGrade","byStat","bySide","byOdds","byWeek","byRuleVersion"].every(k=>Object.values(D[k]).reduce((q,v)=>q+v.n,0)===D.all.n));
+  t("Top 10 dashboard: last 7 days is within last 30",D.last7.n<=D.last30.n&&D.last30.n<=D.all.n)}
 if(keep)fs.writeFileSync(`data/engine/postmortem/${night}.json`,keep);if(keepL)fs.writeFileSync("data/engine/postmortem/latest.json",keepL);
 console.log(`${pass} passed, ${fail} failed`);process.exit(fail?1:0);
