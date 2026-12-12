@@ -203,4 +203,4 @@ async function gNight(d,T){const el=document.getElementById("gtPast");if(!el)ret
     <p class="hint" style="margin:6px 2px 10px">1 unit flat at the listed price.${pend?` ${pend} not graded yet.`:""}</p>
     <div class="t10p-list">${T.list.map((c,i)=>{const r=rs[i],res=r?r.res:null;return`<div class="t10p-row ${res||"pend"}"><span class="t10p-rk">${c.rank||""}</span><span class="t10p-pk"><b>${esc(gPick(c))}</b> ${esc(c.away)} @ ${esc(c.home)} <span class="t10p-pr">${am(c.price)}</span></span><span class="t10p-act">${r&&r.score?r.score[1]+"-"+r.score[0]:"–"}</span><span class="t10p-res">${res==="W"?"✓":res==="L"?"✕":res==="P"?"Push":"…"}</span></div>`}).join("")}</div>`}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-gtd]");if(!b||!b.dataset.gtd||!GPAST)return;const d=b.dataset.gtd,T=await J(`data/engine/${gDir()}/${d}.json`);if(T)gNight(d,T)});
-window.AIL={renderModelOnly,renderGameTop,renderMethodology,explorerHTML,profileBlock,engLines}})();
+window.AIL={legProp,renderModelOnly,renderGameTop,renderMethodology,explorerHTML,profileBlock,engLines}})();

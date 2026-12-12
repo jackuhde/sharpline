@@ -104,5 +104,24 @@ function explain(u){if(!u.length)return"No priced bets to evaluate yet.";
   if(!posV.length)return`${pos.length} bet${pos.length===1?" looks":"s look"} positive EV only by Sharpline's own model, which hasn't beaten the market out of sample. That isn't enough evidence to recommend a bet.`;
   return`${posV.length} validated bet${posV.length===1?" is":"s are"} positive EV, but not by enough once the estimate is taken at its low end.`}
 
-const api={dec,toAm,TIERS,LIMITS,grade,kelly,growth,straight,parlay,stakes,build,explain};
+/* Tonight's play from the Top 10 (Dec 12 2026): which bets, and straight or parlay.
+   picks = straight() results with .rank, best first. hist = {straights:{n,roi}, parlay2:{n,roi}} from the frozen Top 10.
+   Bets: the top 3 ranked picks (the ranking is the Top 10 rule, the version with the best walk-forward record), plus any
+   lower-ranked pick whose EV by Sharpline's chance is positive, at most 5. Straight or parlay: a 2-leg parlay of the two
+   best in different games is chosen only when it beats betting the same legs straight on expected return AND bankroll
+   growth, and its own record isn't worse than the straights' (once each has 10+ graded). Otherwise straights. */
+function decide(picks,hist){const P=(picks||[]).slice().sort((a,b)=>a.rank-b.rank);if(!P.length)return{mode:"none",bets:[],why:["No Top 10 tonight yet."]};
+  const bets=P.filter((b,i)=>i<3||b.ev>0).slice(0,5),two=[],gs=new Set();P.forEach(b=>{if(two.length<2&&!gs.has(b.game)){gs.add(b.game);two.push(b)}});
+  const par=two.length===2?parlay(two):null,why=[];hist=hist||{};const hs=hist.straights,hp=hist.parlay2;
+  const mathParlay=!!(par&&par.vsStraights.parlayBetter);
+  const pct=x=>(x>=0?"+":"")+(x*100).toFixed(1)+"%";
+  why.push(par?(mathParlay?`By Sharpline's chances, the parlay returns ${pct(par.ev)} per $1 against ${pct(par.vsStraights.evStraights)} for the same two legs straight, and grows a bankroll faster.`
+    :par.ev>par.vsStraights.evStraights?`By Sharpline's chances the parlay pays more on average (${pct(par.ev)} per $1 against ${pct(par.vsStraights.evStraights)} straight), but it only cashes ${Math.round(par.pJoint*100)}% of the time. Betting the two legs straight grows a bankroll faster with far less risk.`
+    :`By Sharpline's chances, the two legs straight return ${pct(par.vsStraights.evStraights)} per $1 each against ${pct(par.ev)} for the parlay. A parlay multiplies the book's cut on every leg, so with edges this thin it adds risk without enough extra return.`):"Only one game has a pick, so there's no parlay.");
+  const enough=hs&&hp&&hs.n>=10&&hp.n>=10,histOk=!enough||hp.roi>=hs.roi;
+  if(hs&&hp)why.push(`Track record: Top 10 picks as straights ${pct(hs.roi)} over ${hs.n}; this 2-leg parlay ${pct(hp.roi)} over ${hp.n} night${hp.n===1?"":"s"}${enough?"":" (too few to count yet)"}.`);
+  const mode=mathParlay&&histOk?"parlay":"straight";
+  return{mode,bets:mode==="parlay"?two:bets,parlay:par,why}}
+
+const api={dec,toAm,TIERS,LIMITS,grade,kelly,growth,straight,parlay,stakes,build,explain,decide};
 root.SLBest=api;if(typeof module!=="undefined")module.exports=api})(typeof window!=="undefined"?window:globalThis);

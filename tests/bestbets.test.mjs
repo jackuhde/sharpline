@@ -48,4 +48,16 @@ t("Kelly: 55% at +100 is 10%",near(B.kelly(.55,2),.1));t("Kelly: no edge is 0",B
 {const R=B.build([c({id:"a",price:-110,p:.58,pLo:.57}),c({id:"b",price:-105,p:.58,pLo:.57})]);t("one bet per player and stat, at the better price",R.straights.length===1&&R.straights[0].price===-105)}
 t("stakes need a bankroll",B.build([c({price:100,p:.58,pLo:.57})]).straights[0].stake===null);
 
+/* tonight's play */
+{const mk=(r,p,price,game)=>({...B.straight(c({id:"r"+r,game,ath:"a"+r,price,p,pLo:p})),rank:r});
+  const thin=[mk(1,.56,-127,"g1"),mk(2,.55,-127,"g2"),mk(3,.54,-121,"g3"),mk(4,.53,-125,"g4"),mk(5,.6,110,"g5")];
+  const D=B.decide(thin,{straights:{n:70,roi:.08},parlay2:{n:7,roi:-.11}});
+  t("thin edges: straights, not a parlay",D.mode==="straight",D.mode);
+  t("bets = top 3 plus lower picks with positive EV",D.bets.map(b=>b.rank).join()==="1,2,3,5",D.bets.map(b=>b.rank));
+  t("explains the choice with the math and the record",D.why.length===2&&/cut/.test(D.why[0])&&/Track record/.test(D.why[1]));
+  const big=[mk(1,.62,100,"g1"),mk(2,.62,100,"g2")],D2=B.decide(big,{straights:{n:5,roi:0},parlay2:{n:3,roi:-.5}});
+  t("big edges: two straights still grow a bankroll faster than their parlay",D2.mode==="straight"&&/grows a bankroll faster/.test(D2.why[0]),D2.why);
+  const P2=B.parlay([mk(1,.62,100,"g1"),mk(2,.62,100,"g2")]);t("parlay vs straights uses bankroll growth, not just average return",P2.ev>P2.vsStraights.evStraights&&!P2.vsStraights.parlayBetter);
+  const D3=B.decide(big,{straights:{n:40,roi:.05},parlay2:{n:20,roi:-.2}});t("a worse parlay record over 10+ nights keeps it straight",D3.mode==="straight");
+  t("no picks: nothing to play",B.decide([],{}).mode==="none")}
 console.log(`${pass} passed, ${fail} failed`);process.exit(fail?1:0);

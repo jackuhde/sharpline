@@ -21,7 +21,10 @@ async function view(H,v,label){H.w.go(v);await H.settle(600,15000);const s=vis(H
     const R=w.eval("SLBest.build([...BestUI.nbaCands(),...BestUI.nflCands()])");
     t("Best Bets: every straight is validated with a positive low-end EV",R.straights.every(b=>b.validated&&b.evLo>0));
     t("Best Bets: the tab always lists bets when the slate has a Top 10, or explains itself",R.straights.length>0||(/Best available tonight/.test(s)&&doc.querySelectorAll("#bestBets .bb-card").length>0)||/No straight bets qualify/.test(s));
-    t("Best Bets: unproven picks are labeled unproven and graded C or D",[...doc.querySelectorAll("#bestBets .bb-card")].every(c=>R.straights.length||/C|D/.test(c.querySelector(".bb-g").textContent)));
+    t("Best Bets: unproven picks are labeled unproven and graded C or D",[...doc.querySelectorAll("#bestBets .bb-card:not(.bb-play)")].every(c=>R.straights.length||/C|D/.test(c.querySelector(".bb-g").textContent)));
+    if(!R.straights.length&&doc.querySelector("#bestBets .bb-play")){const pl=doc.querySelector("#bestBets .bb-play").textContent;
+      t("Best Bets: tonight's play names the bets and says straight or parlay",/Tonight's play/.test(pl)&&/(as straights|as a straight|2-leg parlay)/.test(pl)&&/Why (straights|a parlay)\?/.test(pl),pl.slice(0,200));
+      const ad=doc.querySelector("#bestBets [data-bbslip]");if(ad){const k="xp:"+ad.dataset.bbslip.split("+")[0];ad.click();await H.settle(200,2000);t("Best Bets: Add to bet slip adds the pick",w.TR2.hasKey(k));if(w.TR2.hasKey(k))w.TR2.toggleLeg({key:k});await H.settle(100,1000)}}
     doc.querySelector('[data-bbtab="parlay"]').click();await H.settle(200,3000);const s2=doc.getElementById("bestBets").textContent;
     t("Best Bets: parlays tab shows parlays or says why none qualify",/-leg parlay/.test(s2)||/No parlays qualify/.test(s2));t("Best Bets parlays: no undefined/NaN/null",!words(s2).length,words(s2).slice(0,3));
     doc.querySelector('[data-bview="bets"]').click()}}
