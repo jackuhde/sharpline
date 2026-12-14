@@ -62,7 +62,9 @@ const lookFor=key=>{if(LOOKS[key])return LOOKS[key];/* NFL plays and profiles na
     return pick.length===1?LOOKS[pick[0]]:null}return null};
 C.lookFor=lookFor;
 function withLook(f,key){const L=lookFor(key);if(!L)return f;const o={...f};o.facial=PARTS.facial.includes(L.facial)?L.facial:"none";/* never a made-up beard on a real player */if(L.accessory==="headband")o.accessory="headband";else if(o.accessory==="headband")o.accessory="none";if(isHex(L.skin))o.skin=L.skin;if(L.hair==="bald"){o.hair="bald"}else{if(isHex(L.hairColor))o.hairColor=L.hairColor;
-    if(L.hair==="long"&&!["long","locs","braids","afro"].includes(o.hair))o.hair=lum(L.hairColor||"#222")<.25?"locs":"long";if(o.hair==="bald")o.hair=pick(key,["buzz","fade","waves","curly"],"hair2")}return o}
+    if(L.hair==="long"&&!["long","locs","braids","afro"].includes(o.hair))o.hair=lum(L.hairColor||"#222")<.25?"locs":"long";if(o.hair==="bald")o.hair=pick(key,["buzz","fade","waves","curly"],"hair2");
+    /* the photo shows no long hair: no made-up locs, braids, ponytail or long hair hanging past the face */
+    if(L.hair!=="long"&&["long","locs","braids","manbun","afro"].includes(o.hair))o.hair=pick(key,lum(o.skin)>.55?["buzz","fade","curly","flattop"]:["buzz","fade","waves","twists","curly"],"hair3")}return o}
 function faceFor(key){const e=store.get()[key];return e?clean(e):withLook(genFace(key),key)}
 C.defaultFace=key=>withLook(genFace(key),key);
 C.genFace=genFace;C.faceFor=faceFor;C.faces=faces;
