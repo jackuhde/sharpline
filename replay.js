@@ -412,16 +412,19 @@ function stopAll(sport){Object.values(LIVE).forEach(L=>{if(!sport||L.sport===spo
 function stopKey(key){const L=LIVE[key];if(L)L.p.stop()}
 /* ---------- Replay Preview: real recorded plays (data/replay-samples), the same code as live games ---------- */
 const SAMPLES={};
-async function loadSamples(sport,base){if(SAMPLES[sport])return SAMPLES[sport];const r=await fetch((base||"")+`data/replay-samples/${sport}.json`);if(!r.ok)throw new Error("samples "+r.status);return SAMPLES[sport]=await r.json()}
+/* one retry: a fetch can fail while the service worker is swapping in an update */
+async function loadSamples(sport,base){if(SAMPLES[sport])return SAMPLES[sport];const get=async()=>{const r=await fetch((base||"")+`data/replay-samples/${sport}.json`);if(!r.ok)throw new Error("samples "+r.status);return r.json()};
+  let D;try{D=await get()}catch(e){await new Promise(r=>setTimeout(r,600));D=await get()}return SAMPLES[sport]=D}
 /* every sample play into a script, through nbaScript / nflScript like a live play */
 function sampleScripts(D){const ctx={teams:D.teams,roster:D.roster||{}};return D.plays.map(x=>({group:x.group,text:x.play.text,s:D.sport==="nba"?nbaScript(x.play,{...ctx,next:x.next||null}):nflScript(x.play,{...ctx,driveTeam:x.driveTeam})}))}
 function preview(host,sport,o){o=o||{};host.innerHTML=`<div class="seg bview rpv-tabs"><button data-rpvt="plays" class="on">Sample plays</button><button data-rpvt="gallery">Character gallery</button></div><div class="rpv"><div class="seg bview rpv-sp"><button data-rpvs="nba" class="${sport==="nba"?"on":""}">NBA</button><button data-rpvs="nfl" class="${sport==="nfl"?"on":""}">NFL</button></div>
     <p class="hint rpv-note">Loading sample plays…</p><div class="rpv-pl"></div><button class="addbtn rpv-all" data-rpvall="1">Play all</button><div class="rpv-list"></div></div><div class="rpv-gal" style="display:none"></div>`;
   let GAL=null;
   let P=null,L=[];const note=host.querySelector(".rpv-note"),list=host.querySelector(".rpv-list");
-  const go=async sp=>{sport=sp;host.querySelectorAll("[data-rpvs]").forEach(b=>b.classList.toggle("on",b.dataset.rpvs===sp));if(P)P.destroy();P=player(host.querySelector(".rpv-pl"),{list:false});
-    let D;try{D=await loadSamples(sp,o.base)}catch(e){note.textContent="Couldn't load the sample plays. Connect once so they're saved for offline use.";list.innerHTML="";return}
-    L=sampleScripts(D);note.textContent=`Preview using plays from ${D.label}. Live games replay each play as it happens.`;
+  let tok=0;/* only the latest NBA/NFL tap may write the note, the list and the player */
+  const go=async sp=>{const my=++tok;sport=sp;host.querySelectorAll("[data-rpvs]").forEach(b=>b.classList.toggle("on",b.dataset.rpvs===sp));if(P)P.destroy();P=player(host.querySelector(".rpv-pl"),{list:false});
+    let D;try{D=await loadSamples(sp,o.base)}catch(e){if(my!==tok)return;note.textContent="Couldn't load the sample plays. Connect once so they're saved for offline use.";list.innerHTML="";return}
+    if(my!==tok)return;L=sampleScripts(D);note.textContent=`Preview using plays from ${D.label}. Live games replay each play as it happens.`;
     const groups=[...new Set(L.map(x=>x.group))];list.innerHTML=groups.map(g=>`<div class="rpv-g"><b>${esc(g)}</b>${L.map((x,i)=>x.group===g?`<button class="rpv-i" data-rpvi="${i}">${esc(x.text)}</button>`:"").join("")}</div>`).join("");
     P.load(L[0].s)};
   host.addEventListener("click",e=>{const tb=e.target.closest("[data-rpvt]");if(tb){const gal=tb.dataset.rpvt==="gallery";host.querySelectorAll("[data-rpvt]").forEach(b=>b.classList.toggle("on",b===tb));

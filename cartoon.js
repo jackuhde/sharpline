@@ -56,7 +56,10 @@ let LOOKS={};C.looksLoaded=false;
 C.setLooks=o=>{LOOKS=o||{};C.looksLoaded=true;bump()};
 C.loadLooks=async base=>{try{const r=await fetch((base||"")+"data/faces/looks.json");if(r.ok){const j=await r.json();C.setLooks(j.looks||{})}}catch(e){}};
 const lookFor=key=>{if(LOOKS[key])return LOOKS[key];/* NFL plays and profiles name players slightly differently: match on team and last name */
-  if(String(key).startsWith("nfl:")){const [, t,n]=key.split(":");const last=String(n||"").split(".").pop().toLowerCase();const k=Object.keys(LOOKS).find(x=>x.startsWith("nfl:"+t+":")&&x.split(".").pop().toLowerCase()===last);return k?LOOKS[k]:null}return null};
+  if(String(key).startsWith("nfl:")){const [,t,n]=key.split(":");const parts=String(n||"").split("."),last=parts.pop().toLowerCase(),ini=parts.length?parts[0].toLowerCase():"";
+    const ks=Object.keys(LOOKS).filter(x=>x.startsWith("nfl:"+t+":")&&x.split(".").pop().toLowerCase()===last);const pick=ini?ks.filter(x=>x.split(":")[2].toLowerCase().startsWith(ini+".")):ks;
+    /* two teammates with the same last name and no first initial to tell them apart: no guess */
+    return pick.length===1?LOOKS[pick[0]]:null}return null};
 C.lookFor=lookFor;
 function withLook(f,key){const L=lookFor(key);if(!L)return f;const o={...f};if(PARTS.facial.includes(L.facial))o.facial=L.facial;if(L.accessory==="headband")o.accessory="headband";else if(o.accessory==="headband")o.accessory="none";if(isHex(L.skin))o.skin=L.skin;if(L.hair==="bald"){o.hair="bald"}else{if(isHex(L.hairColor))o.hairColor=L.hairColor;
     if(L.hair==="long"&&!["long","locs","braids","afro"].includes(o.hair))o.hair=lum(L.hairColor||"#222")<.25?"locs":"long";if(o.hair==="bald")o.hair=pick(key,["buzz","fade","waves","curly"],"hair2")}return o}
@@ -65,7 +68,11 @@ C.defaultFace=key=>withLook(genFace(key),key);
 C.genFace=genFace;C.faceFor=faceFor;C.faces=faces;
 /* the face key: NBA by ESPN athlete id; NFL by team and "J.Goff" style name (plays name players that way) */
 C.keyNba=id=>"nba:"+id;
-C.keyNfl=(teamId,name)=>{const n=String(name||"").trim();const m=n.match(/^([A-Z])[A-Za-z'-]*\.?\s*(.+)$/);const short=n.includes(".")&&!/\s/.test(n.split(".")[0])?n.replace(/\s+/g,""):m?`${m[1]}.${m[2].split(/\s+/).pop()}`:n;return"nfl:"+(teamId||"")+":"+short};
+C.keyNfl=(teamId,name)=>{const w=String(name||"").replace(/\s+(Jr\.?|Sr\.?|II|III|IV|V)$/i,"").trim();let short;
+  if(/^[A-Z]\.\s*\S/.test(w))short=w.replace(/\s+/g,"");/* "J.Goff" */
+  else if(/\s/.test(w)){const p=w.split(/\s+/);short=p[0][0]+"."+p[p.length-1]}/* "Jared Goff" */
+  else short=w;/* a replay name tag holds the last name alone: "Goff" */
+  return"nfl:"+(teamId||"")+":"+short};
 
 /* expression parameters: brow angle (+ = angry, - = worried), brow lift, eye openness, smile (-1..1), mouth open, teeth */
 const EX={neutral:{brow:0,lift:0,eye:1,smile:.15,open:0,teeth:0},focus:{brow:.4,lift:-.05,eye:.75,smile:0,open:0,teeth:0},

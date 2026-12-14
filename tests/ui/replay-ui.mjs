@@ -32,6 +32,12 @@ for(const sp of ["nba","nfl"]){doc.querySelector('[data-rpprev]').click();await 
   const cap=doc.querySelector("#rpBody .rp-cap").textContent;t(`${sp}: the last caption shows the play text`,cap.includes(D.plays[D.plays.length-1].play.text.trim().slice(0,30)),cap.slice(0,120));
   doc.querySelector('[data-rpclose]').click();await H.settle(200,3000);t(`${sp}: closing the preview removes its player`,!doc.querySelector("#rpBody .rp"))}
 
+/* a fetch that fails during a quick NBA, NFL, NBA tap can't wipe out the list the last tap loaded */
+{w.eval("Replay").loadSamples.length;const RP=w.eval("Replay");const host=doc.createElement("div");doc.body.appendChild(host);const of=w.fetch;let n=0;
+  w.fetch=(u,...a)=>String(u).includes("replay-samples/nfl")&&n++<2?Promise.reject(new TypeError("Load failed")):of(u,...a);
+  const pv=RP.preview(host,"nba",{});await pv.ready;host.querySelector('[data-rpvs="nfl"]').click();host.querySelector('[data-rpvs="nba"]').click();await H.settle(1500,10000);w.fetch=of;
+  const tx=host.textContent;t("preview: a stale failed load doesn't replace the latest list with an error",!tx.includes("Couldn't load")&&host.querySelectorAll("[data-rpvi]").length>0,tx.slice(0,140));pv.destroy();host.remove()}
+
 /* a replay in a live game view (mounted on the recorded games' plays) */
 for(const sp of ["nba","nfl"]){const f=fs.readdirSync("tests/fixtures").find(x=>new RegExp(`^play_${sp}_\\d+\\.json$`).test(x)),J=JSON.parse(fs.readFileSync("tests/fixtures/"+f,"utf8"));
   const c=J.header.competitions[0],Hm=c.competitors.find(x=>x.homeAway==="home"),Aw=c.competitors.find(x=>x.homeAway==="away");
