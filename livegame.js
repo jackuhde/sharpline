@@ -35,6 +35,7 @@ async function poll(force){if(LV.busy||document.hidden)return;if(!force&&!wanted
     saveHist()}finally{LV.busy=false;document.body.classList.remove("lv-busy")}
   render()}
 function start(){if(LV.timer)return;LV.timer=setInterval(()=>poll(false),POLL);poll(true)}
+function stop(){if(LV.timer){clearInterval(LV.timer);LV.timer=null}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&wanted())poll(true)});
 
 /* record line and price changes this phone sees */
@@ -455,5 +456,5 @@ function paintTracker(){try{fixTitles();needNfl()}catch(e){}document.querySelect
   document.querySelectorAll("[data-tpanel]").forEach(el=>{const b=BETS.find(x=>String(x.id)===el.dataset.tpanel);let h="";try{h=b&&!b.res?panelHTML(b):""}catch(e){console.warn(e)}
     if(el._h!==h){el._h=h;el.innerHTML=h}});
   if(window.Ticket)Ticket.paint()}
-window.LiveUI={start,poll,render,LV,openGame,model,betChance,chanceFor,paintTracker,panelHTML,legState,sgpChance,sgpNote,sweat,preMean};window.lastNm=lastNm;
+window.LiveUI={start,stop,poll,render,LV,openGame,model,betChance,chanceFor,paintTracker,panelHTML,legState,sgpChance,sgpNote,sweat,preMean};window.lastNm=lastNm;
 })();

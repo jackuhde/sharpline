@@ -557,7 +557,10 @@ async function curWeek(){if(N.weekSet)return;const j=await getJSON(`${SB}/scoreb
    the current week is final, the current week becomes the next one (regular season only; the postseason has its own weeks). */
 async function rollWeek(){if(N.week!==N.curWeek||!N.events.length||!N.events.every(e=>e.state==="post"))return;if(N.stype!==2||N.week>=18)return;
   N.week++;N.curWeek=N.week;await loadWeek(true)}
-async function ensure(){if(!N.stats)await loadStatic();if(!N.stats)return;if(N.week==null)N.week=N.stats.week;await curWeek();try{await loadWeek();await rollWeek();N.netErr=null;repairBets()}catch(err){N.netErr="Couldn't reach ESPN for this week's games ("+(err&&err.message||"network error")+")."}loadInj().then(()=>paint()).catch(()=>{});
+/* single-flight: a switch that asks again while a load is running gets the same promise (two loads at once could roll the
+   week twice) */
+let ensureP=null;function ensure(){if(ensureP)return ensureP;N.loads=(N.loads||0)+1;ensureP=ensure0().finally(()=>{ensureP=null});return ensureP}
+async function ensure0(){if(!N.stats)await loadStatic();if(!N.stats)return;if(N.week==null)N.week=N.stats.week;await curWeek();try{await loadWeek();await rollWeek();N.netErr=null;repairBets()}catch(err){N.netErr="Couldn't reach ESPN for this week's games ("+(err&&err.message||"network error")+")."}loadInj().then(()=>paint()).catch(()=>{});
   const pre=N.events.filter(e=>e.state==="pre"&&!N.props[e.id]);if(pre.length&&!N.allBusy){N.allBusy=1;loadAllProps().then(()=>{N.allBusy=0;paint()})}}
 let paintT=0;async function paint(){if(!N.on)return;try{if(typeof setWhen==="function")setWhen()}catch(e){}clearTimeout(paintT);const v=N.view,id=VIEWS[v];if(!id)return;const el=document.getElementById(id);if(!el)return;
   if(!N.stats){el.innerHTML=`<div class="empty"><b>${N.err?h(N.err):"Loading NFL…"}</b>${N.err?"Refresh to try again.":""}</div>`;return}
@@ -567,7 +570,8 @@ let paintT=0;async function paint(){if(!N.on)return;try{if(typeof setWhen==="fun
 async function show(v){N.view=v||N.view;paint();try{await ensure()}catch(err){N.netErr=N.netErr||String(err&&err.message||err)}paint();if(N.view==="live"||N.view==="lines"||N.events.some(e=>e.state==="in"))startPoll()}
 let pollT=null;function startPoll(){if(pollT)return;pollT=setInterval(async()=>{if(!N.on||document.hidden)return;const live=N.events.some(e=>e.state==="in");if(!live&&N.view!=="live"){clearInterval(pollT);pollT=null;return}
   await loadWeek(true);if(N.view==="live"||N.view==="lines")paint();if(window.LiveUI)LiveUI.paintTracker();gradeAll()},20000)}
-function setOn(on){N.on=on;if(on)show()}
+/* go() is the only caller of show(); turning NFL off also stops its live poll */
+function setOn(on){N.on=on;if(!on&&pollT){clearInterval(pollT);pollT=null}}
 const findRow=k=>allProps().find(x=>x.key===k);
 document.addEventListener("click",e=>{const t=e.target.closest("[data-nfslip],[data-nfbview],[data-nfwk],[data-nfg],[data-nfpos],[data-nfside],[data-nfpx],[data-nftrack],[data-nfparlay],[data-nfprof],[data-nfprofclose],[data-nfclose],[data-nfsave],[data-nfclear],[data-nflt],[data-nflp]");if(!t)return;const d=t.dataset;
   if(d.nfwk){const w=N.week+(+d.nfwk);if(w<1){return}const cal=(N.cal||[]).find(c=>+c.value===N.stype);const max=cal&&cal.entries?cal.entries.length:18;if(w>max){if(N.stype===2){N.stype=3;N.week=1}else return}else N.week=w;N.events=[];N.f.g="all";paint();ensure().then(paint);return}
