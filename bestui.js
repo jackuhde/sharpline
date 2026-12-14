@@ -80,6 +80,7 @@ function playHTML(U,D){const P=SLBest.decide(U.st,{straights:D&&D.all,parlay2:D&
     <ol class="bb-legs">${P.bets.map(row).join("")}</ol>
     ${P.mode==="parlay"?`<button class="addbtn bb-add" data-bbslip="${h(P.bets.map(b=>b.id).join("+"))}">Add both legs to bet slip</button>`:""}
     <div class="bb-why"><b>Why ${P.mode==="parlay"?"a parlay":"straights"}?</b> ${h(P.why.join(" "))}</div>
+    ${REC&&REC.play&&REC.play.all.n?`<div class="bb-why" style="margin-top:4px"><b>This card's record:</b> ${REC.play.all.W}-${REC.play.all.L}, ${REC.play.all.units>=0?"+":""}${REC.play.all.units} units on ${REC.play.all.staked} staked (${sg(REC.play.all.roi)}) over ${REC.play.nights} nights. Nights before Dec 12 are a replay of the saved pregame Top 10; the card itself started Dec 12.</div>`:""}
     <div class="bb-gap">Unproven: these are Sharpline's best opinions from the Top 10, not validated edges. Stakes are kept small for that reason.</div></div>`}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-bbslip]");if(!b)return;const ids=b.dataset.bbslip.split("+");
   ids.forEach(id=>{const x=SLIPX[id];if(!x||!x.src)return;try{const R=AIL.legProp(x.src);if(R&&!(TR2.hasKey&&TR2.hasKey(R.key)))TR2.toggleLeg(R)}catch(err){}});
