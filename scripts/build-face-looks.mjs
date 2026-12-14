@@ -5,6 +5,8 @@
 // Usage: node scripts/build-face-looks.mjs [--limit=N]
 import fs from "node:fs";import zlib from "node:zlib";
 const LIMIT=+((process.argv.find(a=>a.startsWith("--limit="))||"").split("=")[1]||0);
+/* --dump=nba:25,nfl:8 saves those teams' headshots to dump/ to check the sampling by eye (never committed) */
+const DUMP=(process.argv.find(a=>a.startsWith("--dump="))||"").slice(7).split(",").filter(Boolean);const DUMPING=DUMP.length;
 const B={nba:"https://site.api.espn.com/apis/site/v2/sports/basketball/nba",nfl:"https://site.api.espn.com/apis/site/v2/sports/football/nfl"};
 const J=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status+" "+u);return r.json()};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -62,10 +64,11 @@ async function roster(sport,tid){const j=await J(`${B[sport]}/teams/${tid}/roste
 const keyNfl=(t,n)=>{const m=String(n).trim().match(/^([A-Z])[A-Za-z'.-]*\s+(.+)$/);return"nfl:"+t+":"+(m?`${m[1]}.${m[2].split(/\s+/).filter(w=>!/^(Jr\.?|Sr\.?|II|III|IV|V)$/i.test(w)).pop()}`:n)};
 const out={},stats={};
 for(const sport of ["nba","nfl"]){const T=await J(`${B[sport]}/teams`);const teams=T.sports[0].leagues[0].teams.map(t=>t.team.id);let players=[];
-  for(const tid of teams){try{players=players.concat(await roster(sport,tid))}catch(e){console.log("roster",sport,tid,e.message)}}
+  for(const tid of teams){if(DUMPING&&!DUMP.includes(sport+":"+tid))continue;try{players=players.concat(await roster(sport,tid))}catch(e){console.log("roster",sport,tid,e.message)}}
   if(LIMIT)players=players.slice(0,LIMIT);let ok=0,fail=0,i=0;
-  const work=async()=>{while(i<players.length){const p=players[i++];try{const r=await fetch(p.img+"?w=350&h=254");if(!r.ok)throw new Error(r.status);const img=decodePNG(Buffer.from(await r.arrayBuffer()));const L=look(img);
+  const work=async()=>{while(i<players.length){const p=players[i++];try{const r=await fetch(p.img+"?w=350&h=254");if(!r.ok)throw new Error(r.status);const buf=Buffer.from(await r.arrayBuffer());if(DUMPING){fs.mkdirSync("dump",{recursive:true});fs.writeFileSync(`dump/${sport}_${p.team}_${p.id}_${p.name.replace(/[^A-Za-z]+/g,"-")}.png`,buf)}const img=decodePNG(buf);const L=look(img);
         if(L){out[sport==="nba"?"nba:"+p.id:keyNfl(p.team,p.name)]=L;ok++}else fail++}catch(e){fail++}}};
   await Promise.all([...Array(10)].map(work));stats[sport]={players:players.length,matched:ok,failed:fail};console.log(sport,stats[sport])}
+if(DUMPING){console.log("dumped headshots for calibration; looks.json left alone");process.exit(0)}
 fs.mkdirSync("data/faces",{recursive:true});fs.writeFileSync("data/faces/looks.json",JSON.stringify({updated:new Date().toISOString(),source:"ESPN roster headshots; colors only",stats,looks:out}));
 console.log("wrote",Object.keys(out).length,"looks",fs.statSync("data/faces/looks.json").size,"bytes");

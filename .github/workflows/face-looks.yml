@@ -3,6 +3,11 @@ name: Player face colors
 # Keeps colors only (data/faces/looks.json), never the images. Weekly, for roster changes, and by hand.
 on:
   workflow_dispatch:
+    inputs:
+      dump:
+        description: "Teams to save headshots for checking the sampling (e.g. nba:25,nfl:8). Leave empty for a normal run."
+        required: false
+        default: ""
   schedule:
     - cron: "17 9 * * 2"
 permissions:
@@ -17,8 +22,16 @@ jobs:
         with:
           node-version: 20
       - name: Sample headshots
-        run: node scripts/build-face-looks.mjs
+        run: node scripts/build-face-looks.mjs ${{ inputs.dump && format('--dump={0}', inputs.dump) || '' }}
+      - name: Upload headshots for checking
+        if: ${{ inputs.dump }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: headshots
+          path: dump/
+          retention-days: 1
       - name: Commit
+        if: ${{ !inputs.dump }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
