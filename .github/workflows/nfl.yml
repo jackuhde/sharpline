@@ -4,7 +4,7 @@ on:
     - cron: "23 */3 * * *"   # every 3 hours: new finals, roster status, and pregame prop lines
   workflow_dispatch:
   push:
-    paths: ["scripts/build-nfl.mjs", "scripts/nfl-backtest.mjs", "nfl-model.js", "nfl.js", "scripts/engine/nfltop.mjs", ".github/workflows/nfl.yml"]
+    paths: ["scripts/build-nfl.mjs", "scripts/nfl-wf.mjs", "scripts/nfl-wf-lib.mjs", "scripts/nfl-game-wf.mjs", "scripts/nfl-history.mjs", "nfl-model.js", "nfl.js", "scripts/engine/nfltop.mjs", ".github/workflows/nfl.yml"]
 permissions:
   contents: write
 concurrency: nfl
@@ -18,7 +18,14 @@ jobs:
         with:
           node-version: 20
       - run: node scripts/build-nfl.mjs
-      - run: node scripts/nfl-backtest.mjs
+      # prior seasons from nflverse (2022 to last season, plus this season's team EPA): refreshed once a day (files rewritten only when they change)
+      - name: Prior seasons (nflverse)
+        run: |
+          if [ ! -f data/nfl/history-current.json ] || [ "$(date -u +%H)" = "12" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then node scripts/nfl-history.mjs || echo "nflverse unavailable, keeping the saved history"; fi
+      # weekly walk-forward with a locked 3-week holdout: rewrites data/nfl/model.json (trusted stats, k, factors) and
+      # data/nfl/backtest-report.json, and logs any accepted change in CHANGELOG.md
+      - run: node scripts/nfl-wf.mjs
+      - run: node scripts/nfl-game-wf.mjs
       - run: node scripts/nfl-corr.mjs
       - run: npm ci --no-audit --no-fund
       - name: NFL Prop Top 10 (frozen each game day, graded the morning after, record by week)
@@ -27,7 +34,7 @@ jobs:
         run: |
           git config user.name "sharpline-bot"
           git config user.email "sharpline-bot@users.noreply.github.com"
-          git add data/nfl data/engine/nfltop
+          git add data/nfl data/engine/nfltop CHANGELOG.md
           git diff --cached --quiet && exit 0
           git commit -m "Update NFL data"
           # another job may push at the same moment: retry, keeping the copy already saved on conflict (frozen lists are first-writer-wins)
