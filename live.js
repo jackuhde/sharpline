@@ -65,7 +65,9 @@ function parseBox(j){const comp=(((j.header||{}).competitions)||[])[0]||{},st=(c
     homeScore:H.score!=null?+H.score:null,awayScore:A.score!=null?+A.score:null,players,
     period:+(comp.status||{}).period||0,clock:(comp.status||{}).displayClock||"",clockSec:num((comp.status||{}).clock),detail:st.shortDetail||st.detail||"",
     homeId:(H.team||{}).id,awayId:(A.team||{}).id,homeAb:cab((H.team||{}).abbreviation),awayAb:cab((A.team||{}).abbreviation),
-    plays:(j.plays||[]).slice(-25).reverse().map(p=>({text:p.text||"",clock:(p.clock||{}).displayValue||"",period:((p.period||{}).number)||0,home:p.homeScore,away:p.awayScore,score:!!p.scoringPlay,teamId:(p.team||{}).id})),
+    plays:(j.plays||[]).slice(-25).reverse().map(p=>({text:p.text||"",clock:(p.clock||{}).displayValue||"",period:((p.period||{}).number)||0,home:p.homeScore,away:p.awayScore,score:!!p.scoringPlay,teamId:(p.team||{}).id,
+      /* for play replays (replay.js) */
+      id:p.id!=null?String(p.id):null,type:(p.type||{}).text||"",coord:p.coordinate||null,parts:(p.participants||[]).map(x=>x&&x.athlete&&x.athlete.id).filter(Boolean).map(String),shooting:!!p.shootingPlay,scoreValue:p.scoreValue!=null?+p.scoreValue:null})),
     teams:(((j.boxscore||{}).teams)||[]).map(T=>({id:(T.team||{}).id,ab:(T.team||{}).abbreviation,stats:Object.fromEntries((T.statistics||[]).map(x=>[x.label||x.name,x.displayValue]))})),
     winProb:(()=>{const w=j.winprobability||[];const l=w[w.length-1];return l&&l.homeWinPercentage!=null?l.homeWinPercentage:null})()}}
 async function box(eventId){return parseBox(await getJSON(`${BASE}/summary?event=${eventId}`,15000))}

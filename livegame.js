@@ -219,12 +219,14 @@ function renderGame(keep){const el=document.getElementById("lg");if(!el||!LV.ope
   else{const T=G.box&&G.box.teams||[],tA=T.find(t=>t.id===e.awayId),tH=T.find(t=>t.id===e.homeId),ks=["FG","Field Goal %","3PT","Three Point %","Rebounds","Assists","Turnovers","Fast Break Points","Points in Paint","Largest Lead"];
     body=`<div class="lv-h">Live value</div>${gameValueHTML(e,G)}<div class="lv-h">Line history</div>${linesTable(e,G)}
       ${tA&&tH?`<div class="lv-h">Team stats</div><div class="pf-tw"><table class="pf-log lv-ts"><thead><tr><th>${esc(ab2(e.awayAb))}</th><th></th><th>${esc(ab2(e.homeAb))}</th></tr></thead><tbody>${ks.filter(k=>tA.stats[k]!=null).map(k=>`<tr><td>${esc(tA.stats[k])}</td><td>${esc(k)}</td><td>${esc(tH.stats[k])}</td></tr>`).join("")}</tbody></table></div>`:""}
-      ${G.box&&G.box.plays.length?`<div class="lv-h">Recent plays</div><ul class="lv-plays">${G.box.plays.slice(0,15).map(p=>`<li class="${p.score?"sc":""}"><span>Q${p.period} ${esc(p.clock)}</span>${esc(p.text)}<b>${p.away}-${p.home}</b></li>`).join("")}</ul>`:""}`}
+      ${G.box&&G.box.plays.length?`<div class="lv-h">Recent plays</div><ul class="lv-plays">${G.box.plays.slice(0,15).map(p=>`<li class="${p.score?"sc":""}${window.Replay&&p.id?" rp-tap":""}"${window.Replay&&p.id?` data-rpp="${esc(p.id)}"`:""}><span>Q${p.period} ${esc(p.clock)}</span>${esc(p.text)}<b>${p.away}-${p.home}</b></li>`).join("")}</ul>`:""}`}
   const parts={bar:`<div class="pf-bar"><button class="pf-back" data-lvclose="1"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Live</button><span class="pf-tt">${e.state==="in"?`<span class="lv-live">Live</span>`:esc(statusTxt(e))}</span></div>`,
     sb:`<header class="lv-sb" style="--ca:${ca};--ch:${ch}"><div class="lv-sbt">${teamTag(e.awayAb,e.away)}<b class="sc">${e.awayScore}</b><span>${esc(e.away)}</span></div>
       <div class="lv-sbc"><b>${esc(statusTxt(e))}</b>${wp!=null?`<div class="lv-wp" title="ESPN win probability"><i style="width:${Math.round((1-wp)*100)}%"></i></div><small>${esc(ab2(e.awayAb))} ${Math.round((1-wp)*100)}% · ${esc(ab2(e.homeAb))} ${Math.round(wp*100)}% (ESPN)</small>`:""}</div>
       <div class="lv-sbt r">${teamTag(e.homeAb,e.home)}<b class="sc">${e.homeScore}</b><span>${esc(e.home)}</span></div></header>`,
     feed:`${feedBar()}${staleNote(G)}`,
+    /* play replays (replay.js): the slot stays put across refreshes; mountReplay() moves the game's player into it */
+    rp:window.Replay&&G.box&&G.box.plays&&G.box.plays.length?`<div class="lv-h">Replay</div><div class="lv-rp"></div>`:"",
     tabs:`<div class="seg wide lv-tabs">${tabs.map(([v,l])=>`<button class="${LV.tab===v?"on":""}" data-lvt="${v}">${l}</button>`).join("")}</div>`,
     body,
     foot:`<p class="pf-foot">Live markets are DraftKings in-game lines via ESPN. "Projected final" is Sharpline's model: current stats plus his usual per-minute production over the minutes he's expected to play from here. Movement is only what this phone recorded while open.</p>`};
@@ -233,7 +235,12 @@ function renderGame(keep){const el=document.getElementById("lg");if(!el||!LV.ope
   if(!keep||el._sig!==sig||!el.querySelector(".pf-in")){el.innerHTML=`<div class="pf-in">${Object.keys(parts).map(k=>`<div data-part="${k}">${parts[k]}</div>`).join("")}</div>`;el._sig=sig;el._parts={...parts};return}
   Object.keys(parts).forEach(k=>{if(el._parts[k]===parts[k])return;const box=el.querySelector(`[data-part="${k}"]`);if(!box)return;el._parts[k]=parts[k];
     if(k==="body")patchKeyed(box,parts[k]);else box.innerHTML=parts[k]});
-  if(keep)el.scrollTop=st0}
+  if(keep)el.scrollTop=st0;mountReplay(e,G,ca,ch)}
+/* the game's replay player: built once per game, moved into the slot after each render; new plays queue while on screen */
+function mountReplay(e,G,ca,ch){if(!window.Replay)return;const slot=document.querySelector("#lg .lv-rp");if(!slot||!G.box)return;
+  const roster={};Object.values(G.box.players||{}).forEach(P=>{if(P&&P.id)roster[P.id]={name:P.name,teamId:P.teamId!=null?String(P.teamId):null}});
+  try{Replay.attach(slot,"nba:"+e.id,{sport:"nba",live:e.state==="in",plays:G.box.plays,ctx:{teams:{homeId:String(e.homeId||G.box.homeId||""),awayId:String(e.awayId||G.box.awayId||""),homeAb:e.homeAb,awayAb:e.awayAb,homeColor:ch,awayColor:ca},roster}});
+    if(e.state==="post")Replay.stop("nba:"+e.id)}catch(err){}}
 /* replace only the children whose markup changed; fall back to a full swap when the set or order of keyed blocks changes */
 function patchKeyed(box,html){const t=document.createElement("div");t.innerHTML=html;const nw=[...t.children],old=[...box.children];
   if(nw.length!==old.length||nw.some((n,i)=>n.className!==old[i].className||n.dataset.k!==old[i].dataset.k)){box.innerHTML=html;return}
@@ -242,13 +249,14 @@ function patchKeyed(box,html){const t=document.createElement("div");t.innerHTML=
 function render(){renderList();paintTracker();if(LV.open)renderGame(true);if(window.PF&&PF.open)renderProfile(true)}
 function openGame(id){lastGame="";const g0=document.getElementById("lg");if(g0)g0._sig="";LV.open=id;LV.tab="props";const el=document.getElementById("lg");el.classList.add("on");el.scrollTop=0;document.body.classList.add("pf-lock");
   history.pushState({sl:"lg"},"");renderGame();poll(true)}
-function hideGame(){LV.open=null;const el=document.getElementById("lg");el.classList.add("out");if(!(window.PF&&PF.open))document.body.classList.remove("pf-lock");setTimeout(()=>{el.classList.remove("on","out");el.innerHTML=""},260)}
+function hideGame(){if(window.Replay)Replay.stopAll("nba");LV.open=null;const el=document.getElementById("lg");el.classList.add("out");if(!(window.PF&&PF.open))document.body.classList.remove("pf-lock");setTimeout(()=>{el.classList.remove("on","out");el.innerHTML=""},260)}
 window.addEventListener("popstate",()=>{if(LV.open&&!(history.state&&history.state.sl==="lg")&&!(window.PF&&PF.open))hideGame()});
 function trackLive(ref){const[id,ath,st]=ref.split("|"),G=gameOf(id),mk=G.props[ath+"|"+st],e=LV.sb.find(x=>x.id===id);if(!mk||!e)return;const m=model(id,mk);if(!m||!fresh(id,mk)){toast("This price isn't current. Not tracked.");return}
   const side=m.side;BETS.unshift({id:Date.now(),date:DATA_DATE,key:"x"+id+"_"+ath+"_"+st,name:m.name,game:`${ab2(e.awayAb)} @ ${ab2(e.homeAb)}`,tip:e.date,mkt:st,book:BOOK,stake:UNIT,res:null,
     pick:`${side==="o"?"Over":"Under"} ${mk.l} ${STAT[st]||st} (live)`,odds:m.price,p:m.p,push:0,ev:m.ev,grade:null,conf:null,src:"live",live:1,
     spec:{kind:"prop",player:m.name,stat:st,line:mk.l,side},home:e.home,away:e.away,ev2:id,ath});
   saveBets();renderAll();toast(`Tracked live ${side==="o"?"Over":"Under"} ${mk.l} at ${fmtAm(m.price)}`)}
+document.addEventListener("click",e=>{const r=e.target.closest("[data-rpp]");if(!r||!window.Replay||!LV.open)return;if(Replay.play("nba:"+LV.open,r.dataset.rpp)){const s=document.querySelector("#lg .lv-rp");if(s&&s.scrollIntoView)s.scrollIntoView({block:"nearest",behavior:"smooth"})}});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-lvg],[data-lvclose],[data-lvt],[data-lvs],[data-lvv],[data-lvx],[data-lvtrack]");if(!t||e.target.closest("[data-prof]"))return;const d=t.dataset;
   if(d.lvtrack){e.stopPropagation();trackLive(d.lvtrack);return}
   if(d.lvg){openGame(d.lvg);return}if(d.lvclose){if(history.state&&history.state.sl==="lg")history.back();else hideGame();return}
