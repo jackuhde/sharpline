@@ -1,4 +1,6 @@
-(async()=>{const N=NFL.N;const tr=Object.entries(N.model.byStat).filter(([k,b])=>b.picks>=100&&b.hit>=.54).map(([k])=>k);
+(async()=>{const N=NFL.N;const tr=Object.entries(N.model.byStat).filter(([k,b])=>b.trusted!=null?b.trusted:b.picks>=100&&b.hit>=.54).map(([k])=>k);
+ /* plus every untrusted ("No lean") stat, which must never reach the list */
+ const un=Object.entries(N.model.byStat).filter(([k,b])=>!(b.trusted!=null?b.trusted:b.picks>=100&&b.hit>=.54)).map(([k])=>k);tr.push(...un);
  const pre=N.events.filter(e=>e.state==="pre");NFL.loadProps=async()=>null;
  for(const e of pre){const out={ts:Date.now()+9e9,raw:1,lines:{},yn:{},team:[]};
   const ath=Object.entries(N.stats.ath).filter(([id,a])=>String(a[2])===String(e.home.id)||String(a[2])===String(e.away.id));

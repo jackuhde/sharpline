@@ -9,6 +9,9 @@ t("freezes the game day's Top 10 inside the window",F.list.length===10&&F.frozen
 t("one pick per player",new Set(F.list.map(x=>x.ath)).size===F.list.length);
 t("picks are near 50/50 and carry what grading needs",F.list.every(x=>x.p>=.4&&x.p<=.6&&x.evid&&x.ath&&x.st&&x.line!=null&&(x.side==="o"||x.side==="u")));
 t("ranked by EV",F.list.every((x,i)=>!i||F.list[i-1].ev>=x.ev));
+{const MJ=JSON.parse(fs.readFileSync("data/nfl/model.json","utf8"));const ok=st=>{const b=MJ.byStat[st];return b&&(b.trusted!=null?b.trusted:b.picks>=100&&b.hit>=.54)};
+  t("stats with No lean (untrusted, k = 0) never reach the Top 10",F.list.every(x=>ok(x.st)&&MJ.k[x.st]>0),F.list.map(x=>x.st));
+  t("every untrusted stat has k = 0, so the app shows No lean",Object.keys(MJ.byStat).every(st=>ok(st)||MJ.k[st]===0))}
 const before=fs.readFileSync(`${tmp}/2026-12-06.json`,"utf8");run("2026-12-06T17:00:00Z");t("a later run never rewrites the saved day",fs.readFileSync(`${tmp}/2026-12-06.json`,"utf8")===before);
 const R=JSON.parse(fs.readFileSync(`${tmp}/record.json`,"utf8"));t("record.json groups by NFL week",R.weeks.length===1&&R.weeks[0].week===13&&R.weeks[0].days[0].date==="2026-12-06"&&R.total.picks===10,R.weeks);
 fs.rmSync(tmp,{recursive:true,force:true});

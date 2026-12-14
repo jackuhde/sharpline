@@ -35,9 +35,11 @@ const logo=tid=>{const t=T(tid);return`<span class="nf-logo" style="--c1:${t[2]}
 
 /* ---------- static history and backtest ---------- */
 async function loadStatic(){if(N.stats)return;const hr=Math.floor(Date.now()/36e5);
-  const [s,m]=await Promise.all([getJSON("data/nfl/stats.json?t="+hr,20000).catch(()=>null),getJSON("data/nfl/model.json?t="+hr,15000).catch(()=>null)]);
-  if(!s){N.err="NFL history file didn't load";return}N.stats=s;N.model=m;N.I=M.index(s);N.DEF=M.defense(N.I,null);N.season=s.season;N.stype=s.stype;if(N.week==null){N.week=s.week;N.curWeek=s.week}}
+  const [s,m,pr]=await Promise.all([getJSON("data/nfl/stats.json?t="+hr,20000).catch(()=>null),getJSON("data/nfl/model.json?t="+hr,15000).catch(()=>null),getJSON("data/nfl/priors.json?t="+hr,15000).catch(()=>null)]);
+  if(!s){N.err="NFL history file didn't load";return}N.stats=s;N.model=m;N.I=M.index(s);N.I.priors=pr&&pr.p||null;N.DEF=M.defense(N.I,null);N.season=s.season;N.stype=s.stype;if(N.week==null){N.week=s.week;N.curWeek=s.week}}
 const kOf=st=>N.model&&N.model.k&&N.model.k[st]!=null?N.model.k[st]:.3;
+/* a trusted stat's market-anchored calibration, when the walk-forward test chose it over the plain shrink k */
+const calOf=st=>N.model&&N.model.calib&&N.model.calib[st]||null;
 /* a stat earns a Top List place only if its out-of-sample hit rate cleared 54% on 100+ picks */
 /* ---------- NFL grades (Nov 22 2026): the same scale and gates as NBA (rank.js gradeBet) ----------
    Every modeled prop gets a grade. The price is your book's when you entered one; otherwise DraftKings' main over/under line
@@ -65,7 +67,9 @@ let NREL={},NREL_N=0,NREL_EVS=[];
 function computeRelNfl(){NREL={};const L=allProps().filter(x=>x.p!=null&&x.e&&x.e.state==="pre"&&!(x.yn&&x.price==null)).map(x=>{const GN=gradeNfl(x);return{key:x.key,ev:GN.ev??-9,mv:Math.abs(x.p-.5),near:RK.near50(x.p,x.price,band())}}).filter(r=>r.ev>-9);
   L.sort((a,b)=>(b.near?1:0)-(a.near?1:0)||b.ev-a.ev||b.mv-a.mv);NREL_N=L.length;NREL_EVS=L.map(r=>r.ev);L.forEach((r,j)=>{const q=(j+.5)/L.length;let g=q<.03?"S":q<.12?"A":q<.30?"B":q<.60?"C":q<.85?"D":"F";if(!r.near&&"SAB".includes(g))g="C";NREL[r.key]={g,rank:j+1}})}
 const band=()=>(typeof SET!=="undefined"&&SET.band!=null)?SET.band:.10,near=x=>RK.near50(x.p,x.price,band());
-const trusted=st=>{const b=N.model&&N.model.byStat&&N.model.byStat[st];return!!(b&&b.picks>=100&&b.hit>=.54)};
+/* trusted: decided by the walk-forward backtest (passes the multiple-testing correction and the holdout check,
+   data/nfl/backtest-report.json). Older model files without that flag fall back to the old rule. */
+const trusted=st=>{const b=N.model&&N.model.byStat&&N.model.byStat[st];if(!b)return false;if(b.trusted!=null)return!!b.trusted;return!!(b.picks>=100&&b.hit>=.54)};
 function btNote(st){const b=N.model&&N.model.byStat&&N.model.byStat[st];if(!b)return"Not backtested";if(!b.picks||b.hit==null)return`Backtest: no edge found (${b.n} lines)`;
   return`Backtest: right side ${pc1(b.hit)} of ${b.picks} picks${trusted(st)?"":" · not enough to trust"}`}
 
@@ -126,7 +130,7 @@ function evalProp(e,L){const st=L.st,id=L.ath,c=ctxFor(e,id);const inj=N.inj[id]
   if(!M.STATS[st]||M.STATS[st].yn)return{...base,why:"notModeled"};if(!c)return{...base,why:"noPlayer"};
   /* your book may hang a different number: the model prices YOUR line; DraftKings' line still anchors the projection */
   const px0=priceOf(base.key),myL=px0&&px0.L!=null&&px0.L!==L.l?px0.L:null;
-  const P=M.project(N.I,id,st,{use:N.model&&N.model.use,opp:c.opp,line:L.l,evalLine:myL,spread:c.spread,total:c.total,k:kOf(st),wx:N.stats.next&&N.stats.next[e.id]&&N.stats.next[e.id].wx},N.DEF);
+  const P=M.project(N.I,id,st,{use:N.model&&N.model.use,opp:c.opp,line:L.l,evalLine:myL,spread:c.spread,total:c.total,k:kOf(st),cal:calOf(st),wx:N.stats.next&&N.stats.next[e.id]&&N.stats.next[e.id].wx},N.DEF);
   if(!P||P.p==null)return{...base,c,why:"noHist",P};
   if(myL!=null){base.dkL=L.l;base.l=myL;base.alt=1;const sd=Math.max(.5,(P.cv||.4)*P.m);base.far=Math.abs(myL-L.l)>(M.STATS[st].d==="pois"?1:.6*sd)}
   const side=P.p>=.5?"o":"u",p=side==="o"?P.p:1-P.p,px=priceOf(base.key);const price=px?(side==="o"?px.o:px.u):null;
@@ -212,7 +216,7 @@ const live={
   ATT:{rLng:"car",recLng:"rec",pLng:"cmp"},
   base(g,c){return{use:N.model&&N.model.use,opp:c.opp,spread:c.spread,total:c.total,wx:N.stats.next&&N.stats.next[g.id]&&N.stats.next[g.id].wx}},
   preChance(sp,g,c){const st=sp.stat==="td2"?"td":sp.stat,PL=N.props[g.id],dk=PL&&PL.lines[sp.ath+"|"+st];
-    const b=live.base(g,c),P=M.project(N.I,sp.ath,st,{...b,line:dk?dk.l:sp.line,evalLine:sp.line,k:kOf(st)},N.DEF);if(!P||P.m==null)return null;
+    const b=live.base(g,c),P=M.project(N.I,sp.ath,st,{...b,line:dk?dk.l:sp.line,evalLine:sp.line,k:kOf(st),cal:calOf(st)},N.DEF);if(!P||P.m==null)return null;
     let pO=M.STATS[st].yn?P.pOver:P.p;if(pO==null)return null;if(sp.stat==="td2"){const l=-Math.log(1-Math.min(.99,pO));pO=1-Math.exp(-l)*(1+l)}
     return{pO,P,st,b}},
   update(sp,L,cur,row,fl){const{pO,P,st,b}=L,Ms=M.STATS[st],line=sp.line,played=Math.max(0,1-fl),side=v=>sp.side==="u"?1-v:v;
@@ -267,7 +271,7 @@ function preBet(sp){if(!sp||sp.sport!=="nfl")return null;if(!N.stats){loadStatic
 let SHEET=null;
 function sheetPreview(){const x=SHEET,el=document.getElementById("nfLive");if(!x||!el||x.yn){if(el)el.textContent="";return}
   const Lv=parseFloat(((document.getElementById("nfL")||{}).value||"").replace(",","."));const dk=x.dkL??x.l,L=isNaN(Lv)?dk:Lv;
-  const c=x.c,P=M.project(N.I,x.id,x.st,{use:N.model&&N.model.use,opp:c.opp,line:dk,evalLine:L,spread:c.spread,total:c.total,k:kOf(x.st)},N.DEF);if(!P||P.p==null){el.textContent="";return}
+  const c=x.c,P=M.project(N.I,x.id,x.st,{use:N.model&&N.model.use,opp:c.opp,line:dk,evalLine:L,spread:c.spread,total:c.total,k:kOf(x.st),cal:calOf(x.st)},N.DEF);if(!P||P.p==null){el.textContent="";return}
   const o=parseAm((document.getElementById("nfO")||{}).value),u=parseAm((document.getElementById("nfU")||{}).value);
   const bits=[`At ${L}: Over ${pc1(P.p)} (fair ${am(RK.fairAm(P.p))}) · Under ${pc1(1-P.p)} (fair ${am(RK.fairAm(1-P.p))})`];
   if(o!=null)bits.push(`Over EV ${evs(RK.ev(P.p,o))}`);if(u!=null)bits.push(`Under EV ${evs(RK.ev(1-P.p,u))}`);
@@ -329,7 +333,7 @@ function topHTML(){computeRelNfl();const L=allProps();const pre=N.events.filter(
     <div class="verdict v-${priced.length?"ok":"warn"}"><b>${priced.length?"Priced.":"No prices yet."}</b> ${priced.length?`${priced.length===1?"1 line has":priced.length+" lines have"} a price you entered or scanned.`:"ESPN's free NFL feed has DraftKings' prop lines but not their prices. Enter your book's odds or scan a screenshot and the Top List ranks by EV."}</div></summary>
     <div class="cv-t"><div class="cv-r cv-hd"><span>Where every line ended up</span><span>Lines</span></div>${Object.entries(why).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="cv-r"><span>${h(W[k]||k)}</span><span>${v}</span></div>`).join("")}</div>
     <div class="cv-t"><div class="cv-r cv-hd"><span>Backtest by stat (out of sample, ${N.model?N.model.lines:0} lines)</span><span>Right side</span></div>${N.model?Object.entries(N.model.byStat).sort((a,b)=>(b[1].hit||0)-(a[1].hit||0)).map(([k,b])=>`<div class="cv-r"><span>${h(LBL[k]||k)} ${trusted(k)?"<b class='pos'>trusted</b>":""}</span><span>${b.hit!=null?pc1(b.hit)+" of "+b.picks:"no edge"}</span></div>`).join(""):""}</div>
-    <p class="hint">At standard −110 a side has to win 52.4% to break even. Only stats that beat 54% on 100+ out-of-sample picks can reach the Top List. Opponent, game-script and usage adjustments are switched on only for stats where they improved out-of-sample accuracy.</p></details>`;
+    <p class="hint">At standard −110 a side has to win 52.4% to break even. Only trusted stats can reach the Top List: the hit rate has to survive a multiple-testing correction on a weekly walk-forward and hold at 52.4% or better on the last 3 weeks (held out) and without its best week. Every factor is switched on only for stats where it lowered out-of-sample error. Details are on the Methodology page.</p></details>`;
   /* ---------- NBA-style pieces: the same tiles, cards, grades and buttons as the NBA Top List ---------- */
   const minPct=Math.round(minE*100),bets=(typeof BETS!=="undefined"?BETS:[]).filter(b=>b.sport==="nfl"||(b.spec&&b.spec.sport==="nfl")||(b.legs&&b.legs.length&&b.legs.every(l=>l.sport==="nfl"||(l.spec&&l.spec.sport==="nfl"))));
   const S=typeof trackStats==="function"?trackStats(bets):{n:0},open=bets.filter(b=>!b.res).length,first=pre.slice().sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))[0];
@@ -518,11 +522,11 @@ function scanProp(leg){const A={sport:"nfl",checks:[],market:{rows:[]},an:null};
   if(yn){const P=M.project(N.I,id,"td",base,N.DEF);if(!P||P.n<2){A.an={none:"Fewer than 2 games of history"};return A}let p=P.pOver;if(st==="td2"){const l=-Math.log(1-p);p=1-Math.exp(-l)*(1+l)}
     A.an={p:leg.side==="no"?1-p:p,proj:null,n:P.n,trusted:trusted("td"),bt:btNote("td"),parts:P.parts||[],last:P.last,anchored:false,model:"touchdown rate"};return A}
   if(leg.line==null){A.an={none:"No line to price"};return A}
-  const anchor=L?L.l:leg.line;const P=M.project(N.I,id,st,{...base,line:anchor,evalLine:leg.line,k:kOf(st)},N.DEF);
+  const anchor=L?L.l:leg.line;const P=M.project(N.I,id,st,{...base,line:anchor,evalLine:leg.line,k:kOf(st),cal:calOf(st)},N.DEF);
   if(!P||P.p==null){A.an={none:"Not enough games this season to model him"};return A}
   const pOver=P.p,side=leg.side;const sd=Math.max(.5,(P.cv||.4)*P.m);const far=L&&Math.abs(leg.line-L.l)>(M.STATS[st].d==="pois"?1:.6*sd);
-  let pDK=null;if(L&&L.l!==leg.line){const Q=M.project(N.I,id,st,{...base,line:L.l,k:kOf(st)},N.DEF);if(Q&&Q.p!=null)pDK=side==="under"?1-Q.p:Q.p}
-  A.an={pOver,p:side==="under"?1-pOver:side==="over"?pOver:null,proj:P.m,n:P.n,k:kOf(st),marketOnly:!!L&&kOf(st)<.05,hits:P.hits,last:P.last,parts:P.parts||[],trusted:trusted(st),bt:btNote(st),far,anchored:!!L,dkL:L&&L.l,pDK,model:"projection"};
+  let pDK=null;if(L&&L.l!==leg.line){const Q=M.project(N.I,id,st,{...base,line:L.l,k:kOf(st),cal:calOf(st)},N.DEF);if(Q&&Q.p!=null)pDK=side==="under"?1-Q.p:Q.p}
+  A.an={pOver,p:side==="under"?1-pOver:side==="over"?pOver:null,proj:P.m,n:P.n,k:kOf(st),cal:calOf(st),marketOnly:!!L&&kOf(st)<.05,hits:P.hits,last:P.last,parts:P.parts||[],trusted:trusted(st),bt:btNote(st),far,anchored:!!L,dkL:L&&L.l,pDK,model:"projection"};
   return A}
 function scanGame(leg){const A={sport:"nfl",checks:[],market:{rows:[]},an:null};const ab=(leg.team||leg.teams[0]||{}).ab;
   const tms=scanTeams();const tm=tms.find(x=>x.ab===ab)||tms.find(x=>(leg.teams[0]||{}).full&&x.full===leg.teams[0].full);

@@ -105,7 +105,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-t10d
 
 /* ---------- Methodology: the one backtest, the live record, versions, sources, grades, glossary ---------- */
 async function renderMethodology(el){el.innerHTML=`<div class="hint">Loading…</div>`;
-  const [B,A,R,GN,GF]=await Promise.all([get("bt","data/engine/backtest.json"),get("au","data/engine/audit.json"),get("rg","data/engine/models/registry.json"),get("gn","data/nba/gamemodel.json"),get("gf","data/nfl/gamemodel.json")]);
+  const [B,A,R,GN,GF,NB]=await Promise.all([get("bt","data/engine/backtest.json"),get("au","data/engine/audit.json"),get("rg","data/engine/models/registry.json"),get("gn","data/nba/gamemodel.json"),get("gf","data/nfl/gamemodel.json"),get("nflbt","data/nfl/backtest-report.json")]);
   let h=`<div class="meth">`;
   h+=`<h2>How a prop is priced</h2><ol class="meth-l">
     <li><b>Sharpline's own distribution</b> for the player and stat, from box scores, minutes, matchups and team strength only. No sportsbook number goes in (a test changes every price and checks nothing moves).</li>
@@ -141,12 +141,27 @@ async function renderMethodology(el){el.innerHTML=`<div class="hint">Loading…<
   const gm=(G,sp)=>G&&G.markets&&G.points?`<h3>${sp}</h3><p class="hint">${G.tested} games tested walk-forward against the closing line (half-life ${G.hl} games, chosen on the first half only).</p>${tbl(["Market","Games","Model","DraftKings","Final"],Object.entries(G.markets).filter(([,v])=>v.n).map(([k,v])=>[k==="ml"?"Moneyline":k[0].toUpperCase()+k.slice(1),v.n,v.model.logLoss,v.market.logLoss,v.final.logLoss]))}
     <p class="hint">Total points: model average miss ${G.points.totalModel.mae} (bias ${G.points.totalModel.bias}), closing total ${G.points.totalMarket.mae}. Margin: model ${G.points.marginModel.mae}, closing spread ${G.points.marginMarket.mae}.</p>`:"";
   h+=`<h2>Game model</h2><p class="hint">Team offense and defense ratings from scores, adjusted for regulars who are out or doubtful (no rest or lineups). The market is the prior; a card shows a large-disagreement warning instead of chances beyond 8 points on a total, 5 on a spread or 15 points of win chance.</p>${gm(GN,"NBA")}${gm(GF,"NFL")}`;
+  h+=nflBacktestHTML(NB);
   if(R){h+=`<h2>Model versions</h2><p class="hint">A change ships only if it improves walk-forward log loss on at least 3 held-out weeks, with the 95% interval below zero. Parameter details are in CHANGELOG.md in the repository.</p>
     ${tbl(["Version","Created","Why"],R.versions.slice().reverse().map(v=>[v.id+(v.id===R.current?" (live)":""),new Date(v.created).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}),esc(/^changed /.test(v.reason)?"Parameter update (details in CHANGELOG.md)":v.reason.replace(/\(.*$/,"").replace(/:.*$/,""))+(v.evidence&&v.evidence.note?`<br><small>${esc(v.evidence.note)}</small>`:"")]))}
     ${R.lastRun?`<p class="hint">Last check ${ago(R.lastRun.date)}: ${esc(R.lastRun.result||"")}.</p>`:""}`}
   h+=`<h2>Data sources</h2><ul class="meth-l"><li>ESPN's free feeds: scoreboard, injuries, box scores, game logs, and DraftKings' prices (the only book in the free feed).</li><li>Prices you enter or scan from your own book.</li><li>Nothing is invented: when a number is missing, the app says so.</li></ul>
     <h2>Glossary</h2><ul class="meth-l">${Object.values(window.GLOSS||{}).map(v=>`<li>${esc(v)}</li>`).join("")}</ul></div>`;
   el.innerHTML=h}
+/* ---------- NFL props: the walk-forward backtest (scripts/nfl-wf.mjs, data/nfl/backtest-report.json) ---------- */
+function nflBacktestHTML(NB){if(!NB||!NB.stats)return"";const L2={pYds:"Passing yards",cmp:"Completions",att:"Pass attempts",pTD:"Passing TDs",int:"Interceptions",pRYds:"Pass + rush yards",car:"Rush attempts",rYds:"Rushing yards",rLng:"Longest rush",rec:"Receptions",recYds:"Receiving yards",recLng:"Longest reception",rRecYds:"Rush + rec yards",kPts:"Kicking points",fgM:"Field goals made",xpM:"Extra points made"};
+  const hr=(x,lo,hi)=>x==null?"–":`${pc(x)}${lo!=null?` <small>(${(100*lo).toFixed(0)}-${(100*hi).toFixed(0)})</small>`:""}`;
+  const rows=Object.entries(NB.stats).sort((a,b)=>(b[1].trusted?1:0)-(a[1].trusted?1:0)||(b[1].new.dev.hit||0)-(a[1].new.dev.hit||0));
+  const tr=rows.filter(([,v])=>v.trusted).map(([k])=>L2[k]||k);
+  /* calibration over every stat: predicted vs actual over rate by 5% bucket (walk-forward, before the holdout) */
+  const cal={};rows.forEach(([,v])=>(v.calibration||[]).forEach(c=>{const k=c.lo.toFixed(2),o=cal[k]||(cal[k]={lo:c.lo,hi:c.hi,n:0,p:0,a:0});o.n+=c.n;o.p+=c.pred*c.n;o.a+=c.actual*c.n}));
+  const C=NB.clv&&NB.clv.strict&&NB.clv.strict.total,G=NB.game;
+  return`<h2>NFL props backtest</h2><p class="hint">Weekly walk-forward: each week is predicted with everything fitted on earlier weeks only, scored from week ${NB.startWeek}. Weeks ${NB.holdoutWeeks.join(", ")} are a locked holdout, never used to fit or choose anything, scored once. ESPN's NFL props have no prices, so results are hit rates against DraftKings' line (52.4% breaks even at −110). A stat is trusted only if its hit rate survives a Benjamini-Hochberg correction at 10% across all stats and its hit rate stays at 52.4% or better both on the holdout and with its single best week removed. Every other stat shows No lean. Updated ${ago(NB.updated)}, model version ${NB.version}.</p>
+    <div class="ai-head ${tr.length?"good":"bad"}"><b>${tr.length?"Trusted: "+tr.join(", "):"No NFL stat is trusted right now"}</b><span>Brier${q("brier")} lower is better; a coin flip scores ${(1/4).toFixed(3)}. Hit rate is the side the model picked (|chance − 50%| ≥ 3 points), with its 95% interval.</span></div>
+    ${tbl(["Stat","Lines scored","Brier","Picked side","Holdout","Trusted"],rows.map(([k,v])=>[L2[k]||k,v.new.dev.n,v.new.dev.brier,v.new.dev.picks?`${hr(v.new.dev.hit,v.new.dev.hitLo,v.new.dev.hitHi)} of ${v.new.dev.picks}`:"no picks",v.new.holdout.picks?`${pc(v.new.holdout.hit)} of ${v.new.holdout.picks}`:"–",v.trusted?"<b class='pos'>yes</b>":esc(v.why)]))}
+    <h3>Calibration, all stats (over side)</h3>${tbl(["Model said","Lines","Predicted","Actual"],Object.values(cal).sort((a,b)=>a.lo-b.lo).map(c=>[`${Math.round(c.lo*100)}-${Math.round(c.hi*100)}%`,c.n,pc(c.p/c.n),pc(c.a/c.n)]))}
+    ${C&&C.n?`<p class="hint">Line movement: on ${C.n.toLocaleString()} lines that moved between open and kickoff, the model's side at the opening line matched where the line went ${pc(C.balanced)} of the time (balanced over moves up and down; 50% = no information). That is information the closing line already holds, which is why most stats show no edge at the closing line.</p>`:""}
+    ${G&&G.candidates?`<h3>NFL game model vs DraftKings' close (log loss, walk-forward ${G.seasons[0]}-${G.seasons.at(-1)})</h3>${tbl(["Model","Spread","Total","Moneyline"],G.candidates.map(c=>[esc(c.name),...["spread","total","ml"].map(k=>{const m=c.markets[k];return`${m.dev.model} <small>vs ${m.dev.market}</small>`})]))}<p class="hint">${esc(G.decision)}.</p>`:""}`}
 /* ---------- add a Top 10 pick to the bet slip (Dec 5 2026) ----------
    One button per card; one pick tracks as a straight bet, two or more as a parlay. Odds start at DraftKings' price; edit them
    in the slip to your book's. */
