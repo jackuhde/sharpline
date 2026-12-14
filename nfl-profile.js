@@ -86,7 +86,7 @@ function heroHTML(id,a,e,c){const {T,h,N,nflAvatar}=X(),tm=T(a[2]),pos=a[1];cons
   const when=e?new Date(e.date).toLocaleString([],{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"";
   const odds=c&&c.spread!=null?`${h(tm[0])} ${c.spread>0?"+":""}${c.spread} · total ${c.total??"–"}`:"";
   return`<header class="pf-hero" style="--c1:${tm[2]};--c2:${tm[3]}"><div class="pf-av">${nflAvatar(id)}</div>
-    <div class="pf-id"><div class="eyebrow">${h(tm[0])} · ${h(pos||"–")}${a[3]?" · #"+h(a[3]):""} · ${h(N.stats.season)} season</div><h2>${h(a[0])}</h2>
+    <div class="pf-id"><div class="eyebrow">${h(tm[0])} · ${h(pos||"–")}${a[3]?" · #"+h(a[3]):""} · ${h(N.stats.season)} season</div><h2>${h(a[0])}</h2>${window.Cartoon?`<button class="act-b pf-fe" data-faceedit="${h(Cartoon.keyNfl(a[2],a[0]))}|${h(a[0])}|nfl">Edit face</button>`:""}
       <div class="pf-mu"><span class="nfp-tm">${X().logo(a[2])}${h(tm[1])}</span>
       ${e&&c?`${c.side==="home"?"vs":"@"} ${h(opp[1])}<span>${when}${odds?" · "+odds:""}</span>`:`<span>${!N.events.length?"This week's schedule hasn't loaded from ESPN yet":`No game for ${h(tm[4]||tm[0])} in week ${h(N.week)}${N.bye&&N.bye.includes(tm[0])?" (bye)":""}`}</span>`}</div></div></header>`}
 

@@ -408,6 +408,12 @@ header{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,rgba(7
 .tlead{margin:4px 2px 10px;font:600 14px/1.5 Archivo;color:var(--mute)}.tlead b{color:var(--ink);font-size:16px}.why-d{display:inline}.why-d summary{display:inline;color:var(--acc);cursor:pointer;font-weight:800}.why-d p{margin:8px 0 0;font:600 13px/1.55 Archivo}
 .cta{display:flex;gap:8px;margin:6px 0 14px}.cta-b{flex:1;padding:13px;border-radius:12px;border:0;background:var(--acc);color:#14120c;font:900 14px Archivo;cursor:pointer}.cta-b.sec{background:var(--s2);color:var(--ink);border:1px solid var(--line2)}
 details.closest{margin:16px 0;opacity:.75}details.closest summary{font:800 13px Archivo;color:var(--mute);cursor:pointer;padding:8px 2px}
+.rp-stills{display:flex;flex-direction:column;gap:4px}.rp-ctl{flex-wrap:wrap}.rp-faces{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}.rp-faces .act-b{font-size:12px;padding:6px 10px}
+.rpv-tabs{margin:8px 0}.cg-h{font:800 13px Archivo;color:var(--acc);margin:14px 2px 6px}.cg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.cg-t{background:var(--s1);border:1px solid var(--line2);border-radius:10px;padding:4px;text-align:center}.cg-t canvas{display:block;width:100%;border-radius:7px}
+.cg-t span{display:block;font:700 11px Archivo;color:var(--ink);margin:3px 0}.cg-e{background:none;border:1px solid var(--line2);color:var(--acc);border-radius:7px;font:700 10.5px Archivo;padding:3px 6px;margin-bottom:3px}
+#faceSheet .sheet-in{max-height:92vh;overflow:auto}.fe-cv{display:block;border-radius:12px;border:1px solid var(--line2)}.fe-act{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.fe-r{margin:8px 0}.fe-r b{display:block;font:800 12px Archivo;color:var(--mute);margin-bottom:4px}
+.fe-o{display:flex;flex-wrap:wrap;gap:5px}.fe-b{background:var(--s2);border:1px solid var(--line2);color:var(--ink);border-radius:8px;padding:5px 9px;font:700 12px Archivo;text-transform:capitalize}.fe-b.on{background:var(--acc);color:#000}.fe-c{width:28px;height:28px;border-radius:50%;border:2px solid var(--line2)}.fe-c.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.pf-fe{margin-top:6px;font-size:12px;padding:5px 10px}
 .rp{margin:4px 0 10px}.rp-stage{position:relative;border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:#060606}.rp-cv{display:block;width:100%}.rp-empty{position:absolute;inset:0;display:grid;place-items:center;font:600 12.5px Archivo;color:var(--mute)}
 .rp-ctl{display:flex;gap:6px;margin:6px 0}.rp-ctl button{background:var(--s2);border:1px solid var(--line2);color:var(--ink);border-radius:8px;padding:5px 10px;font:700 12px Archivo}.rp-cap{font:600 12.5px/1.45 Archivo;color:var(--mute)}.rp-cap b{color:var(--acc)}.rp-cap span{display:block;color:var(--ink);font-weight:700}
 .rp-note{font:600 11px Archivo;color:var(--mute);margin-top:4px}.rp-prev summary{font:700 12.5px Archivo;color:var(--acc);cursor:pointer;margin-top:6px}.rp-list{list-style:none;margin:6px 0 0;padding:0}.rp-list li{padding:6px 2px;border-top:1px solid var(--line2);font:600 12px/1.4 Archivo;cursor:pointer}.rp-list li span{color:var(--mute);margin-right:6px}
@@ -1231,33 +1237,34 @@ body.gtop #gamesMain,body.gtop #nflLive,body.gtop #nflLines{display:none!importa
   <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More</button>
 </nav>
 <div class="toast" id="toast"></div>
-<script src="props-core.js?v=1797267986"></script>
-<script src="teams.js?v=1797267986"></script>
-<script src="ocrparse.js?v=1797267986"></script>
-<script src="rank.js?v=1797267986"></script>
-<script src="bestbets.js?v=1797267986"></script>
-<script src="bestui.js?v=1797267986"></script>
-<script src="replay.js?v=1797267986"></script>
-<script src="nfl-model.js?v=1797267986"></script>
-<script src="live.js?v=1797267986"></script>
-<script src="profile.js?v=1797267986"></script>
-<script src="follow.js?v=1797267986"></script>
-<script src="sync.js?v=1797267986"></script>
-<script src="fantasy.js?v=1797267986"></script>
-<script src="engine.js?v=1797267986"></script>
-<script src="ailines.js?v=1797267986"></script>
-<script src="tracker2.js?v=1797267986"></script>
-<script src="ticket.js?v=1797267986"></script>
-<script src="recs.js?v=1797267986"></script>
-<script src="gamemodel.js?v=1797267986"></script>
-<script src="corr.js?v=1797267986"></script>
-<script src="livegame.js?v=1797267986"></script>
-<script src="nfl.js?v=1797267986"></script>
-<script src="nfl-profile.js?v=1797267986"></script>
-<script src="betparse.js?v=1797267986"></script>
-<script src="layout.js?v=1797267986"></script>
-<script src="vision.js?v=1797267986"></script>
-<script src="scanner.js?v=1797267986"></script>
+<script src="props-core.js?v=1797271485"></script>
+<script src="teams.js?v=1797271485"></script>
+<script src="ocrparse.js?v=1797271485"></script>
+<script src="rank.js?v=1797271485"></script>
+<script src="bestbets.js?v=1797271485"></script>
+<script src="bestui.js?v=1797271485"></script>
+<script src="replay.js?v=1797271485"></script>
+<script src="cartoon.js?v=1797271485"></script>
+<script src="nfl-model.js?v=1797271485"></script>
+<script src="live.js?v=1797271485"></script>
+<script src="profile.js?v=1797271485"></script>
+<script src="follow.js?v=1797271485"></script>
+<script src="sync.js?v=1797271485"></script>
+<script src="fantasy.js?v=1797271485"></script>
+<script src="engine.js?v=1797271485"></script>
+<script src="ailines.js?v=1797271485"></script>
+<script src="tracker2.js?v=1797271485"></script>
+<script src="ticket.js?v=1797271485"></script>
+<script src="recs.js?v=1797271485"></script>
+<script src="gamemodel.js?v=1797271485"></script>
+<script src="corr.js?v=1797271485"></script>
+<script src="livegame.js?v=1797271485"></script>
+<script src="nfl.js?v=1797271485"></script>
+<script src="nfl-profile.js?v=1797271485"></script>
+<script src="betparse.js?v=1797271485"></script>
+<script src="layout.js?v=1797271485"></script>
+<script src="vision.js?v=1797271485"></script>
+<script src="scanner.js?v=1797271485"></script>
 <script>
 
 const TEAMS={"Atlanta Hawks":["ATL","#E03A3E","#C1D32F"],"Boston Celtics":["BOS","#007A33","#BA9653"],"Brooklyn Nets":["BKN","#222","#888"],"Charlotte Hornets":["CHA","#1D1160","#00788C"],"Chicago Bulls":["CHI","#CE1141","#111"],"Cleveland Cavaliers":["CLE","#860038","#FDBB30"],"Dallas Mavericks":["DAL","#00538C","#B8C4CA"],"Denver Nuggets":["DEN","#0E2240","#FEC524"],"Detroit Pistons":["DET","#C8102E","#1D42BA"],"Golden State Warriors":["GSW","#1D428A","#FFC72C"],"Houston Rockets":["HOU","#CE1141","#C4CED4"],"Indiana Pacers":["IND","#002D62","#FDBB30"],"Los Angeles Clippers":["LAC","#C8102E","#1D428A"],"Los Angeles Lakers":["LAL","#552583","#FDB927"],"Memphis Grizzlies":["MEM","#5D76A9","#12173F"],"Miami Heat":["MIA","#98002E","#F9A01B"],"Milwaukee Bucks":["MIL","#00471B","#EEE1C6"],"Minnesota Timberwolves":["MIN","#0C2340","#78BE20"],"New Orleans Pelicans":["NOP","#0C2340","#C8102E"],"New York Knicks":["NYK","#006BB6","#F58426"],"Oklahoma City Thunder":["OKC","#007AC1","#EF3B24"],"Orlando Magic":["ORL","#0077C0","#C4CED4"],"Philadelphia 76ers":["PHI","#006BB6","#ED174C"],"Phoenix Suns":["PHX","#1D1160","#E56020"],"Portland Trail Blazers":["POR","#E03A3E","#222"],"Sacramento Kings":["SAC","#5A2D81","#63727A"],"San Antonio Spurs":["SAS","#8a96a0","#111"],"Toronto Raptors":["TOR","#CE1141","#111"],"Utah Jazz":["UTA","#002B5C","#F9A01B"],"Washington Wizards":["WAS","#002B5C","#E31837"]};
@@ -1990,6 +1997,9 @@ function renderSettings(){const sel=(id,opts,v)=>`<select id="${id}">${opts.map(
   <div class="sgp"><label>Top List: bets per game before others fill in</label>${sel("setPG",[["2","2"],["3","3 (default)"],["4","4"],["99","No limit"]],SET.perGame)}</div>
   <div class="sgp"><label>Top List: minimum confidence</label>${sel("setConf",[["Any","Any"],["Medium","Medium or High"],["High","High only"]],SET.minConf)}
     <div class="sh">These are your filters. They hide bets but never change Sharpline's grade, edge or confidence.</div></div>
+  <div class="sgp"><label>Replay style</label><select id="setRpStyle"><option value="cartoon"${(window.Replay&&Replay.settings.get().style)!=="top"?" selected":""}>Cartoon (side view)</option><option value="top"${(window.Replay&&Replay.settings.get().style)==="top"?" selected":""}>Top view</option></select></div>
+  <div class="sgp"><label>Replay speed</label><select id="setRpSpeed"><option value="1">1x</option><option value=".5"${(window.Replay&&Replay.settings.get().speed)===.5?" selected":""}>0.5x</option></select></div>
+  <div class="sgp"><label>Player faces</label><button class="act-b" type="button" data-faceresetall="1">Reset all faces</button><div class="sh">Puts every player you've edited back to his default cartoon face.</div></div>
   <div class="sgp"><label>Bankroll for Best Bets stakes ($)</label><input id="setBank" type="number" inputmode="decimal" value="${+SET.bankroll>0?SET.bankroll:""}" placeholder="Not set"><div class="sh">Best Bets sizes stakes at quarter Kelly, never more than 2% of this a bet, 3% a game, 10% a day or 25% a week. Leave empty for no stake sizes. Stakes never go up after a loss.</div></div>
   <div class="sgp"><label>Default stake for tracked bets ($)</label><input id="setUnit" type="number" inputmode="decimal" value="${UNIT}"><div class="sh">Flat stakes. Sharpline never raises your stake after a loss. This is one unit on the Tracker; bets over 3 units are flagged.</div></div>
   ${window.Ticket?Ticket.alertSettingsHTML():""}
@@ -1999,7 +2009,7 @@ function renderSettings(){const sel=(id,opts,v)=>`<select id="${id}">${opts.map(
     <div class="sh">${window.SLSync&&SLSync.state.user?"Tracked bets and settings sync to your account and stay on this phone.":"Everything is stored on this phone."} Screenshots are read on the phone and never saved or uploaded.</div></div>
   <div class="sgp"><label>About the numbers</label><div class="sh" style="font-size:12.5px">Game lines and player props come live from DraftKings (through ESPN's free feeds) every few minutes, for every player DraftKings posts. Season and last-10 averages come from each player's ESPN game log. A research pass about every hour adds other books, prediction markets and injury notes. ${researchLine()}. Grades: S 8%+ expected return (at most 3 a night), A 4%+, B 2%+, C between −1.5% and +2%, D and F mean the posted price is worse than fair. Estimates are estimates, not guarantees, and Pass is a normal answer. For 21+ only where legal. If betting stops being fun, call or text 1-800-GAMBLER.</div></div>`}
 function saveSettings(){const v=id=>document.getElementById(id).value;
-  BOOK=(v("setBook").trim()||"Fliff").slice(0,24);SET.book=BOOK;SET.minEdge=+v("setEdge");SET.minConf=v("setConf");SET.perPlayer=v("setPP");SET.perGame=v("setPG");{const bk=+v("setBank");SET.bankroll=bk>0?bk:null}const u=+v("setUnit");if(u>0){UNIT=u;LS.set("sl_unit",UNIT)}
+  BOOK=(v("setBook").trim()||"Fliff").slice(0,24);SET.book=BOOK;SET.minEdge=+v("setEdge");SET.minConf=v("setConf");SET.perPlayer=v("setPP");SET.perGame=v("setPG");if(window.Replay){const st=document.getElementById("setRpStyle"),sp=document.getElementById("setRpSpeed");Replay.settings.set({style:st&&st.value==="top"?"top":"cartoon",speed:sp&&+sp.value===.5?.5:1})}{const bk=+v("setBank");SET.bankroll=bk>0?bk:null}const u=+v("setUnit");if(u>0){UNIT=u;LS.set("sl_unit",UNIT)}
   LS.set("sl_set",SET);Object.keys(SAVED).forEach(k=>syncFind(k));document.getElementById("setSheet").classList.remove("on");renderAll();toast("Settings saved")}
 
 /* ---------- top list ---------- */
@@ -2277,7 +2287,8 @@ function closeReplayPreview(){if(RPV){RPV.destroy();RPV=null}document.getElement
 function rpCard(){const c=document.getElementById("rpCard");if(!c)return;const live=SPORT==="nfl"?!!(window.NFL&&NFL.N&&(NFL.N.events||[]).some(e=>e.state==="in")):Object.values((typeof LIVE!=="undefined"&&LIVE.ev)||{}).some(e=>e&&e.state==="in");
   c.style.display=window.Replay&&!live?"":"none"}
 window.rpCard=rpCard;
-document.addEventListener("click",e=>{if(e.target.closest("[data-rpprev]")){openReplayPreview();return}if(e.target.closest("[data-rpclose]"))closeReplayPreview()});
+document.addEventListener("click",e=>{if(e.target.closest("[data-rpprev]")){openReplayPreview();return}if(e.target.closest("[data-rpclose]"))closeReplayPreview();
+  if(e.target.closest("[data-faceresetall]")&&window.Cartoon){Cartoon.faces.resetAll();toast("Every face is back to its default")}});
 function renderMore(){const el=document.getElementById("methodology");if(el&&window.AIL)AIL.renderMethodology(el)}
 /* ---------- sport: NBA or NFL. Filters, tab and tracker are kept when switching ---------- */
 let SPORT=LS0("sl_sport","nba");

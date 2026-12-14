@@ -5,7 +5,7 @@
 (function(){
   const CFG={url:"https://hdrdqlffprorqhmlkywg.supabase.co",key:"sb_publishable_Os4l69ROP_ApbQsp8kaXuw_RoUXVQ8x"};   // key: Project Settings > API Keys > publishable
   const LIB="vendor/supabase-2.119.1.js";
-  const KEYS=["sl_bets","sl_unit","sl_set","sl_follow","sl_recent","sl_alerts","sl_recs"];
+  const KEYS=["sl_bets","sl_unit","sl_set","sl_follow","sl_recent","sl_alerts","sl_recs","sl_faces","sl_rpset"];
   const META="sl_sync_meta";   // {key: last local change time, _synced: last successful sync, _uid}
   const esc=v=>String(v==null?"":v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const S={on:!!CFG.key,sb:null,user:null,status:"",busy:false,err:""};

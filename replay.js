@@ -78,7 +78,7 @@ function passerSpot(sh,side,seed){const r=rim(side),dir=inward(side);const away=
   let p=onCourt([sh[0]+cx*d,sh[1]+cy*d]);if((p[0]-r[0])*dir<4)p=onCourt([r[0]+dir*(14+seed*6),p[1]]);if(hyp(p,sh)<12){p=onCourt([sh[0]+dir*12,sh[1]+(sh[1]<25?3:-3)])}return p}
 function nameOf(ctx,id,text,re){const P=ctx&&ctx.roster&&ctx.roster[id];if(P)return P;if(re){const m=text.match(re);if(m)return{name:m[1],teamId:null}}return{name:"",teamId:null}}
 function nbaScript(play,ctx){ctx=ctx||{};let q;try{q=normN(play)}catch(e){return{ok:false,text:String(play&&play.text||"")}}
-  try{return nbaBuild(q,ctx)}catch(e){return{ok:false,text:q.text,err:String(e&&e.message||e)}}}
+  try{const S=nbaBuild(q,ctx);/* jersey numbers from the box score, for the cartoon players */if(S&&S.actors&&ctx.roster)S.actors.forEach(a=>{const r=a.id&&ctx.roster[a.id];if(r&&r.jersey!=null)a.jersey=String(r.jersey)});return S}catch(e){return{ok:false,text:q.text,err:String(e&&e.message||e)}}}
 function nbaBuild(q,ctx){const T=ctx.teams||{},t=q.text,tl=t.toLowerCase(),homeId=String(T.homeId||""),awayId=String(T.awayId||"");
   const col=id=>id&&String(id)===homeId?(T.homeColor||"#c9a227"):id&&String(id)===awayId?(T.awayColor||"#e8e8e8"):"#c9a227",other=id=>String(id)===homeId?awayId:homeId;
   const score=`${T.awayAb||"Away"} ${q.away??"–"}, ${T.homeAb||"Home"} ${q.home??"–"}`,base={text:t,score,period:q.period,clock:q.clock};
@@ -329,30 +329,61 @@ const RM=()=>typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 /* Replay.player(host): a canvas, controls and a caption. load(script) plays one; queue(script) waits its turn;
    list(items, onPick) fills "Previous plays"; stop() cancels timers; destroy() removes everything. */
+/* replay settings (Settings > Replays): style "cartoon" (cartoon.js, side view) or "top" (the top-down view above), speed */
+const RPSET={get(){try{return Object.assign({style:"cartoon",speed:1},JSON.parse(localStorage.getItem("sl_rpset"))||{})}catch(e){return{style:"cartoon",speed:1}}},set(o){try{localStorage.setItem("sl_rpset",JSON.stringify(Object.assign(this.get(),o)))}catch(e){}}};
+R.settings=RPSET;
+/* the moment a reduced-motion still shows in the middle: the play's main action */
+const KEY_STEP=new Set(["shoot","free throw","block","steal","throw","kick","catch","intercept","sack","fumble","penalty","handoff","jump","turnover","foul"]);
+const keyMoment=S=>{const k=S.steps.find(s=>KEY_STEP.has(s.type));return k?k.t:S.dur/2};
+R.keyMoment=keyMoment;
 function player(host,opts){opts=opts||{};const el=document.createElement("div");el.className="rp";
-  el.innerHTML=`<div class="rp-stage"><canvas class="rp-cv"></canvas><div class="rp-empty">Tap a play to replay it.</div></div>
-    <div class="rp-ctl"><button data-rp="again" aria-label="Replay">Replay</button><button data-rp="play" aria-label="Play or pause">Pause</button><button data-rp="speed" aria-label="Speed">1x</button></div>
+  const set0=RPSET.get();let style=set0.style==="top"?"top":"cartoon";
+  el.innerHTML=`<div class="rp-stage"><canvas class="rp-cv"></canvas><div class="rp-stills"></div><div class="rp-empty">Tap a play to replay it.</div></div>
+    <div class="rp-ctl"><button data-rp="again" aria-label="Replay">Replay</button><button data-rp="play" aria-label="Play or pause">Pause</button><button data-rp="speed" aria-label="Speed">1x</button><button data-rp="style" aria-label="Replay style">${style==="top"?"Cartoon":"Top view"}</button><button data-rp="faces" aria-label="Edit faces">Faces</button></div><div class="rp-faces"></div>
     <div class="rp-cap"></div><div class="rp-note">Illustrated replay from ESPN play-by-play. Spots are approximate.</div>${opts.list===false?"":`<details class="rp-prev"><summary>Previous plays</summary><ul class="rp-list"></ul></details>`}`;
   host.appendChild(el);const cv=el.querySelector("canvas"),g=cv.getContext&&cv.getContext("2d"),cap=el.querySelector(".rp-cap");
-  let S=null,t=0,speed=1,playing=false,raf=null,lastTs=null,Q=[],items=[],onPick=null,dead=false;
+  let S=null,t=0,speed=set0.speed===.5?.5:1,playing=false,raf=null,lastTs=null,Q=[],items=[],onPick=null,dead=false;
+  /* slow phones: frame time over 40 ms for a second drops the crowd, trails and shading, then falls back to the top view */
+  const perf={win:[],slowSince:null,level:0};
   const size=()=>{const w=el.querySelector(".rp-stage").clientWidth||320,h=Math.round(w*9/16),dpr=Math.min(3,(typeof devicePixelRatio!=="undefined"&&devicePixelRatio)||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+"px";cv.style.height=h+"px";return dpr};
   let dpr=size();
-  const draw=(arrows)=>{if(!S||!g)return;try{drawFrame(g,cv.width/dpr,cv.height/dpr,S,t,{arrows,dpr})}catch(e){}};
+  const cartoon=()=>style==="cartoon"&&perf.level<2&&!!root.Cartoon&&S&&(S.sport==="nba"||S.sport==="nfl");
+  let tags=[];
+  const paint=(gg,W,H,tt,arrows)=>{if(cartoon()){try{root.Cartoon.drawFrame(gg,W,H,S,tt,{dpr,quality:perf.level});if(gg===g)tags=root.Cartoon.lastTags||[];return}catch(e){perf.level=2}}if(gg===g)tags=[];drawFrame(gg,W,H,S,tt,{arrows,dpr})};
+  /* tapping a player's name tag opens the face editor for him */
+  cv.addEventListener("click",e=>{if(!tags.length||!root.Cartoon)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+    const hit=tags.find(tg=>x>=tg.rect[0]-6&&x<=tg.rect[0]+tg.rect[2]+6&&y>=tg.rect[1]-6&&y<=tg.rect[1]+tg.rect[3]+6);if(hit){playing=false;btn("play","Play");root.Cartoon.openEditor(hit.key,hit.label,hit.sport)}});
+  const draw=(arrows)=>{if(!S||!g)return;try{paint(g,cv.width/dpr,cv.height/dpr,t,arrows)}catch(e){}};
+  const measure=ms=>{const now=Date.now();perf.win.push([now,ms]);while(perf.win.length&&now-perf.win[0][0]>1000)perf.win.shift();const avg=perf.win.reduce((a,x)=>a+x[1],0)/perf.win.length;
+    if(perf.win.length>=8&&avg>40){if(perf.slowSince==null)perf.slowSince=now;else if(now-perf.slowSince>=1000&&perf.level<2){perf.level++;perf.slowSince=null;perf.win=[];if(root.Cartoon&&perf.level===1)root.Cartoon.quality.level=1}}else perf.slowSince=null};
+  /* reduced motion: three stills (start, the main action, the result) instead of an animation */
+  const stills=()=>{const box=el.querySelector(".rp-stills");cv.style.display="none";box.innerHTML="";const w=el.querySelector(".rp-stage").clientWidth||320,h=Math.round(w*9/16);
+    [[0,"Start"],[keyMoment(S),"Key moment"],[S.dur,"Result"]].forEach(([tt,lbl])=>{const c=document.createElement("canvas");c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=w+"px";c.style.height=h+"px";c.className="rp-still";c.setAttribute("aria-label",lbl);box.appendChild(c);
+      const gg=c.getContext&&c.getContext("2d");if(gg)try{paint(gg,w,h,tt,tt===S.dur)}catch(e){}})};
+  const onScreen=()=>{if(!el.isConnected)return false;const r=el.getBoundingClientRect?el.getBoundingClientRect():null;if(!r||(!r.width&&!r.height))return true;const H=(typeof innerHeight!=="undefined"&&innerHeight)||800;return r.bottom>0&&r.top<H};
   const caption=()=>{if(!S)return;const c=S.caption||{};cap.innerHTML=`<b>${esc(c.title||"")}</b> ${esc(c.text||"")}<span>${esc([c.dd,c.score].filter(Boolean).join(" · "))}</span>`};
   const btn=(k,v)=>{const b=el.querySelector(`[data-rp="${k}"]`);if(b)b.textContent=v};
   const tick=ts=>{raf=null;if(dead||!playing)return;if(typeof document!=="undefined"&&document.hidden){lastTs=null;raf=requestAnimationFrame(tick);return}
+    /* off screen: hold the replay where it is until it scrolls back into view */
+    if(!onScreen()){lastTs=null;raf=requestAnimationFrame(tick);return}
     if(lastTs!=null)t+=Math.min(.1,(ts-lastTs)/1000)*speed;lastTs=ts;if(t>=S.dur){t=S.dur;draw(false);playing=false;btn("play","Play");caption();if(Q.length){const n=Q.shift();setTimeout(()=>!dead&&load(n),700)}return}
-    draw(false);raf=requestAnimationFrame(tick)};
-  function load(script,o){if(dead||!script)return;o=o||{};S=script;t=0;lastTs=null;el.querySelector(".rp-empty").style.display="none";cap.innerHTML="";
+    const a0=Date.now();draw(false);measure(Date.now()-a0);raf=requestAnimationFrame(tick)};
+  function load(script,o){if(dead||!script)return;o=o||{};S=script;t=0;lastTs=null;el.querySelector(".rp-empty").style.display="none";cap.innerHTML="";cv.style.display="";el.querySelector(".rp-stills").innerHTML="";el.querySelector(".rp-faces").innerHTML="";
     if(!script.ok){cap.innerHTML=`<b>Play</b> ${esc(script.text||"")}`;playing=false;if(g){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height)}return}
-    if(RM()||o.still){t=S.dur;draw(true);caption();playing=false;btn("play","Play");return}
+    if(RM()){t=S.dur;stills();caption();playing=false;btn("play","Play");return}
+    if(o.still){t=S.dur;draw(true);caption();playing=false;btn("play","Play");return}
     playing=o.autoplay!==false;btn("play",playing?"Pause":"Play");draw(false);if(playing&&typeof requestAnimationFrame==="function"&&!raf)raf=requestAnimationFrame(tick)}
   function queue(script){if(playing)Q.push(script);else load(script)}
   function stop(){playing=false;Q=[];if(raf&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(raf);raf=null}
-  el.addEventListener("click",e=>{const b=e.target.closest("[data-rp]");if(b&&S){const k=b.dataset.rp;if(k==="again"){Q=[];load(S)}else if(k==="play"){if(!S.ok)return;if(t>=S.dur)t=0;playing=!playing;btn("play",playing?"Pause":"Play");lastTs=null;if(playing&&!raf)raf=requestAnimationFrame(tick)}else if(k==="speed"){speed=speed===1?.5:1;btn("speed",speed===1?"1x":"0.5x")}return}
+  el.addEventListener("click",e=>{const b=e.target.closest("[data-rp]");if(b&&S){const k=b.dataset.rp;if(k==="again"){Q=[];load(S)}else if(k==="style"){style=style==="top"?"cartoon":"top";if(style==="cartoon")perf.level=0;btn("style",style==="top"?"Cartoon":"Top view");if(RM())stills();else draw(t>=S.dur)}
+      else if(k==="faces"){const box=el.querySelector(".rp-faces");if(box.innerHTML){box.innerHTML="";return}const C=root.Cartoon;if(!C)return;
+        box.innerHTML=S.actors&&S.actors.length?S.actors.map(a=>`<button class="act-b" data-faceedit="${esc(C.faceKeyOf(S,a))}|${esc(a.label||"Player")}|${esc(S.sport)}">Edit face: ${esc(a.label||"Player")}</button>`).join(""):`<span class="hint">No players in this play.</span>`}else if(k==="play"){if(!S.ok)return;if(t>=S.dur)t=0;playing=!playing;btn("play",playing?"Pause":"Play");lastTs=null;if(playing&&!raf)raf=requestAnimationFrame(tick)}else if(k==="speed"){speed=speed===1?.5:1;btn("speed",speed===1?"1x":"0.5x")}return}
     const li=e.target.closest("[data-rpi]");if(li&&onPick){Q=[];onPick(items[+li.dataset.rpi],+li.dataset.rpi)}});
   function list(L,cb){items=L||[];onPick=cb;const ul=el.querySelector(".rp-list");if(ul)ul.innerHTML=items.map((x,i)=>`<li data-rpi="${i}"><span>${esc(x.when||"")}</span>${esc(x.text||"")}</li>`).join("")}
-  return{el,load,queue,stop,list,get playing(){return playing},get script(){return S},get time(){return t},resize(){dpr=size();draw(!playing&&t>=(S&&S.dur||0))},destroy(){stop();dead=true;el.remove()}}}
+  if(speed!==1)btn("speed","0.5x");
+  /* a saved face edit redraws the still frame right away */
+  if(typeof document!=="undefined")document.addEventListener("sl-faces",()=>{if(!dead&&S&&!playing){if(RM())stills();else draw(t>=S.dur)}});
+  return{el,load,queue,stop,list,get playing(){return playing},get script(){return S},get time(){return t},get style(){return style},get perf(){return perf},resize(){dpr=size();draw(!playing&&t>=(S&&S.dur||0))},destroy(){stop();dead=true;el.remove()}}}
 R.player=player;R.drawFrame=drawFrame;R.view=view;
 /* ---------- live games: one player per game, kept across re-renders ----------
    Replay.attach(slot, key, {sport, ctx, plays, live}) puts that game's player in the slot (moving it, not rebuilding it, so
@@ -384,17 +415,21 @@ const SAMPLES={};
 async function loadSamples(sport,base){if(SAMPLES[sport])return SAMPLES[sport];const r=await fetch((base||"")+`data/replay-samples/${sport}.json`);if(!r.ok)throw new Error("samples "+r.status);return SAMPLES[sport]=await r.json()}
 /* every sample play into a script, through nbaScript / nflScript like a live play */
 function sampleScripts(D){const ctx={teams:D.teams,roster:D.roster||{}};return D.plays.map(x=>({group:x.group,text:x.play.text,s:D.sport==="nba"?nbaScript(x.play,{...ctx,next:x.next||null}):nflScript(x.play,{...ctx,driveTeam:x.driveTeam})}))}
-function preview(host,sport,o){o=o||{};host.innerHTML=`<div class="rpv"><div class="seg bview rpv-sp"><button data-rpvs="nba" class="${sport==="nba"?"on":""}">NBA</button><button data-rpvs="nfl" class="${sport==="nfl"?"on":""}">NFL</button></div>
-    <p class="hint rpv-note">Loading sample plays…</p><div class="rpv-pl"></div><button class="addbtn rpv-all" data-rpvall="1">Play all</button><div class="rpv-list"></div></div>`;
+function preview(host,sport,o){o=o||{};host.innerHTML=`<div class="seg bview rpv-tabs"><button data-rpvt="plays" class="on">Sample plays</button><button data-rpvt="gallery">Character gallery</button></div><div class="rpv"><div class="seg bview rpv-sp"><button data-rpvs="nba" class="${sport==="nba"?"on":""}">NBA</button><button data-rpvs="nfl" class="${sport==="nfl"?"on":""}">NFL</button></div>
+    <p class="hint rpv-note">Loading sample plays…</p><div class="rpv-pl"></div><button class="addbtn rpv-all" data-rpvall="1">Play all</button><div class="rpv-list"></div></div><div class="rpv-gal" style="display:none"></div>`;
+  let GAL=null;
   let P=null,L=[];const note=host.querySelector(".rpv-note"),list=host.querySelector(".rpv-list");
   const go=async sp=>{sport=sp;host.querySelectorAll("[data-rpvs]").forEach(b=>b.classList.toggle("on",b.dataset.rpvs===sp));if(P)P.destroy();P=player(host.querySelector(".rpv-pl"),{list:false});
     let D;try{D=await loadSamples(sp,o.base)}catch(e){note.textContent="Couldn't load the sample plays. Connect once so they're saved for offline use.";list.innerHTML="";return}
     L=sampleScripts(D);note.textContent=`Preview using plays from ${D.label}. Live games replay each play as it happens.`;
     const groups=[...new Set(L.map(x=>x.group))];list.innerHTML=groups.map(g=>`<div class="rpv-g"><b>${esc(g)}</b>${L.map((x,i)=>x.group===g?`<button class="rpv-i" data-rpvi="${i}">${esc(x.text)}</button>`:"").join("")}</div>`).join("");
     P.load(L[0].s)};
-  host.addEventListener("click",e=>{const s=e.target.closest("[data-rpvs]");if(s){go(s.dataset.rpvs);return}const i=e.target.closest("[data-rpvi]");if(i&&P){P.stop();P.load(L[+i.dataset.rpvi].s);return}
+  host.addEventListener("click",e=>{const tb=e.target.closest("[data-rpvt]");if(tb){const gal=tb.dataset.rpvt==="gallery";host.querySelectorAll("[data-rpvt]").forEach(b=>b.classList.toggle("on",b===tb));
+      host.querySelector(".rpv").style.display=gal?"none":"";const gh=host.querySelector(".rpv-gal");gh.style.display=gal?"":"none";if(P)P.stop();
+      if(gal&&root.Cartoon&&!GAL)GAL=root.Cartoon.gallery(gh);if(!gal&&GAL){GAL.stop();GAL=null;gh.innerHTML=""}return}
+    const s=e.target.closest("[data-rpvs]");if(s){go(s.dataset.rpvs);return}const i=e.target.closest("[data-rpvi]");if(i&&P){P.stop();P.load(L[+i.dataset.rpvi].s);return}
     if(e.target.closest("[data-rpvall]")&&P){P.stop();L.forEach((x,k)=>k?P.queue(x.s):P.load(x.s))}});
-  const ready=go(sport);return{ready,get player(){return P},get scripts(){return L},destroy(){if(P)P.destroy();host.innerHTML=""}}}
+  const ready=go(sport);return{ready,get player(){return P},get scripts(){return L},get gallery(){return GAL},destroy(){if(P)P.destroy();if(GAL)GAL.stop();host.innerHTML=""}}}
 R.preview=preview;R.loadSamples=loadSamples;R.sampleScripts=sampleScripts;
 R.attach=attach;R.play=playId;R.stopAll=stopAll;R.stop=stopKey;R.scriptFor=scriptFor;R._live=LIVE;
 if(typeof document!=="undefined")document.addEventListener("visibilitychange",()=>{if(document.hidden)stopAll()});

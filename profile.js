@@ -65,7 +65,7 @@ function propPanel(){const ms=marketsOf();if(!PF.key)return ms.length?"":`<div c
     <div class="pf-prob"><i style="width:${Math.round(p*100)}%"></i></div><div class="s2"><b>${pct(p)}</b> model${ev!=null?` · <span class="${ev>=0?"pos":"neg"}">${ev>=0?"+":""}${(ev*100).toFixed(1)}% EV</span>`:""}</div></div>`;
   const projTxt=yn?(pt&&pt.mPlayer!=null?`${Math.round(pt.mPlayer*100)}% of his games`:"–"):(g.proj!=null?g.proj:"–");
   const stale=f.lv==="stale"||f.lv==="aging"?`<div class="pf-warn">${f.lv==="stale"?"This price is old.":"Check this price."} It was last confirmed ${f.txt.replace(/^.*from /,"at ")}. Confirm at your book before betting.</div>`:f.lv==="started"?`<div class="pf-warn">The game has started. These are pregame numbers.</div>`:"";
-  const grade=gradeNow(PF.key),cf=g.bp!=null?baseConf(PF.key,(g.s==="o"?"Over ":"Under ")+g.l,g.p,g.bp,g.l):null;
+  const grade=gradeNow(PF.key),cf=g.bp!=null&&typeof baseConf==="function"?baseConf(PF.key,(g.s==="o"?"Over ":"Under ")+g.l,g.p,g.bp,g.l):null;
   return`<section class="pf-card pf-prop pf-swap">
     <div class="pf-ph"><div><div class="eyebrow">Selected prop</div><h3>${STAT_LBL[x.st]||x.st} ${yn?"":`<span class="ln">${g.l}</span>`}</h3></div><div class="pf-gr">${gradeTag(grade,"md")}${cf?confTag(cf):""}</div></div>
     <div class="pf-sides">${side(yn?"Yes":"Over "+g.l,pO,bo,evO,g.s==="o")}${yn?`<div class="pf-side"><div class="k">No</div><div class="v">–</div><div class="s">DraftKings posts Yes only</div><div class="pf-prob"><i style="width:${Math.round((1-pO)*100)}%"></i></div><div class="s2"><b>${pct(1-pO)}</b> model</div></div>`:side("Under "+g.l,1-pO,bu,evU,g.s==="u")}</div>
@@ -168,7 +168,7 @@ window.renderProfile=function(keep){const el=document.getElementById("prof");if(
     <div class="pf-bar"><button class="pf-back" data-pfclose="1" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Back</button><span class="pf-tt">Player</span>${window.SLF?`<button class="pf-star ${SLF.isF(PF.name)?"on":""}" data-pffollow="1" aria-pressed="${SLF.isF(PF.name)}">${SLF.isF(PF.name)?"★ Following":"☆ Follow"}</button>`:""}</div>
     <header class="pf-hero" style="--c1:${c1};--c2:${c2}">
       <div class="pf-av">${avatar(PF.name,PF.tm,"pf-j")}</div>
-      <div class="pf-id"><div class="eyebrow">${esc(ab)}${who.pos?" · "+esc(who.pos):""}${who.jersey?" · #"+esc(who.jersey):""}</div><h2>${esc(PF.name)}</h2>
+      <div class="pf-id"><div class="eyebrow">${esc(ab)}${who.pos?" · "+esc(who.pos):""}${who.jersey?" · #"+esc(who.jersey):""}</div><h2>${esc(PF.name)}</h2>${window.Cartoon&&PF.id?`<button class="act-b pf-fe" data-faceedit="nba:${esc(PF.id)}|${esc(PF.name)}|nba">Edit face</button>`:""}
         <div class="pf-mu">${mu}${when?`<span>${when}</span>`:""}</div></div>
     </header>
     <div class="pf-status">${statusHTML()}</div>

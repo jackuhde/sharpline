@@ -17,6 +17,8 @@ export async function boot(o={}){const record=!!process.env.RECORD,meta=fs.exist
     beforeParse(w){
       const RD=w.Date;class FD extends RD{constructor(...a){if(!a.length)super(RD.now()+offset);else super(...a)}static now(){return RD.now()+offset}}w.Date=FD;
       if(o.sport)w.localStorage.setItem("sl_sport",JSON.stringify(o.sport));
+      /* a "refresh": carry local storage over from an earlier page */
+      if(o.storage)Object.entries(o.storage).forEach(([k,v])=>w.localStorage.setItem(k,v));
       w.scrollTo=()=>{};w.matchMedia=w.matchMedia||(()=>({matches:false,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){}}));
       w.HTMLElement.prototype.scrollIntoView=function(){};w.requestAnimationFrame=f=>setTimeout(f,0);
       w.fetch=async(u,opt)=>{const url=new URL(String(u),SITE).toString();const id={};pending.add(id);

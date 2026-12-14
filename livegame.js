@@ -238,7 +238,7 @@ function renderGame(keep){const el=document.getElementById("lg");if(!el||!LV.ope
   if(keep)el.scrollTop=st0;mountReplay(e,G,ca,ch)}
 /* the game's replay player: built once per game, moved into the slot after each render; new plays queue while on screen */
 function mountReplay(e,G,ca,ch){if(!window.Replay)return;const slot=document.querySelector("#lg .lv-rp");if(!slot||!G.box)return;
-  const roster={};Object.values(G.box.players||{}).forEach(P=>{if(P&&P.id)roster[P.id]={name:P.name,teamId:P.teamId!=null?String(P.teamId):null}});
+  const roster={};Object.values(G.box.players||{}).forEach(P=>{if(P&&P.id)roster[P.id]={name:P.name,jersey:P.jersey,teamId:P.teamId!=null?String(P.teamId):null}});
   try{Replay.attach(slot,"nba:"+e.id,{sport:"nba",live:e.state==="in",plays:G.box.plays,ctx:{teams:{homeId:String(e.homeId||G.box.homeId||""),awayId:String(e.awayId||G.box.awayId||""),homeAb:e.homeAb,awayAb:e.awayAb,homeColor:ch,awayColor:ca},roster}});
     if(e.state==="post")Replay.stop("nba:"+e.id)}catch(err){}}
 /* replace only the children whose markup changed; fall back to a full swap when the set or order of keyed blocks changes */

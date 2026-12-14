@@ -57,7 +57,7 @@ function parseBox(j){const comp=(((j.header||{}).competitions)||[])[0]||{},st=(c
       (S.athletes||[]).forEach(A=>{const a=A.athlete||{},s=A.stats||[];if(!a.displayName)return;
         const g=k=>{const i=ix(k);return i<0||s[i]==null||s[i]===""?null:s[i]};const n=k=>{const v=g(k);return v==null?null:parseFloat(v)};
         const min=n("MIN");const dnp=!!A.didNotPlay||!s.length||!min;
-        players[norm(a.displayName)]={id:a.id,name:a.displayName,team,teamId:(T.team||{}).id,dnp,min:min||0,pts:n("PTS"),reb:n("REB"),ast:n("AST"),tpm:splitMade(g("3PT")),stl:n("STL"),blk:n("BLK"),to:n("TO"),pf:n("PF"),pm:g("+/-"),
+        players[norm(a.displayName)]={id:a.id,name:a.displayName,jersey:a.jersey!=null?String(a.jersey):null,team,teamId:(T.team||{}).id,dnp,min:min||0,pts:n("PTS"),reb:n("REB"),ast:n("AST"),tpm:splitMade(g("3PT")),stl:n("STL"),blk:n("BLK"),to:n("TO"),pf:n("PF"),pm:g("+/-"),
           fg:g("FG"),tp:g("3PT"),ft:g("FT"),starter:!!A.starter,active:A.active!==false,ejected:!!A.ejected}})})});
   const cs=comp.competitors||[],H=cs.find(x=>x.homeAway==="home")||{},A=cs.find(x=>x.homeAway==="away")||{};
   const metaPost=((j.meta||{}).gameState)==="post";

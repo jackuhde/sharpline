@@ -15,7 +15,7 @@ const teamsOf=J=>{const c=J.header.competitions[0],H=c.competitors.find(x=>x.hom
     ["Block",p=>/blocks/.test(p.text)],["Steal",p=>/steals\)/.test(p.text)],["Free throws",p=>/makes free throw 1 of 2/.test(p.text)],["Free throws",(p,i)=>/free throw 2 of 2/.test(p.text)&&/free throw 1 of 2/.test((P[i-1]||{}).text||"")&&/makes free throw 1 of 2/.test(P[i-1].text)]];
   const used=new Set(),plays=[];for(const [g,fn] of want){const i=P.findIndex((p,k)=>!used.has(k)&&fn(p,k));if(i<0)continue;used.add(i);plays.push({group:g,play:P[i],next:P[i+1]&&/rebound/i.test(P[i+1].type.text)?P[i+1]:null})}
   const ids=new Set(plays.flatMap(x=>[x.play,x.next].filter(Boolean).flatMap(p=>(p.participants||[]).map(a=>a.athlete.id)))),roster={};
-  (J.boxscore.players||[]).forEach(T=>(T.statistics||[]).forEach(S=>(S.athletes||[]).forEach(a=>{const x=a.athlete||{};if(ids.has(x.id))roster[x.id]={name:x.displayName,teamId:String(T.team.id)}})));
+  (J.boxscore.players||[]).forEach(T=>(T.statistics||[]).forEach(S=>(S.athletes||[]).forEach(a=>{const x=a.athlete||{};if(ids.has(x.id))roster[x.id]={name:x.displayName,jersey:x.jersey||null,teamId:String(T.team.id)}})));
   const out={sport:"nba",source:f,label:`${t.awayAb} at ${t.homeAb}, ${nice(c.date)}`,teams:t,roster,plays};fs.writeFileSync(`${OUT}/nba.json`,JSON.stringify(out));console.log("nba",plays.length,"plays",JSON.stringify(out).length,"bytes")}
 /* NFL */
 {const f=fx.find(x=>/^play_nfl_\d+\.json$/.test(x)),J=JSON.parse(fs.readFileSync("tests/fixtures/"+f,"utf8")),{c,t}=teamsOf(J);
