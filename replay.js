@@ -142,7 +142,7 @@ function nbaBuild(q,ctx){const T=ctx.teams||{},t=q.text,tl=t.toLowerCase(),homeI
     if(/out of bounds|bad pass/.test(tl)){const sl=[spot[0]-dir*3,spot[1]<25?0.5:49.5];B.fly(.8,1.4,sl[0],sl[1],2,0);B.arrow("pass",[spot,sl])}
     B.mark("turnover",.8,2,spot[0],spot[1],"Turnover");return finish(B,{kind:"turnover",caption:{title:"Turnover",...base}})}
   /* ---- fouls ---- */
-  if(/foul/i.test(q.type)||/ foul/.test(tl)){const f=P(0,/^(.+?) (?:shooting|personal|loose|offensive|take|flagrant|away)/),fT=offTeam||f.team;
+  if(/foul|charge/i.test(q.type)||/ foul| charge/.test(tl)){const f=P(0,/^(.+?) (?:shooting|personal|loose|offensive|take|flagrant|away)/),fT=offTeam||f.team;
     const spot=validC(q.coord)?onCourt(fromC(q.coord,side)):onCourt([r[0]+dir*10,25]);B.S.court={type:"half",side};
     B.actor("f",{label:f.label,color:col(fT),team:fT,id:f.id,role:"fouler",x:clamp(spot[0]+dir*3,1,93),y:spot[1]});B.move("f",0,.7,spot[0],spot[1]);B.step("foul",.8,{actor:"f"});B.mark("foul",.8,2.2,spot[0],spot[1],"Foul");
     return finish(B,{kind:"foul",caption:{title:q.type||"Foul",...base}})}
