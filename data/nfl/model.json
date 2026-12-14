@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-14T22:47:34.506Z",
- "version": 2,
+ "updated": "2026-12-14T22:56:07.591Z",
+ "version": 3,
  "method": "weekly walk-forward from week 4, last 3 weeks held out, Benjamini-Hochberg 10%",
  "lines": 11621,
  "weeks": 14,
@@ -19,7 +19,7 @@
   "car": 0,
   "rYds": 0,
   "rLng": 0.33,
-  "rec": 0.46,
+  "rec": 0.63,
   "recYds": 0.32,
   "recLng": 0,
   "rRecYds": 0,
@@ -253,26 +253,26 @@
   "rec": {
    "n": 2044,
    "overRate": 0.4892,
-   "brier": 0.2465,
+   "brier": 0.2449,
    "brier50": 0.25,
-   "logloss": 0.6862,
-   "picks": 857,
-   "hit": 0.5659,
-   "hitLo": 0.5325,
-   "hitHi": 0.5987,
+   "logloss": 0.6829,
+   "picks": 847,
+   "hit": 0.5856,
+   "hitLo": 0.5521,
+   "hitHi": 0.6183,
    "holdout": {
     "n": 530,
-    "brier": 0.2472,
-    "logloss": 0.6875,
-    "picks": 327,
-    "hit": 0.5627,
-    "hitLo": 0.5085,
-    "hitHi": 0.6154
+    "brier": 0.2459,
+    "logloss": 0.685,
+    "picks": 333,
+    "hit": 0.5946,
+    "hitLo": 0.5411,
+    "hitHi": 0.646
    },
    "trusted": true,
    "why": "trusted",
-   "k": 0.46,
-   "kFit": 0.4567
+   "k": 0.63,
+   "kFit": 0.6301
   },
   "recYds": {
    "n": 2054,
@@ -336,15 +336,15 @@
     "n": 137,
     "brier": 0.2516,
     "logloss": 0.6964,
-    "picks": 29,
-    "hit": 0.3793,
-    "hitLo": 0.2269,
-    "hitHi": 0.56
+    "picks": 28,
+    "hit": 0.3929,
+    "hitLo": 0.2357,
+    "hitHi": 0.5759
    },
    "trusted": false,
    "why": "hit rate did not survive the correction",
    "k": 0,
-   "kFit": 0.1469
+   "kFit": 0.146
   },
   "kPts": {
    "n": 334,
@@ -423,37 +423,37 @@
   {
    "lo": 0,
    "hi": 0.02,
-   "n": 905,
-   "hit": 0.5182,
+   "n": 927,
+   "hit": 0.4973,
    "pred": 0.5098
   },
   {
    "lo": 0.02,
    "hi": 0.04,
-   "n": 750,
-   "hit": 0.548,
-   "pred": 0.5295
+   "n": 739,
+   "hit": 0.5386,
+   "pred": 0.5297
   },
   {
    "lo": 0.04,
    "hi": 0.06,
-   "n": 582,
-   "hit": 0.543,
-   "pred": 0.5496
+   "n": 517,
+   "hit": 0.5435,
+   "pred": 0.5494
   },
   {
    "lo": 0.06,
    "hi": 0.1,
-   "n": 654,
-   "hit": 0.5856,
-   "pred": 0.5786
+   "n": 661,
+   "hit": 0.5946,
+   "pred": 0.5788
   },
   {
    "lo": 0.1,
    "hi": 1,
-   "n": 342,
-   "hit": 0.5965,
-   "pred": 0.629
+   "n": 389,
+   "hit": 0.6118,
+   "pred": 0.6337
   }
  ],
  "use": {
@@ -531,7 +531,7 @@
   },
   "rec": {
    "snap": 0,
-   "tgt": 1,
+   "tgt": 0,
    "prs": 0,
    "wx": 0,
    "ogs": 0,
