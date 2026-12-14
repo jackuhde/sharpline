@@ -50,7 +50,7 @@ const HEXOK=new Set(["skin","hairColor"]),isHex=v=>/^#[0-9a-f]{6}$/i.test(String
 function clean(f){const o={};Object.keys(PARTS).forEach(k=>{const v=f&&f[k];o[k]=PARTS[k].includes(v)||(HEXOK.has(k)&&isHex(v))?v:PARTS[k][0]});return o}
 let FACEV=0;function bump(){FACEV++;CACHE.clear();if(hasDoc&&typeof CustomEvent==="function")document.dispatchEvent(new CustomEvent("sl-faces"))}
 /* real looks (data/faces/looks.json, built from ESPN headshots by scripts/build-face-looks.mjs): each player's skin tone and
-   hair color, bald or long hair, facial hair and a headband when the photo shows them. The face shape, eyes, brows and hair
+   hair color, bald or long hair and a white headband when the photo shows them; no facial hair (a photo can't tell a beard from a shadow). The face shape, eyes, brows and hair
    style stay the generated cartoon (a photo can't tell those reliably). */
 let LOOKS={};C.looksLoaded=false;
 C.setLooks=o=>{LOOKS=o||{};C.looksLoaded=true;bump()};
@@ -61,7 +61,7 @@ const lookFor=key=>{if(LOOKS[key])return LOOKS[key];/* NFL plays and profiles na
     /* two teammates with the same last name and no first initial to tell them apart: no guess */
     return pick.length===1?LOOKS[pick[0]]:null}return null};
 C.lookFor=lookFor;
-function withLook(f,key){const L=lookFor(key);if(!L)return f;const o={...f};if(PARTS.facial.includes(L.facial))o.facial=L.facial;if(L.accessory==="headband")o.accessory="headband";else if(o.accessory==="headband")o.accessory="none";if(isHex(L.skin))o.skin=L.skin;if(L.hair==="bald"){o.hair="bald"}else{if(isHex(L.hairColor))o.hairColor=L.hairColor;
+function withLook(f,key){const L=lookFor(key);if(!L)return f;const o={...f};o.facial=PARTS.facial.includes(L.facial)?L.facial:"none";/* never a made-up beard on a real player */if(L.accessory==="headband")o.accessory="headband";else if(o.accessory==="headband")o.accessory="none";if(isHex(L.skin))o.skin=L.skin;if(L.hair==="bald"){o.hair="bald"}else{if(isHex(L.hairColor))o.hairColor=L.hairColor;
     if(L.hair==="long"&&!["long","locs","braids","afro"].includes(o.hair))o.hair=lum(L.hairColor||"#222")<.25?"locs":"long";if(o.hair==="bald")o.hair=pick(key,["buzz","fade","waves","curly"],"hair2")}return o}
 function faceFor(key){const e=store.get()[key];return e?clean(e):withLook(genFace(key),key)}
 C.defaultFace=key=>withLook(genFace(key),key);
