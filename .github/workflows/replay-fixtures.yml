@@ -1,0 +1,27 @@
+name: Record replay fixtures
+# Records real ESPN play-by-play into tests/fixtures (play_nba_ID.json, play_nfl_ID.json, play_fields.txt) for the replay
+# tests and the Replay Preview. Run by hand; the fixtures are kept, not refreshed on a schedule.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Record
+        run: node scripts/record-replay-fixtures.mjs
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add tests/fixtures/play_*.json tests/fixtures/play_fields.txt
+          git diff --cached --quiet && exit 0
+          git commit -m "Record replay fixtures"
+          for i in 1 2 3 4 5; do git rebase --abort 2>/dev/null || true; git pull --rebase -X ours origin main && git push origin HEAD:main && exit 0; sleep 7; done
+          exit 1
