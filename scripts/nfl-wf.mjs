@@ -130,13 +130,16 @@ export function run({S,LN,H,old,log=console.log}){
       const ps=[td.p,mdev.p,tp&&tp.p,tb&&tb.p].filter(p=>p!=null);const p=Math.min(1,Math.min(...ps)*ps.length);
       const T={st,name:c.name,group:c.group,f:c.f,dev:{n:td.n,brierDiff:td.mean,se:td.se,p:td.p,maeDiff:mdev.mean,pMae:mdev.p},hold:{n:th.n,brierDiff:th.mean,maeDiff:mhold.mean},prior:tp?{n:tp.n,maeDiff:tp.mean,p:tp.p,brierDiff:tb.mean,pBrier:tb.p,mae}:null,p};
       tests.push(T);perStat[st].cands.push(T)}}
+  /* changes are applied only when a week has completed since the last accepted model (re-testing the same weeks over and
+     over would wear out the holdout) */
+  const newWeek=!old||!old.holdoutWeeks||!old.holdoutWeeks.length||Math.max(...weeks)>Math.max(...old.holdoutWeeks);
   const pass=L.bh(tests.map(t=>t.p),FDR);tests.forEach((t,i)=>{t.bh=pass[i];
     /* kept only if it survives the correction, does not hurt this season's walk-forward, and holds on the holdout */
     /* when k is 0 the calibrated Brier can't move either way; then the projection's own error decides, on both sides */
     const flat=t.dev.brierDiff===0&&t.hold.brierDiff===0;
     const holds=t.hold.n>0&&(t.hold.brierDiff<0||(flat&&t.hold.maeDiff<0));const devOk=flat?!(t.dev.maeDiff>0):!(t.dev.brierDiff>0);
-    t.keep=t.bh&&devOk&&holds;
-    t.why=!t.bh?"did not survive the multiple-testing correction":!devOk?"worse on this season's walk-forward":!(t.hold.n>0)?"no holdout lines":!holds?(flat?"projection error not lower on the holdout":t.hold.brierDiff===0?"no better on the holdout":"worse on the holdout"):"kept"});
+    t.keep=t.bh&&devOk&&holds&&newWeek;
+    t.why=!t.bh?"did not survive the multiple-testing correction":!devOk?"worse on this season's walk-forward":!(t.hold.n>0)?"no holdout lines":!holds?(flat?"projection error not lower on the holdout":t.hold.brierDiff===0?"no better on the holdout":"worse on the holdout"):!newWeek?"passed, waiting for a newly completed week before it can be applied":"kept"});
   /* 3. combine what was kept (best one per group), check the combination still beats the current model */
   const cfg1={};const kept={};
   for(const st of stats){const K={};perStat[st].cands.filter(t=>t.keep).forEach(t=>{const cur=K[t.group];const sc=t.dev.brierDiff+(t.prior?t.prior.brierDiff:0);if(!cur||sc<cur.sc)K[t.group]={...t,sc}});
@@ -187,7 +190,7 @@ export function run({S,LN,H,old,log=console.log}){
   /* projection accuracy on prior seasons, per stat and position (current model) */
   const priorAcc={};prows.forEach(r=>{const k=r.st+"|"+r.pos,a=priorAcc[k]||(priorAcc[k]={st:r.st,pos:r.pos,n:0,ae:0,bias:0,mean:0});a.n++;a.ae+=Math.abs(r.m.base-r.val);a.bias+=r.m.base-r.val;a.mean+=r.val});
   Object.values(priorAcc).forEach(a=>{a.mae=a.ae/a.n;a.bias/=a.n;a.mean/=a.n;delete a.ae});
-  return{weeks,HOLD,DEV,rows,stats,cfg0,cfg1,kept,tests,perStat,cal,out,untrusted,audit,clv,carDiag,priorAcc,nPrior:prows.length}}
+  return{newWeek,weeks,HOLD,DEV,rows,stats,cfg0,cfg1,kept,tests,perStat,cal,out,untrusted,audit,clv,carDiag,priorAcc,nPrior:prows.length}}
 
 /* the strict version turns game script off: the closing spread and total may hold news the opening prop line didn't */
 function clvCheck(S,LN,cfg,prior,stats){const strict={};stats.forEach(st=>strict[st]={...cfg[st],gs:0});return{withScript:clvOne(S,LN,cfg,prior,stats),strict:clvOne(S,LN,strict,prior,stats)}}
@@ -222,7 +225,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   const bands=[];for(const[lo,hi]of[[0,.02],[.02,.04],[.04,.06],[.06,.1],[.1,1]]){const P=allDev.filter(x=>{const e=Math.abs(x.q-.5);return e>=lo&&e<hi&&e>0});if(!P.length)continue;const h=P.filter(x=>(x.q>.5)===(x.r.y===1)).length;bands.push({lo,hi,n:P.length,hit:r4(h/P.length),pred:r4(P.reduce((a,x)=>a+Math.max(x.q,1-x.q),0)/P.length)})}
   const model={updated:new Date().toISOString(),version:ver,method:"weekly walk-forward from week 4, last 3 weeks held out, Benjamini-Hochberg 10%",lines:R.rows.length,weeks:R.weeks.length,holdoutWeeks:R.HOLD,
     k,calib,byStat,bands,use,untrusted:R.untrusted,trusted:R.stats.filter(st=>byStat[st].trusted)};
-  const report={updated:model.updated,version:ver,weeks:R.weeks,holdoutWeeks:R.HOLD,devWeeks:R.DEV,startWeek:START_WEEK,rules:{pickEdge:PICK,breakeven:BREAKEVEN,fdr:FDR,holdoutWeeks:HOLDOUT_WEEKS},
+  const report={updated:model.updated,version:ver,newWeek:R.newWeek,weeks:R.weeks,holdoutWeeks:R.HOLD,devWeeks:R.DEV,startWeek:START_WEEK,rules:{pickEdge:PICK,breakeven:BREAKEVEN,fdr:FDR,holdoutWeeks:HOLDOUT_WEEKS},
     audit:R.audit,priorSeasonRows:R.nPrior,
     stats:Object.fromEntries(R.stats.map(st=>{const o=R.out[st],C=R.cal[st];return[st,{trusted:o.trusted,withoutBestWeek:r4(o.withoutBest),trustedBefore:!!(old&&old.byStat&&old.byStat[st]&&old.byStat[st].picks>=100&&old.byStat[st].hit>=.54),why:o.why,pEdge:r4(o.pEdge),
       old:{dev:slim(o.old.dev),holdout:slim(o.old.hold)},new:{dev:slim(o.dev),holdout:slim(o.hold),last4:slim(o.last4)},calibration:o.dev.calibration&&o.dev.calibration.map(c=>({...c,pred:r4(c.pred),actual:r4(c.actual)})),

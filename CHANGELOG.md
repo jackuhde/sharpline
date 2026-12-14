@@ -79,3 +79,9 @@ Weekly walk-forward (scored from week 4), holdout weeks 12, 13, 14, Benjamini-Ho
 | Stat | Changes kept | Walk-forward Brier old → new | Picked side (95%) | Holdout | Trusted before → now |
 |---|---|---|---|---|---|
 | rec | no target share | 0.2465 → 0.2449 | 58.6% (55.2%-61.8%) on 847 | 59.5% on 333 | yes → yes |
+
+## NFL props v4 (Dec 14, 2026): v3 rolled back
+v3 was applied by the NFL job's second run on the same 14 weeks as v2, with no newly completed week. The rule is that a
+change is applied only on newly completed weeks (re-testing the same holdout run after run wears it out), so v4 restores
+v2's settings exactly. The receptions change (target share off: walk-forward Brier 0.2465 to 0.2449, holdout 59.5% on 333)
+will be retested once week 15 is complete. scripts/nfl-wf.mjs now enforces this.

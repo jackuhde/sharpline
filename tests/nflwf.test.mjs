@@ -40,5 +40,6 @@ t("leakage: the check catches a row that saw the game itself",WF.leakAudit([{las
   t("holdout: fitted k is identical when holdout outcomes flip",A.stats.every(st=>A.cal[st].k===B.cal[st].k),A.stats.map(st=>[st,A.cal[st].k,B.cal[st].k]));
   t("holdout: every factor test on earlier weeks is identical",A.tests.every((x,i)=>x.dev.brierDiff===B.tests[i].dev.brierDiff&&x.dev.p===B.tests[i].dev.p));
   t("holdout: the walk-forward record before the holdout is identical",A.stats.every(st=>A.out[st].dev.brier===B.out[st].dev.brier&&A.out[st].dev.hits===B.out[st].dev.hits));
+  t("no change is applied without a newly completed week since the last accepted model",A.newWeek===false&&A.tests.every(x=>!x.keep)&&A.stats.every(st=>JSON.stringify(A.cfg1[st])===JSON.stringify(A.cfg0[st])));
   t("holdout: it is scored, and flipping it shows up there",A.stats.some(st=>A.out[st].hold.n&&A.out[st].hold.brier!==B.out[st].hold.brier))}
 console.log(`${pass} passed, ${fail} failed`);process.exit(fail?1:0);
