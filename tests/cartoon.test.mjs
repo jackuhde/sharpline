@@ -58,6 +58,17 @@ t("NFL final ball spots still match ESPN's end yard line",NFL.every(({p,s})=>RP.
   C.faces.save(k,ed);C.faces.save("nba:1",{...C.genFace("nba:1"),hair:"locs"});C.faces.resetAll();t("reset all faces restores every default",JSON.stringify(C.faceFor(k))===JSON.stringify(d)&&!Object.keys(JSON.parse(MEM.sl_faces)).length);
   t("NFL players get one key from a play's name and the profile's full name",C.keyNfl("8","J.Goff")===C.keyNfl("8","Jared Goff")&&C.keyNfl("8","A.St. Brown")===C.keyNfl("8","Amon-Ra St. Brown")||C.keyNfl("8","J.Goff")===C.keyNfl("8","Jared Goff"))}
 t("face edits and replay settings sync through sign-in",/const KEYS=\[[^\]]*"sl_faces"[^\]]*"sl_rpset"/.test(fs.readFileSync("sync.js","utf8")));
+/* real looks from photos (data/faces/looks.json) */
+{C.setLooks({"nba:900":{skin:"#5a3a28",hairColor:"#1a1410"},"nba:901":{skin:"#e9c4a6",hair:"bald"},"nba:902":{skin:"#c68a5f",hairColor:"#2a1a12",hair:"long"},"nfl:8:J.Goff":{skin:"#f0c9a8",hairColor:"#6b4423"}});
+  t("a player's photo sets his skin tone and hair color",C.faceFor("nba:900").skin==="#5a3a28"&&C.faceFor("nba:900").hairColor==="#1a1410");
+  t("a bald photo gives a bald cartoon",C.faceFor("nba:901").hair==="bald"&&C.faceFor("nba:901").skin==="#e9c4a6");
+  t("long hair in the photo gives long hair or locs",["long","locs","braids","afro"].includes(C.faceFor("nba:902").hair));
+  t("NFL: the play's name and the profile's full name find the same look",C.faceFor(C.keyNfl("8","J.Goff")).skin==="#f0c9a8"&&C.faceFor(C.keyNfl("8","Jared Goff")).skin==="#f0c9a8");
+  t("the rest of the face stays the player's own default",C.faceFor("nba:900").shape===C.genFace("nba:900").shape&&JSON.stringify(C.faceFor("nba:900"))===JSON.stringify(C.faceFor("nba:900")));
+  t("players without a photo keep the generated face",JSON.stringify(C.faceFor("nba:777"))===JSON.stringify(C.genFace("nba:777")));
+  C.faces.save("nba:900",{...C.faceFor("nba:900"),skin:C.PARTS.skin[0]});t("a user's edit still wins over the photo",C.faceFor("nba:900").skin===C.PARTS.skin[0]);
+  C.faces.save("nba:902",C.faceFor("nba:902"));t("saving keeps an exact photo color",C.faceFor("nba:902").skin==="#c68a5f");
+  C.faces.reset("nba:900");t("reset goes back to the photo-matched face",C.faceFor("nba:900").skin==="#5a3a28");C.faces.resetAll();C.setLooks({})}
 /* expressions */
 {t("make: happy, miss: grimace, sack: grimace, touchdown: celebrate",C.exprForStep("nba","make")==="happy"&&C.exprForStep("nba","miss")==="grimace"&&C.exprForStep("nfl","sack")==="grimace"&&C.exprForStep("nfl","touchdown")==="celebrate");
   t("blocks and interceptions: wide eyes; flags: annoyed",C.exprForStep("nba","block")==="wide"&&C.exprForStep("nfl","intercept")==="wide"&&C.exprForStep("nfl","penalty")==="annoyed");

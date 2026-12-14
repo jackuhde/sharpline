@@ -45,9 +45,22 @@ const faces={
   save(k,f){const o=store.get();o[k]=clean(f);store.set(o);bump()},
   reset(k){const o=store.get();delete o[k];store.set(o);bump()},
   resetAll(){store.set({});bump()}};
-function clean(f){const o={};Object.keys(PARTS).forEach(k=>{o[k]=PARTS[k].includes(f&&f[k])?f[k]:PARTS[k][0]});return o}
+/* skin and hair color may also be any exact color (matched from the player's photo) */
+const HEXOK=new Set(["skin","hairColor"]),isHex=v=>/^#[0-9a-f]{6}$/i.test(String(v||""));
+function clean(f){const o={};Object.keys(PARTS).forEach(k=>{const v=f&&f[k];o[k]=PARTS[k].includes(v)||(HEXOK.has(k)&&isHex(v))?v:PARTS[k][0]});return o}
 let FACEV=0;function bump(){FACEV++;CACHE.clear();if(hasDoc&&typeof CustomEvent==="function")document.dispatchEvent(new CustomEvent("sl-faces"))}
-function faceFor(key){const e=store.get()[key];return e?clean(e):genFace(key)}
+/* real looks (data/faces/looks.json, built from ESPN headshots by scripts/build-face-looks.mjs): each player's skin tone and
+   hair color, and bald or long hair when the photo shows it. The rest of the face stays the generated cartoon. */
+let LOOKS={};C.looksLoaded=false;
+C.setLooks=o=>{LOOKS=o||{};C.looksLoaded=true;bump()};
+C.loadLooks=async base=>{try{const r=await fetch((base||"")+"data/faces/looks.json");if(r.ok){const j=await r.json();C.setLooks(j.looks||{})}}catch(e){}};
+const lookFor=key=>{if(LOOKS[key])return LOOKS[key];/* NFL plays and profiles name players slightly differently: match on team and last name */
+  if(String(key).startsWith("nfl:")){const [, t,n]=key.split(":");const last=String(n||"").split(".").pop().toLowerCase();const k=Object.keys(LOOKS).find(x=>x.startsWith("nfl:"+t+":")&&x.split(".").pop().toLowerCase()===last);return k?LOOKS[k]:null}return null};
+C.lookFor=lookFor;
+function withLook(f,key){const L=lookFor(key);if(!L)return f;const o={...f};if(isHex(L.skin))o.skin=L.skin;if(L.hair==="bald"){o.hair="bald"}else{if(isHex(L.hairColor))o.hairColor=L.hairColor;
+    if(L.hair==="long"&&!["long","locs","braids","afro"].includes(o.hair))o.hair=lum(L.hairColor||"#222")<.25?"locs":"long";if(o.hair==="bald")o.hair=pick(key,["buzz","fade","waves","curly"],"hair2")}return o}
+function faceFor(key){const e=store.get()[key];return e?clean(e):withLook(genFace(key),key)}
+C.defaultFace=key=>withLook(genFace(key),key);
 C.genFace=genFace;C.faceFor=faceFor;C.faces=faces;
 /* the face key: NBA by ESPN athlete id; NFL by team and "J.Goff" style name (plays name players that way) */
 C.keyNba=id=>"nba:"+id;
@@ -426,7 +439,8 @@ function openEditor(key,name,sport){if(!hasDoc)return null;let sh=document.getEl
     g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle="#141210";g.fillRect(0,0,W,H);g.fillStyle="#b9844a";g.fillRect(0,H*.85,W,H*.15);
     drawCharacter(g,W*.28,H*.92,H*.62,clipPose("idle",0),{face:f,nocache:true,color:"#c9a227",sport:sport==="nfl"?"nfl":"nba",facing:1,expr:EX.happy,look:[.3,0],number:""});
     g.save();g.translate(W*.72,H*.45);const s=H*.27;g.scale(s,s);drawHeadBase(g,f,{lw:.07});g.save();g.translate(.1,0);drawFeatures(g,f,EX.neutral,[0,0],false,{lw:.07});g.restore();g.restore()};
-  const row=k=>`<div class="fe-r"><b>${LABELS[k]}</b><div class="fe-o">${PARTS[k].map(v=>/^#/.test(v)?`<button class="fe-c${f[k]===v?" on":""}" data-fe="${k}|${v}" style="background:${v}" aria-label="${LABELS[k]} ${v}"></button>`:`<button class="fe-b${f[k]===v?" on":""}" data-fe="${k}|${v}">${escH(v==="manbun"?"man bun":v)}</button>`).join("")}</div></div>`;
+  const L0=lookFor(key),opts=k=>{const base=PARTS[k].slice();const m=L0&&(k==="skin"?L0.skin:k==="hairColor"?L0.hairColor:null);if(isHex(m))base.unshift(m);if(HEXOK.has(k)&&isHex(f[k])&&!base.includes(f[k]))base.unshift(f[k]);return base};
+  const row=k=>`<div class="fe-r"><b>${LABELS[k]}${L0&&(k==="skin"&&L0.skin||k==="hairColor"&&L0.hairColor)?" (first: matched to his photo)":""}</b><div class="fe-o">${opts(k).map(v=>/^#/.test(v)?`<button class="fe-c${f[k]===v?" on":""}" data-fe="${k}|${v}" style="background:${v}" aria-label="${LABELS[k]} ${v}"></button>`:`<button class="fe-b${f[k]===v?" on":""}" data-fe="${k}|${v}">${escH(v==="manbun"?"man bun":v)}</button>`).join("")}</div></div>`;
   const render=()=>{sh.innerHTML=`<div class="sheet-bg" data-feclose="1"></div><div class="sheet-in"><div class="sheet-h"><div><div class="eyebrow">Edit face</div><h2>${escH(name||"Player")}</h2></div><button class="x" data-feclose="1">×</button></div>
     <canvas class="fe-cv" style="width:100%"></canvas><div class="fe-act"><button class="addbtn" data-fesave="1">Save</button><button class="act-b" data-ferand="1">Randomize</button><button class="act-b" data-fereset="1">Reset to default</button></div>
     ${Object.keys(PARTS).map(row).join("")}<p class="hint">Saved on this phone and synced to your account when you're signed in. Edited faces show everywhere this player appears.</p></div>`;draw()};

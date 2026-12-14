@@ -1,0 +1,29 @@
+name: Player face colors
+# Samples each rostered NBA and NFL player's skin tone and hair color from his ESPN headshot for the cartoon replays.
+# Keeps colors only (data/faces/looks.json), never the images. Weekly, for roster changes, and by hand.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 9 * * 2"
+permissions:
+  contents: write
+jobs:
+  looks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Sample headshots
+        run: node scripts/build-face-looks.mjs
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/faces/looks.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Update player face colors"
+          for i in 1 2 3 4 5; do git rebase --abort 2>/dev/null || true; git pull --rebase -X ours origin main && git push origin HEAD:main && exit 0; sleep 7; done
+          exit 1
