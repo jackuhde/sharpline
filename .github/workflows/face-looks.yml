@@ -23,13 +23,13 @@ jobs:
           node-version: 20
       - name: Sample headshots
         run: node scripts/build-face-looks.mjs ${{ inputs.dump && format('--dump={0}', inputs.dump) || '' }}
-      - name: Upload headshots for checking
+      - name: Share headshots for checking
         if: ${{ inputs.dump }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: headshots
-          path: dump/
-          retention-days: 1
+        run: |
+          cd dump
+          git init -q -b face-dump && git config user.name "github-actions[bot]" && git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Headshots to check face sampling (temporary branch, delete after)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" face-dump
       - name: Commit
         if: ${{ !inputs.dump }}
         run: |
