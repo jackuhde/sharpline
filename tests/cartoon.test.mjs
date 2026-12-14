@@ -59,9 +59,10 @@ t("NFL final ball spots still match ESPN's end yard line",NFL.every(({p,s})=>RP.
   t("NFL players get one key from a play's name and the profile's full name",C.keyNfl("8","J.Goff")===C.keyNfl("8","Jared Goff")&&C.keyNfl("8","A.St. Brown")===C.keyNfl("8","Amon-Ra St. Brown")||C.keyNfl("8","J.Goff")===C.keyNfl("8","Jared Goff"))}
 t("face edits and replay settings sync through sign-in",/const KEYS=\[[^\]]*"sl_faces"[^\]]*"sl_rpset"/.test(fs.readFileSync("sync.js","utf8")));
 /* real looks from photos (data/faces/looks.json) */
-{C.setLooks({"nba:900":{skin:"#5a3a28",hairColor:"#1a1410"},"nba:901":{skin:"#e9c4a6",hair:"bald"},"nba:902":{skin:"#c68a5f",hairColor:"#2a1a12",hair:"long"},"nfl:8:J.Goff":{skin:"#f0c9a8",hairColor:"#6b4423"}});
+{C.setLooks({"nba:900":{skin:"#5a3a28",hairColor:"#1a1410"},"nba:901":{skin:"#e9c4a6",hair:"bald",facial:"beard",accessory:"headband"},"nba:902":{skin:"#c68a5f",hairColor:"#2a1a12",hair:"long"},"nfl:8:J.Goff":{skin:"#f0c9a8",hairColor:"#6b4423"}});
   t("a player's photo sets his skin tone and hair color",C.faceFor("nba:900").skin==="#5a3a28"&&C.faceFor("nba:900").hairColor==="#1a1410");
   t("a bald photo gives a bald cartoon",C.faceFor("nba:901").hair==="bald"&&C.faceFor("nba:901").skin==="#e9c4a6");
+  t("a beard and a headband in the photo show on the cartoon",C.faceFor("nba:901").facial==="beard"&&C.faceFor("nba:901").accessory==="headband");
   t("long hair in the photo gives long hair or locs",["long","locs","braids","afro"].includes(C.faceFor("nba:902").hair));
   t("NFL: the play's name and the profile's full name find the same look",C.faceFor(C.keyNfl("8","J.Goff")).skin==="#f0c9a8"&&C.faceFor(C.keyNfl("8","Jared Goff")).skin==="#f0c9a8");
   t("the rest of the face stays the player's own default",C.faceFor("nba:900").shape===C.genFace("nba:900").shape&&JSON.stringify(C.faceFor("nba:900"))===JSON.stringify(C.faceFor("nba:900")));

@@ -40,11 +40,17 @@ function look(img){const{W,H,px}=img,A=(x,y)=>px[(y*W+x)*4+3],C=(x,y)=>{const o=
   /* the face's own width: the run of skin-colored pixels across the cheeks (hair beside the face doesn't count) */
   const s0=mid(box(cx-W*.04,cx+W*.04,top+hh*.22,top+hh*.32));let fw=w0||W*.3;
   if(s0){const yr=Math.round(top+hh*.5);let l=cx,r=cx;while(l>0&&A(l-1,yr)>200&&dist(C(l-1,yr),s0)<80)l--;while(r<W-1&&A(r+1,yr)>200&&dist(C(r+1,yr),s0)<80)r++;if(r-l>W*.08)fw=r-l}
-  const skin=mid([...box(cx-fw*.33,cx-fw*.14,top+hh*.46,top+hh*.62),...box(cx+fw*.14,cx+fw*.33,top+hh*.46,top+hh*.62),...box(cx-fw*.15,cx+fw*.15,top+hh*.31,top+hh*.39)],.2,.55);if(!skin)return null;
+  const skin=mid([...box(cx-fw*.33,cx-fw*.14,top+hh*.46,top+hh*.62),...box(cx+fw*.14,cx+fw*.33,top+hh*.46,top+hh*.62),...box(cx-fw*.15,cx+fw*.15,top+hh*.31,top+hh*.39)],.12,.45);if(!skin)return null;
   const hair=mid(box(cx-fw*.2,cx+fw*.2,top+hh*.01,top+hh*.08));
   const res={skin:hex(skin)};
   if(!hair||dist(hair,skin)<38||lum(hair)>lum(skin)*.97&&dist(hair,skin)<60)res.hair="bald";else res.hairColor=hex(hair);
   /* long hair: hair-colored pixels on both sides of the face at jaw height */
+  /* facial hair: dark, hair-like pixels on the chin (goatee) and along both jaws (full beard) */
+  const dark=c=>dist(c,skin)>55&&lum(c)<lum(skin)*.62,frac=L=>L.length?L.filter(dark).length/L.length:0;
+  const chin=frac(box(cx-fw*.12,cx+fw*.12,top+hh*.86,top+hh*.97)),jaw=(frac(box(cx-fw*.4,cx-fw*.22,top+hh*.72,top+hh*.86))+frac(box(cx+fw*.22,cx+fw*.4,top+hh*.72,top+hh*.86)))/2,lip=frac(box(cx-fw*.12,cx+fw*.12,top+hh*.69,top+hh*.74));
+  if(chin>.5&&jaw>.45)res.facial="beard";else if(chin>.5)res.facial="goatee";else if(lip>.55)res.facial="mustache";else res.facial="none";
+  /* a headband: a wide band of white across the forehead */
+  const fb=box(cx-fw*.3,cx+fw*.3,top+hh*.1,top+hh*.26);if(fb.length&&fb.filter(c=>c[0]>205&&c[1]>205&&c[2]>205&&Math.max(...c)-Math.min(...c)<25).length/fb.length>.45)res.accessory="headband";
   /* long hair: hair hanging outside the face, beside the neck, where the photo is normally empty background. Counted over
      the whole area (empty pixels included), so jaw shadows and beards can't trigger it */
   if(hair&&!res.hair){let n=0,area=0;for(const sd of [-1,1]){const x0=Math.round(cx+sd*fw*.55-(sd<0?fw*.2:0)),x1=x0+Math.round(fw*.2),y0=Math.round(top+hh*.78),y1=Math.round(top+hh*.98);
