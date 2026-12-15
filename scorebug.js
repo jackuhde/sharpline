@@ -118,12 +118,14 @@ function teamBlock(g,L,box,tm,sport,score,o){const {y,h,sk}=L,x=box.x,w=box.w;
   if(o.flash>0){g.save();slab(g,x,y,w,h,sk);g.clip();const fx=x-w*.4+(w*1.8)*o.flash;const gr=g.createLinearGradient?g.createLinearGradient(fx-w*.3,0,fx+w*.3,0):null;if(gr){gr.addColorStop(0,"rgba(245,215,122,0)");gr.addColorStop(.5,"rgba(245,215,122,.85)");gr.addColorStop(1,"rgba(245,215,122,0)");g.fillStyle=gr;g.fillRect(x,y,w+sk,h)}g.restore()}
   const ink=tm.ink,padL=h*.42+sk*.55;g.fillStyle=ink;g.textBaseline="alphabetic";g.textAlign="left";
   const hasBall=o.poss;const ab=String(tm.ab||"").toUpperCase();
-  font(g,900,h*.40,true);txt(g,ab,x+padL+(hasBall?h*.32:0),y+h*.50,w*.42);
+  /* room for the abbreviation: whatever the score number leaves */
+  const fs=Math.min(h*.62,w*.27);font(g,900,fs,true);const scW=g.measureText?g.measureText(String(score==null?"–":score)).width:h*.6;const abX=x+padL+(hasBall?h*.32:0),abMax=Math.max(h*.6,x+w+sk*.35-h*.18-scW-h*.14-abX);
+  font(g,900,h*.40,true);txt(g,ab,abX,y+h*.50,abMax);
   if(hasBall){ballIcon(g,sport,x+padL+h*.1,y+h*.36,h*.11);g.fillStyle=ink}
-  if(tm.rec){font(g,700,h*.22);g.globalAlpha=.85;txt(g,tm.rec,x+padL,y+h*.76,w*.36);g.globalAlpha=1}
+  if(tm.rec){font(g,700,h*.22);g.globalAlpha=.85;txt(g,tm.rec,x+padL,y+h*.76,Math.max(h*.6,abMax+(hasBall?h*.32:0)));g.globalAlpha=1}
   g.fillStyle=ink;
   /* score: right side, big; on a score the old number rolls up and the new one rises in */
-  font(g,900,h*.62,true);g.textAlign="right";const sx=x+w+sk*.35-h*.18,sy=y+h*.73;
+  font(g,900,fs,true);g.textAlign="right";const sx=x+w+sk*.35-h*.18,sy=y+h*.73;
   if(o.flip!=null&&o.flip<1&&o.from!=null){g.save();slab(g,x,y,w,h,sk);g.clip();const u=o.flip;g.globalAlpha=1-u;g.fillText(String(o.from),sx,sy-u*h*.8);g.globalAlpha=u;g.fillText(String(score),sx,sy+(1-u)*h*.8);g.restore();g.globalAlpha=1}
   else g.fillText(score==null?"–":String(score),sx,sy);
   /* timeouts left: small pips under the abbreviation; BONUS badge (NBA) */
@@ -152,6 +154,7 @@ SB.draw=function(g,W,H,st,t,S,o){o=o||{};if(!st||!st.home)return null;const L=la
   gloss(g,s.x,L.y,s.w,L.h,L.sk);g.textAlign="center";const sx=s.x+s.w/2+L.sk/2;
   if(st.sport==="nfl"){if(st.dd){g.fillStyle="#ffffff";font(g,900,L.h*.36,true);txt(g,st.dd.toUpperCase().replace(/(\d)(ST|ND|RD|TH)/,"$1$2"),sx,L.y+L.h*.50,s.w*.9);if(st.spot){font(g,700,L.h*.24);g.fillStyle="rgba(255,255,255,.8)";txt(g,st.spot,sx,L.y+L.h*.82,s.w*.9)}}
     else{g.fillStyle=GOLD2;font(g,900,L.h*.32,true);txt(g,st.spot||"",sx,L.y+L.h*.62,s.w*.9)}}
+  else if(st.away.fouls==null&&st.home.fouls==null){g.fillStyle=GOLD2;font(g,900,L.h*.34,true);txt(g,live||st.clock?"LIVE":"",sx,L.y+L.h*.64,s.w*.9)}
   else{g.fillStyle="rgba(255,255,255,.75)";font(g,800,L.h*.2);txt(g,"TEAM FOULS",sx,L.y+L.h*.36,s.w*.9);g.fillStyle="#ffffff";font(g,900,L.h*.34,true);txt(g,`${st.away.ab} ${st.away.fouls??"–"}  ${st.home.ab} ${st.home.fouls??"–"}`,sx,L.y+L.h*.78,s.w*.92)}
   /* banners slide out of the top of the bar: up in 0.2 s, hold, down in 0.2 s (0.95 s in all; no motion when reduced) */
   let shown=null;if(live)for(const b of banners(st,T)){const d=.95,u=(t-b.t)/d;if(u>=0&&u<=1){shown={...b,u};}}

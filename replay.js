@@ -351,6 +351,8 @@ function player(host,opts){opts=opts||{};const el=document.createElement("div");
   const perf={win:[],slowSince:null,level:0};
   const size=()=>{const w=el.querySelector(".rp-stage").clientWidth||320,h=Math.round(w*9/16),dpr=Math.min(3,(typeof devicePixelRatio!=="undefined"&&devicePixelRatio)||1);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+"px";cv.style.height=h+"px";return dpr};
   let dpr=size();
+  /* the stage can change width after it's built (a sheet sliding in, rotation): keep the canvas filling it */
+  if(typeof ResizeObserver==="function"){let lastW=0;const ro=new ResizeObserver(()=>{const w=el.querySelector(".rp-stage").clientWidth;if(!w||Math.abs(w-lastW)<1)return;lastW=w;dpr=size();if(S&&!playing)draw(t>=(S.dur||0))});ro.observe(el.querySelector(".rp-stage"))}
   const cartoon=()=>style==="cartoon"&&perf.level<2&&!!root.Cartoon&&S&&(S.sport==="nba"||S.sport==="nfl");
   let tags=[];
   /* the broadcast scorebug (scorebug.js) sits over the bottom of the replay; the scene is framed above it. If a named player
