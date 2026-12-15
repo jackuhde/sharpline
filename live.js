@@ -25,7 +25,7 @@ function parseScoreboard(j){return(j.events||[]).map(e=>{const c=(e.competitions
       total:{line:num(cl(tt.over).line)??num(o.overUnder),over:num(cl(tt.over).odds),under:num(cl(tt.under).odds),open:num(op(tt.over).line)}}}
   const tm=x=>x.team||{};
   return{id:e.id,date:e.date,homeId:tm(H).id,awayId:tm(A).id,home:tm(H).displayName,away:tm(A).displayName,homeAb:cab(tm(H).abbreviation),awayAb:cab(tm(A).abbreviation),
-    homeColor:tm(H).color,awayColor:tm(A).color,homeAlt:tm(H).alternateColor||null,awayAlt:tm(A).alternateColor||null,homeRec:((H.records||[])[0]||{}).summary||"",awayRec:((A.records||[])[0]||{}).summary||"",homeScore:+H.score||0,awayScore:+A.score||0,
+    homeColor:tm(H).color,awayColor:tm(A).color,homeName:tm(H).name||tm(H).shortDisplayName||null,awayName:tm(A).name||tm(A).shortDisplayName||null,homeAlt:tm(H).alternateColor||null,awayAlt:tm(A).alternateColor||null,homeRec:((H.records||[])[0]||{}).summary||"",awayRec:((A.records||[])[0]||{}).summary||"",homeScore:+H.score||0,awayScore:+A.score||0,
     state:st.state||"pre",completed:!!st.completed,statusName:st.name||"",detail:st.shortDetail||st.detail||"",odds,
     period:+(c.status||{}).period||0,clock:(c.status||{}).displayClock||"",clockSec:num((c.status||{}).clock)}})}
 /* minutes left in regulation (or the current overtime) from period and clock */

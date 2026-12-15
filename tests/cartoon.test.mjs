@@ -50,7 +50,7 @@ t("NFL final ball spots still match ESPN's end yard line",NFL.every(({p,s})=>RP.
   t("every player gets a face with all parts present and valid",F.every(f=>Object.keys(C.PARTS).every(k=>C.PARTS[k].includes(f[k]))));
   t("the same id always gives the same default face",keys.every(k=>JSON.stringify(C.genFace(k))===JSON.stringify(C.genFace(k))));
   t("defaults vary across players",new Set(F.map(f=>f.skin+f.hair+f.shape)).size>60);
-  t("6+ skin tones, 4 face shapes, 10+ hair styles, 5 facial hair options, accessories",C.PARTS.skin.length>=6&&C.PARTS.shape.length===4&&C.PARTS.hair.length>=10&&C.PARTS.facial.length===5&&["headband","sleeve","goggles","mouthguard"].every(a=>C.PARTS.accessory.includes(a)));
+  t("6+ skin tones, 4 face shapes, 10+ hair styles, 5+ facial hair options (8 since Dec 14), accessories",C.PARTS.skin.length>=6&&C.PARTS.shape.length===4&&C.PARTS.hair.length>=10&&C.PARTS.facial.length>=5&&["headband","sleeve","goggles","mouthguard"].every(a=>C.PARTS.accessory.includes(a)));
   t("hair includes buzz, fade, waves, twists, braids, locs, afro, bald, man bun, long",["buzz","fade","waves","twists","braids","locs","afro","bald","manbun","long"].every(h=>C.PARTS.hair.includes(h)));
   const k="nba:4278049",d=C.faceFor(k),ed={...d,hair:d.hair==="afro"?"bald":"afro",facial:"goatee"};C.faces.save(k,ed);
   t("an edited face saves and replaces the default",C.faceFor(k).hair===ed.hair&&C.faceFor(k).facial==="goatee"&&JSON.parse(MEM.sl_faces)[k].hair===ed.hair);

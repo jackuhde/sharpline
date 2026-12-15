@@ -8,7 +8,7 @@ const nice=d=>new Date(d).toLocaleDateString("en-US",{month:"short",day:"numeric
 const teamsOf=J=>{const c=J.header.competitions[0],H=c.competitors.find(x=>x.homeAway==="home"),A=c.competitors.find(x=>x.homeAway==="away");
   const rec=x=>((x.record||[]).find(r=>r.type==="total")||{}).summary||"";
   return{c,t:{homeId:String(H.team.id),awayId:String(A.team.id),homeAb:H.team.abbreviation,awayAb:A.team.abbreviation,homeColor:"#"+(H.team.color||"444"),awayColor:"#"+(A.team.color||"888"),
-    homeAlt:H.team.alternateColor?"#"+H.team.alternateColor:null,awayAlt:A.team.alternateColor?"#"+A.team.alternateColor:null,homeRec:rec(H),awayRec:rec(A)}}};
+    homeAlt:H.team.alternateColor?"#"+H.team.alternateColor:null,awayAlt:A.team.alternateColor?"#"+A.team.alternateColor:null,homeRec:rec(H),awayRec:rec(A),homeName:H.team.name||H.team.shortDisplayName||null,awayName:A.team.name||A.team.shortDisplayName||null}}};
 /* NBA */
 {const f=fx.find(x=>/^play_nba_\d+\.json$/.test(x)),J=JSON.parse(fs.readFileSync("tests/fixtures/"+f,"utf8")),{c,t}=teamsOf(J),P=J.plays;
   const want=[["Assisted three",p=>/makes .*three point/.test(p.text)&&/assists\)/.test(p.text)&&p.coordinate&&p.coordinate.y>8],
