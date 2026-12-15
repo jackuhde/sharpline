@@ -33,6 +33,8 @@ jobs:
         run: rm -rf tests/fixtures/slate && RECORD=1 node tests/ui/guardrails.mjs || true
       - name: UI guardrails (recorded slate)
         run: node tests/ui/guardrails.mjs
+      - name: Layout at 375, 390 and 430 px (headless Chrome)
+        run: CHROME_PATH=$(which google-chrome || which chromium) node tests/ui/layout.mjs
       - name: Commit the fixture
         if: ${{ inputs.record }}
         run: |

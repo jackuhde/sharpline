@@ -3,9 +3,10 @@
   "private": true,
   "description": "Sharpline: free sports betting research PWA. Dev dependencies are only for the headless UI guardrail tests.",
   "scripts": {
-    "test": "node tools/check.js && for t in tests/*.test.js tests/*.test.mjs; do node $t || exit 1; done && node tests/ui/guardrails.mjs && node tests/ui/sportswitch.mjs && node tests/ui/replay-ui.mjs && node tests/ui/cartoon-ui.mjs"
+    "test": "node tools/check.js && for t in tests/*.test.js tests/*.test.mjs; do node $t || exit 1; done && node tests/ui/guardrails.mjs && node tests/ui/sportswitch.mjs && node tests/ui/replay-ui.mjs && node tests/ui/cartoon-ui.mjs && node tests/ui/layout.mjs"
   },
   "devDependencies": {
-    "jsdom": "^24.1.0"
+    "jsdom": "^24.1.0",
+    "playwright-core": "^1.66.0"
   }
 }
