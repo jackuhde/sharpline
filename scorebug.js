@@ -97,7 +97,7 @@ const banners=(st,T)=>{const B=[];if(st.scoring&&T.score!=null)B.push({t:T.score
 SB.barH=H=>Math.max(24,Math.round(H*SB.HEIGHT));
 /* geometry of every block, left to right: away, home, center, situation */
 function layout(W,H,o){const bh=o&&o.h?o.h:SB.barH(H),y=H-bh-(o&&o.pad!=null?o.pad:Math.round(bh*.12)),sk=bh*.32,x0=Math.round(bh*.25),x1=W-x0,gap=Math.max(2,bh*.08);
-  const fr=[.25,.25,.21,.29],avail=x1-x0-sk-gap*3,ws=fr.map(f=>avail*f);let x=x0;const R=ws.map(w=>{const r={x,w};x+=w+gap;return r});
+  const fr=o&&o.fr||[.25,.25,.21,.29],avail=x1-x0-sk-gap*3,ws=fr.map(f=>avail*f);let x=x0;const R=ws.map(w=>{const r={x,w};x+=w+gap;return r});
   return{y,h:bh,sk,x0,x1,away:R[0],home:R[1],center:R[2],sit:R[3]}}
 SB.layout=layout;
 /* a slanted block: left edge leans right going up */
@@ -146,6 +146,7 @@ SB.draw=function(g,W,H,st,t,S,o){o=o||{};if(!st||!st.home)return null;const L=la
   const c=L.center;g.fillStyle="#17171a";slab(g,c.x,L.y,c.w,L.h,L.sk);g.fill();gloss(g,c.x,L.y,c.w,L.h,L.sk);
   const endNow=st.periodEnd&&live&&T.end!=null&&t>=T.end;g.textAlign="center";
   if(endNow){g.fillStyle=GOLD;font(g,900,L.h*.36,true);txt(g,st.periodEnd,c.x+c.w/2+L.sk/2,L.y+L.h*.62,c.w*.85)}
+  else if(!st.clock){g.fillStyle=GOLD2;font(g,900,L.h*.36,true);txt(g,st.periodText||"",c.x+c.w/2+L.sk/2,L.y+L.h*.62,c.w*.85)}
   else{g.fillStyle=GOLD2;font(g,900,L.h*.27,true);txt(g,st.periodText||"",c.x+c.w*.3+L.sk/2,L.y+L.h*.40,c.w*.4);g.fillStyle="#f2efe6";font(g,800,L.h*.36,true);txt(g,st.clock||"",c.x+c.w*.58+L.sk/2,L.y+L.h*.80,c.w*.62);
     if(st.sport==="nba"&&st.shot!=null){font(g,900,L.h*.25,true);g.fillStyle=st.shot<=5?"#ff6b5b":GOLD;txt(g,String(st.shot),c.x+c.w*.8+L.sk/2,L.y+L.h*.40,c.w*.28)}}
   /* situation: NFL down and distance and the spot (red in the red zone, gold flash on a new first down); NBA team fouls */
@@ -154,7 +155,7 @@ SB.draw=function(g,W,H,st,t,S,o){o=o||{};if(!st||!st.home)return null;const L=la
   gloss(g,s.x,L.y,s.w,L.h,L.sk);g.textAlign="center";const sx=s.x+s.w/2+L.sk/2;
   if(st.sport==="nfl"){if(st.dd){g.fillStyle="#ffffff";font(g,900,L.h*.36,true);txt(g,st.dd.toUpperCase().replace(/(\d)(ST|ND|RD|TH)/,"$1$2"),sx,L.y+L.h*.50,s.w*.9);if(st.spot){font(g,700,L.h*.24);g.fillStyle="rgba(255,255,255,.8)";txt(g,st.spot,sx,L.y+L.h*.82,s.w*.9)}}
     else{g.fillStyle=GOLD2;font(g,900,L.h*.32,true);txt(g,st.spot||"",sx,L.y+L.h*.62,s.w*.9)}}
-  else if(st.away.fouls==null&&st.home.fouls==null){g.fillStyle=GOLD2;font(g,900,L.h*.34,true);txt(g,live||st.clock?"LIVE":"",sx,L.y+L.h*.64,s.w*.9)}
+  else if(st.away.fouls==null&&st.home.fouls==null){g.fillStyle=GOLD2;font(g,900,L.h*.34,true);txt(g,"LIVE",sx,L.y+L.h*.64,s.w*.9)}
   else{g.fillStyle="rgba(255,255,255,.75)";font(g,800,L.h*.2);txt(g,"TEAM FOULS",sx,L.y+L.h*.36,s.w*.9);g.fillStyle="#ffffff";font(g,900,L.h*.34,true);txt(g,`${st.away.ab} ${st.away.fouls??"–"}  ${st.home.ab} ${st.home.fouls??"–"}`,sx,L.y+L.h*.78,s.w*.92)}
   /* banners slide out of the top of the bar: up in 0.2 s, hold, down in 0.2 s (0.95 s in all; no motion when reduced) */
   let shown=null;if(live)for(const b of banners(st,T)){const d=.95,u=(t-b.t)/d;if(u>=0&&u<=1){shown={...b,u};}}
@@ -170,7 +171,9 @@ SB.bannerAt=(st,S,t)=>{const T=SB.times(S,st);let s=null;for(const b of banners(
 /* a still bar on a live game's card: canvas sized to its box, live state from the scoreboard */
 SB.paintStatic=function(cv,st){if(!cv||!cv.getContext||!st)return;const w=cv.clientWidth||cv.parentNode&&cv.parentNode.clientWidth||320,h=Math.round(w*.13),dpr=Math.min(3,(typeof devicePixelRatio!=="undefined"&&devicePixelRatio)||1);
   cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+"px";cv.style.height=h+"px";const g=cv.getContext("2d");if(!g)return;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
-  SB.draw(g,w,h,st,null,null,{h:Math.round(h*.86),pad:Math.round(h*.04)})};
+  /* halftime and breaks: ESPN's clock reads 0.0, so the period block says HALF or END 2ND instead */
+  const d=String(st.detail||"");if(/half/i.test(d)){st={...st,periodText:"HALF",clock:""}}else if(/^end/i.test(d)){st={...st,periodText:"END "+(st.periodText||""),clock:""}}
+  SB.draw(g,w,h,st,null,null,{h:Math.round(h*.86),pad:Math.round(h*.04),fr:[.31,.31,.2,.18]})};
 SB.paintAll=function(rootEl){if(!rootEl||!rootEl.querySelectorAll)return;rootEl.querySelectorAll("canvas[data-sb]").forEach(cv=>{try{SB.paintStatic(cv,JSON.parse(cv.dataset.sb))}catch(e){}})};
 /* a live bar's state straight from a scoreboard event (NBA live.js events, NFL nfl.js events) */
 SB.fromEvent=function(sport,e){if(!e)return null;if(sport==="nfl"){const H=e.home,A=e.away,s=e.sit||{};const tc=(t,k)=>teamColors(t.color,t.alt);

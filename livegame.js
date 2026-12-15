@@ -106,10 +106,10 @@ function topPerf(id){const G=gameOf(id);if(!G.box)return"";const ps=Object.value
   return ps.map(p=>`<span>${esc(p.name.split(" ").slice(-1)[0])} <b>${p.pts}</b>p ${p.reb}r ${p.ast}a</span>`).join("")}
 function gameCard(e){const G=gameOf(e.id),o=G.odds,n=Object.values(G.props).filter(m=>!m.gone).length,v=valueCount(e.id);
   const sbs=window.Scorebug?Scorebug.fromEvent("nba",{...e,homeColor:e.homeColor&&"#"+String(e.homeColor).replace("#",""),awayColor:e.awayColor&&"#"+String(e.awayColor).replace("#",""),homeAlt:e.homeAlt&&"#"+String(e.homeAlt).replace("#",""),awayAlt:e.awayAlt&&"#"+String(e.awayAlt).replace("#","")}):null;
-  return`${sbs?`<canvas class="sb-c" data-sb="${esc(JSON.stringify(sbs))}" aria-label="${esc(`${e.awayAb} ${e.awayScore}, ${e.homeAb} ${e.homeScore}, ${statusTxt(e)}`)}"></canvas>`:""}<div class="lv-row"><div class="lv-teams">
+  return`${sbs?`<canvas class="sb-c" data-sb="${esc(JSON.stringify({...sbs,detail:e.detail||""}))}" aria-label="${esc(`${e.awayAb} ${e.awayScore}, ${e.homeAb} ${e.homeScore}, ${statusTxt(e)}`)}"></canvas>`:""}${sbs?"":`<div class="lv-row"><div class="lv-teams">
     <div class="lv-t">${teamTag(e.awayAb,e.away)}<b class="sc" data-sc="${e.id}a">${e.awayScore}</b></div>
     <div class="lv-t">${teamTag(e.homeAb,e.home)}<b class="sc" data-sc="${e.id}h">${e.homeScore}</b></div></div>
-    <div class="lv-clock"><span class="lv-live">Live</span><b>${esc(statusTxt(e))}</b></div></div>
+    <div class="lv-clock"><span class="lv-live">Live</span><b>${esc(statusTxt(e))}</b></div></div>`}
     <div class="lv-mk">${o?`<span>Live total <b>${o.total.line??"–"}</b></span><span>Spread <b>${ab2(e.homeAb)} ${o.spread.home>0?"+":""}${o.spread.home??"–"}</b></span>`:`<span>No live game line right now</span>`}
       <span>${n?`<b>${n}</b> live player markets`:G.propsFetched?"No live player markets":"Loading markets"}</span>${v?`<span class="lv-val">${v} with potential value</span>`:""}</div>
     ${G.box?`<div class="lv-perf">${topPerf(e.id)}</div>`:""}
