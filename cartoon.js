@@ -235,7 +235,8 @@ const at=(path,t)=>root.Replay?root.Replay.actorAt({path},t):[path[0].x,path[0].
 const ZOOM_STEPS=new Set(["catch","tackle","touchdown","make","intercept","sack","dunk","block","rebound","steal"]);
 function camAt(S,t,W,H){const sp=S.sport,Q=SPORT[sp];let cx=0,wid=0,n=0;
   for(const dt of [0,-.1,-.2,-.3,-.4]){const tt=Math.max(0,t+dt),b=root.Replay.ballAt(S,tt),xs=[b[0],...S.actors.map(a=>at(a.path,tt)[0])];const lo=Math.min(...xs),hi=Math.max(...xs);
-    let w=clamp((hi-lo)*1.25+(sp==="nba"?16:12),Q.minW,Q.maxW);if(S.steps.some(s=>ZOOM_STEPS.has(s.type)&&Math.abs(s.t-tt)<.45))w=Math.max(Q.minW,w*.8);cx+=(lo+hi)/2;wid+=w;n++}
+    /* with both full teams on (squads.js) the shot stays wider, like a broadcast camera */
+    const mw=root.Squads?Q.minW*(sp==="nfl"?2.2:1.3):Q.minW;let w=clamp((hi-lo)*1.25+(sp==="nba"?16:12),mw,Q.maxW);if(S.steps.some(s=>ZOOM_STEPS.has(s.type)&&Math.abs(s.t-tt)<.45))w=Math.max(Q.minW,w*.8);cx+=(lo+hi)/2;wid+=w;n++}
   cx/=n;wid/=n;wid=Math.max(wid,(W/H)*(sp==="nba"?22:6.5));const x0=sp==="nba"?-2:-12,x1=sp==="nba"?96:112;cx=clamp(cx,x0+wid/2,x1-wid/2);if(x1-x0<wid)cx=(x0+x1)/2;return cam(W,H,cx,wid,sp)}
 C.camAt=camAt;
 
@@ -356,9 +357,14 @@ function drawFrame(g,W,H,S,t,o){o=o||{};const pr=o.dpr||1,lite=(o.quality!=null?
   const mk=S.marks.find(m=>m.type==="make"&&t>=m.t0&&t<=m.t0+.8),ms=S.marks.find(m=>m.type==="miss"&&t>=m.t0&&t<=m.t0+.5);
   const rims={};if(sp==="nba")for(const [bx,d] of [[5.25,1],[88.75,-1]])rims[bx]=drawHoop(g,c,bx,d,{swish:mk&&Math.abs(mk.x-bx)<5?Math.sin((t-mk.t0)/.8*Math.PI):0,shake:ms&&Math.abs(ms.x-bx)<5?Math.sin((t-ms.t0)*40)*c.k*.15*(1-(t-ms.t0)/.5):0});
   /* players and ball, far ones first */
-  const u0=c.k*Q.h*Q.big,items=[];
+  /* with both full teams on, players are drawn a little smaller so 22 fit */
+  const u0=c.k*Q.h*Q.big*(root.Squads&&!o.noSquads?(sp==="nfl"?.74:.88):1),items=[];
   const states=S.actors.map(a=>{const w=at(a.path,t),st=actorState(S,a,t),pose=clipPose(st.clip,st.ph),q=side.project(c,sp,w[0],w[1],0);return{a,w,st,pose,q}});
   states.forEach(x=>items.push({d:x.w[1],draw:()=>drawActor(g,c,S,x,t,u0,lite)}));
+  /* the rest of both teams (squads.js): generic faces, no name tags; cheaper far from the ball; fewer on slow devices */
+  if(root.Squads&&!o.noSquads){const bw=root.Replay.ballAt(S,t),cap=(o.quality!=null?o.quality:QUAL.level)>=1?(sp==="nfl"?10:6):99;let bg=root.Squads.at(S,t);
+    if(cap<bg.length)bg=bg.map(p=>({p,d:Math.hypot(p.x-bw[0],p.y-bw[1])})).sort((a,b)=>a.d-b.d).slice(0,cap).map(x=>x.p);
+    const far=sp==="nfl"?15:30;bg.forEach(p=>{const q=side.project(c,sp,p.x,p.y,0);if(q[0]<-60||q[0]>W+60)return;items.push({d:p.y,draw:()=>drawBg(g,c,S,p,q,t,u0,Math.hypot(p.x-bw[0],p.y-bw[1])>far||lite,bw)})});C.lastBg=bg.length}
   const ballW=root.Replay.ballAt(S,t);items.push({d:ballW[1]-.01,draw:()=>drawBall(g,c,S,t,states,u0,lite)});
   items.sort((a,b)=>b.d-a.d).forEach(it=>it.draw());
   /* dust on tackles and sacks */
@@ -373,7 +379,23 @@ function drawFrame(g,W,H,S,t,o){o=o||{};const pr=o.dpr||1,lite=(o.quality!=null?
   /* screen points the scorebug must not cover: each named player's feet and the ball */
   const pts=states.filter(x=>x.a.label).map(x=>[x.q[0],x.q[1]]);const bs=ballScreen(c,S,t,states,u0);if(bs&&bs.p)pts.push([bs.p[0],bs.p[1]]);
   return{cam:c,states,pts}}
+/* a background player: the rig with a plain pose (set, blocking, running or standing), a generic face, no expressions.
+   Far from the ball he comes from a cached sprite (one per team color, pose frame, facing and size). */
+const SPR=new Map();
+function bgPose(S,p,t){const sp=S.sport,spd=Math.hypot(p.vx,p.vy),h=hash(p.key)%1000/1000;
+  if(p.kneel)return["kneel",0];if(p.set&&sp==="nfl")return["stance",0];if(p.eng)return["stiffarm",.45+Math.sin(t*6+h*9)*.08];
+  if(spd>(sp==="nfl"?1.2:3))return["run",((t*(sp==="nfl"?1.6:1.3)*Math.min(1.6,spd/(sp==="nfl"?6:12))+h)%1+1)%1];return["idle",((t*.5+h)%1)]}
+function drawBg(g,c,S,p,q,t,u0,cheap,bw){const sp=S.sport,u=u0*q[2],[clip,ph]=bgPose(S,p,t),pose=clipPose(clip,ph),face=Math.abs(p.vx)>.6?Math.sign(p.vx):(bw[0]>=p.x?1:-1);
+  g.fillStyle="rgba(0,0,0,.3)";g.beginPath();g.ellipse(q[0],q[1],u*.18,u*.045,0,0,7);g.fill();
+  const f=genFace("bg|"+p.team+"|"+p.key);f.facial="none";
+  if(cheap&&hasDoc){const fr=clip==="run"?Math.floor(ph*8)%8:clip==="idle"?0:Math.round(ph*4),uB=Math.max(8,Math.round(u/6)*6),k=[p.color,clip,fr,face,uB,sp,f.skin,f.hair,f.hairColor].join("|");let sprt=SPR.get(k);
+    if(!sprt){if(SPR.size>400)SPR.clear();const cv=document.createElement("canvas");const Wd=Math.ceil(uB*1.3),Hd=Math.ceil(uB*1.7);cv.width=Wd;cv.height=Hd;const gg=cv.getContext&&cv.getContext("2d");
+      if(gg&&gg.setTransform){drawCharacter(gg,Wd/2,Hd-2,uB,clipPose(clip,clip==="run"?(fr+.5)/8:ph),{face:f,faceKey:"bg|"+p.team,color:p.color,sport:sp,facing:face,expr:EX.neutral,look:[0,0],blink:false,lite:true,nocache:false});sprt={cv,Wd,Hd,uB};SPR.set(k,sprt)}}
+    if(sprt){const sc=u/sprt.uB;g.drawImage(sprt.cv,q[0]-sprt.Wd/2*sc,q[1]-(sprt.Hd-2)*sc,sprt.Wd*sc,sprt.Hd*sc);return}}
+  drawCharacter(g,q[0],q[1],u,pose,{face:f,faceKey:"bg|"+p.team,color:p.color,sport:sp,facing:face,expr:EX.neutral,look:[0,0],blink:false,lite:true})}
 function drawActor(g,c,S,x,t,u0,lite){const sp=S.sport,a=x.a,q=x.q,u=u0*q[2],f=faceFor(faceKey(S,a));
+  /* named players: a soft gold glow at the feet, then the shadow */
+  if(a.label&&!lite&&g.createRadialGradient){const gr=g.createRadialGradient(q[0],q[1],0,q[0],q[1],u*.34);if(gr&&gr.addColorStop){gr.addColorStop(0,"rgba(245,215,122,.42)");gr.addColorStop(1,"rgba(245,215,122,0)");g.fillStyle=gr;g.beginPath();g.ellipse(q[0],q[1],u*.34,u*.1,0,0,7);g.fill()}}
   /* shadow */g.fillStyle="rgba(0,0,0,.35)";g.beginPath();g.ellipse(q[0],q[1],u*.2*(1-Math.min(.5,x.pose.y*.6)),u*.05,0,0,7);g.fill();
   const b=root.Replay.ballAt(S,t),bq=side.project(c,sp,b[0],b[1],b[2]),hq=[q[0],q[1]-u*.85],look=[(bq[0]-hq[0])/(u*2)*(x.st.face||1),(bq[1]-hq[1])/(u*2)];
   const blink=(t+hash(a.key)%400/100)%3.7<.12,bob=x.st.clip==="run"||x.st.clip==="carry"||x.st.clip==="dribble"?Math.sin(x.st.ph*Math.PI*4)*.015:0;

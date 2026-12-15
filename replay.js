@@ -78,7 +78,7 @@ function passerSpot(sh,side,seed){const r=rim(side),dir=inward(side);const away=
   let p=onCourt([sh[0]+cx*d,sh[1]+cy*d]);if((p[0]-r[0])*dir<4)p=onCourt([r[0]+dir*(14+seed*6),p[1]]);if(hyp(p,sh)<12){p=onCourt([sh[0]+dir*12,sh[1]+(sh[1]<25?3:-3)])}return p}
 function nameOf(ctx,id,text,re){const P=ctx&&ctx.roster&&ctx.roster[id];if(P)return P;if(re){const m=text.match(re);if(m)return{name:m[1],teamId:null}}return{name:"",teamId:null}}
 function nbaScript(play,ctx){ctx=ctx||{};let q;try{q=normN(play)}catch(e){return{ok:false,text:String(play&&play.text||"")}}
-  try{const S=nbaBuild(q,ctx);/* jersey numbers from the box score, for the cartoon players */if(S&&S.actors&&ctx.roster)S.actors.forEach(a=>{const r=a.id&&ctx.roster[a.id];if(r&&r.jersey!=null)a.jersey=String(r.jersey)});return S}catch(e){return{ok:false,text:q.text,err:String(e&&e.message||e)}}}
+  try{const S=nbaBuild(q,ctx);if(S&&S.ok&&!S.teams&&ctx.teams)S.teams=ctx.teams;/* jersey numbers from the box score, for the cartoon players */if(S&&S.actors&&ctx.roster)S.actors.forEach(a=>{const r=a.id&&ctx.roster[a.id];if(r&&r.jersey!=null)a.jersey=String(r.jersey)});return S}catch(e){return{ok:false,text:q.text,err:String(e&&e.message||e)}}}
 function nbaBuild(q,ctx){const T=ctx.teams||{},t=q.text,tl=t.toLowerCase(),homeId=String(T.homeId||""),awayId=String(T.awayId||"");
   const col=id=>id&&String(id)===homeId?(T.homeColor||"#c9a227"):id&&String(id)===awayId?(T.awayColor||"#e8e8e8"):"#c9a227",other=id=>String(id)===homeId?awayId:homeId;
   const score=`${T.awayAb||"Away"} ${q.away??"–"}, ${T.homeAb||"Home"} ${q.home??"–"}`,base={text:t,score,period:q.period,clock:q.clock};
@@ -315,6 +315,8 @@ function drawFrame(g,W,H,S,t,o){o=o||{};const pr=o.dpr||1;g.setTransform(pr,0,0,
   if(o.arrows)S.arrows.forEach(a=>{g.strokeStyle=a.type==="shot"||a.type==="kick"||a.type==="throw"?GOLD:"rgba(242,239,230,.8)";g.setLineDash([F.k*.8,F.k*.6]);g.lineWidth=Math.max(1.5,F.k*.25);g.beginPath();a.pts.forEach((p,i)=>i?g.lineTo(F.X(p[0]),F.Y(p[1])):g.moveTo(F.X(p[0]),F.Y(p[1])));g.stroke();g.setLineDash([]);
     const n=a.pts.length,p=a.pts[n-1],q=a.pts[n-2],an=Math.atan2(F.Y(p[1])-F.Y(q[1]),F.X(p[0])-F.X(q[0])),h=Math.max(6,F.k*1.2);g.fillStyle=g.strokeStyle;g.beginPath();g.moveTo(F.X(p[0]),F.Y(p[1]));g.lineTo(F.X(p[0])-h*Math.cos(an-.4),F.Y(p[1])-h*Math.sin(an-.4));g.lineTo(F.X(p[0])-h*Math.cos(an+.4),F.Y(p[1])-h*Math.sin(an+.4));g.fill()});
   const rr=Math.max(5,F.k*(S.sport==="nba"?1.3:1.1));g.font=`700 ${Math.max(9,Math.min(12,rr*1.1))}px Archivo,system-ui`;g.textAlign="center";g.textBaseline="top";
+  /* the rest of both teams (squads.js), smaller and unlabeled */
+  if(root.Squads&&!o.noSquads)root.Squads.at(S,t).forEach(p=>{g.fillStyle=p.color||GOLD;g.globalAlpha=.8;g.beginPath();g.arc(F.X(p.x),F.Y(p.y),rr*.62,0,7);g.fill();g.globalAlpha=1;g.strokeStyle="rgba(0,0,0,.6)";g.lineWidth=1;g.stroke()});
   const P0=S.actors.map(a=>at(a.path,t));
   S.actors.forEach((a,i)=>{const p=P0[i];g.fillStyle=a.color||GOLD;g.strokeStyle="#000";g.lineWidth=2;g.beginPath();g.arc(F.X(p[0]),F.Y(p[1]),rr,0,7);g.fill();g.stroke();
     /* a label goes above its dot when another player is just below it */
