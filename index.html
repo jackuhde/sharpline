@@ -1157,6 +1157,16 @@ html{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar,*::-we
 .gt-bt{margin-bottom:8px;opacity:.92}.gt-bt small{text-transform:none}.gt-bt>div{padding:7px 10px!important}.gt-bt b{font-size:15px!important}
 .gt-read{margin:6px 0 2px;font:700 12px Archivo}.gt-read.ok{color:var(--pos,#4ade80)}.gt-read.no{color:var(--neg,#f87171)}
 .gt-mo{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;border:1px solid var(--line2);font:800 10px Archivo;letter-spacing:.3px;color:var(--mute);text-transform:uppercase;vertical-align:1px}
+
+/* scorebug ticker under replays and the live-card bar (Dec 14 2026) */
+.rp-tick{position:relative;overflow:hidden;height:24px;margin-top:-1px;background:linear-gradient(180deg,#141416,#0b0b0c);border:1px solid rgba(212,175,55,.35);border-top:0;border-radius:0 0 10px 10px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.rp-tick[hidden]{display:none}
+.rp-tick-in{display:flex;width:max-content;animation:rptk 30s linear infinite}.rp-touch .rp-tick-in,.rp-tick:hover .rp-tick-in{animation-play-state:paused}
+.rp-tk{flex:none;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 14px;font:800 11px/24px Archivo;letter-spacing:.3px;color:#e9e4d6;white-space:nowrap;border-right:1px solid rgba(212,175,55,.25)}
+.rp-tk.live i{width:6px;height:6px;border-radius:50%;background:#ff4d4d;box-shadow:0 0 6px #ff4d4d}
+@keyframes rptk{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.rp-tick-in{animation:none}.rp-tick{overflow-x:auto}}
+.sb-c{display:block;width:100%;margin:0 0 8px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1268,7 +1278,7 @@ html{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar,*::-we
 <script src="rank.js?v=1797289064"></script>
 <script src="bestbets.js?v=1797289064"></script>
 <script src="bestui.js?v=1797289064"></script>
-<script src="replay.js?v=1797289064"></script>
+<script src="scorebug.js?v=1"></script><script src="replay.js?v=1797289064"></script>
 <script src="cartoon.js?v=1797289064"></script>
 <script src="nfl-model.js?v=1797289064"></script>
 <script src="live.js?v=1797289064"></script>
@@ -2026,6 +2036,7 @@ function renderSettings(){const sel=(id,opts,v)=>`<select id="${id}">${opts.map(
   <div class="sgp"><label>Top List: minimum confidence</label>${sel("setConf",[["Any","Any"],["Medium","Medium or High"],["High","High only"]],SET.minConf)}
     <div class="sh">These are your filters. They hide bets but never change Sharpline's grade, edge or confidence.</div></div>
   <div class="sgp"><label>Replay style</label><select id="setRpStyle"><option value="cartoon"${(window.Replay&&Replay.settings.get().style)!=="top"?" selected":""}>Cartoon (side view)</option><option value="top"${(window.Replay&&Replay.settings.get().style)==="top"?" selected":""}>Top view</option></select></div>
+  <div class="sgp"><label>Show ticker</label><select id="setRpTicker"><option value="1">On: other games scroll under replays</option><option value="0"${(window.Replay&&Replay.settings.get().ticker)===false?" selected":""}>Off</option></select></div>
   <div class="sgp"><label>Replay speed</label><select id="setRpSpeed"><option value="1">1x</option><option value=".5"${(window.Replay&&Replay.settings.get().speed)===.5?" selected":""}>0.5x</option></select></div>
   <div class="sgp"><label>Player faces</label><button class="act-b" type="button" data-faceresetall="1">Reset all faces</button><div class="sh">Puts every player you've edited back to his default cartoon face.</div></div>
   <div class="sgp"><label>Bankroll for Best Bets stakes ($)</label><input id="setBank" type="number" inputmode="decimal" value="${+SET.bankroll>0?SET.bankroll:""}" placeholder="Not set"><div class="sh">Best Bets sizes stakes at quarter Kelly, never more than 2% of this a bet, 3% a game, 10% a day or 25% a week. Leave empty for no stake sizes. Stakes never go up after a loss.</div></div>
@@ -2037,7 +2048,7 @@ function renderSettings(){const sel=(id,opts,v)=>`<select id="${id}">${opts.map(
     <div class="sh">${window.SLSync&&SLSync.state.user?"Tracked bets and settings sync to your account and stay on this phone.":"Everything is stored on this phone."} Screenshots are read on the phone and never saved or uploaded.</div></div>
   <div class="sgp"><label>About the numbers</label><div class="sh" style="font-size:12.5px">Game lines and player props come live from DraftKings (through ESPN's free feeds) every few minutes, for every player DraftKings posts. Season and last-10 averages come from each player's ESPN game log. A research pass about every hour adds other books, prediction markets and injury notes. ${researchLine()}. Grades: S 8%+ expected return (at most 3 a night), A 4%+, B 2%+, C between −1.5% and +2%, D and F mean the posted price is worse than fair. Estimates are estimates, not guarantees, and Pass is a normal answer. For 21+ only where legal. If betting stops being fun, call or text 1-800-GAMBLER.</div></div>`}
 function saveSettings(){const v=id=>document.getElementById(id).value;
-  BOOK=(v("setBook").trim()||"Fliff").slice(0,24);SET.book=BOOK;SET.minEdge=+v("setEdge");SET.minConf=v("setConf");SET.perPlayer=v("setPP");SET.perGame=v("setPG");if(window.Replay){const st=document.getElementById("setRpStyle"),sp=document.getElementById("setRpSpeed");Replay.settings.set({style:st&&st.value==="top"?"top":"cartoon",speed:sp&&+sp.value===.5?.5:1})}{const bk=+v("setBank");SET.bankroll=bk>0?bk:null}const u=+v("setUnit");if(u>0){UNIT=u;LS.set("sl_unit",UNIT)}
+  BOOK=(v("setBook").trim()||"Fliff").slice(0,24);SET.book=BOOK;SET.minEdge=+v("setEdge");SET.minConf=v("setConf");SET.perPlayer=v("setPP");SET.perGame=v("setPG");if(window.Replay){const st=document.getElementById("setRpStyle"),sp=document.getElementById("setRpSpeed"),tk=document.getElementById("setRpTicker");Replay.settings.set({style:st&&st.value==="top"?"top":"cartoon",speed:sp&&+sp.value===.5?.5:1,ticker:!(tk&&tk.value==="0")})}{const bk=+v("setBank");SET.bankroll=bk>0?bk:null}const u=+v("setUnit");if(u>0){UNIT=u;LS.set("sl_unit",UNIT)}
   LS.set("sl_set",SET);Object.keys(SAVED).forEach(k=>syncFind(k));document.getElementById("setSheet").classList.remove("on");renderAll();toast("Settings saved")}
 
 /* ---------- top list ---------- */
@@ -2310,7 +2321,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-gview]");i
   document.body.classList.toggle("gtop",top);const gt=document.getElementById("gameTop");gt.style.display=top?"":"none";if(top&&window.AIL)AIL.renderGameTop(gt,SPORT)});
 /* Replay Preview (replay.js): a sheet with sample plays; the Games card shows it whenever no game is live for this sport */
 let RPV=null;
-function openReplayPreview(){if(!window.Replay)return;const b=document.getElementById("rpBody");if(RPV)RPV.destroy();RPV=Replay.preview(b,SPORT);document.getElementById("rpSheet").classList.add("on")}
+function openReplayPreview(){if(!window.Replay)return;const b=document.getElementById("rpBody");if(RPV)RPV.destroy();RPV=Replay.preview(b,SPORT,{ticker:sp=>!window.Scorebug?[]:sp==="nfl"?(window.NFL&&NFL.N?Scorebug.tickerItems("nfl",(NFL.N.events||[]).filter(e=>e.state!=="pre"||Date.parse(e.date)-Date.now()<864e5)):[]):Scorebug.tickerItems("nba",window.LiveUI?LiveUI.LV.sb:[]),
+    onTicker:id=>{document.getElementById("rpSheet").classList.remove("on");if(SPORT==="nfl"){if(window.NFL&&NFL.openReplay)NFL.openReplay(id)}else if(window.LiveUI)LiveUI.openGame(id)}});document.getElementById("rpSheet").classList.add("on")}
 function closeReplayPreview(){if(RPV){RPV.destroy();RPV=null}document.getElementById("rpSheet").classList.remove("on")}
 function rpCard(){const c=document.getElementById("rpCard");if(!c)return;const live=SPORT==="nfl"?!!(window.NFL&&NFL.N&&(NFL.N.events||[]).some(e=>e.state==="in")):Object.values((typeof LIVE!=="undefined"&&LIVE.ev)||{}).some(e=>e&&e.state==="in");
   c.style.display=window.Replay&&!live?"":"none"}

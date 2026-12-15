@@ -349,7 +349,8 @@ function drawField(g,c,S,o){const sp="nfl",T=S.teams||{},p=(x,y,z)=>side.project
 /* ======================= one frame ======================= */
 const QUAL={level:0};C.quality=QUAL;
 function drawFrame(g,W,H,S,t,o){o=o||{};const pr=o.dpr||1,lite=(o.quality!=null?o.quality:QUAL.level)>=1;g.setTransform(pr,0,0,pr,0,0);if(g.clearRect)g.clearRect(0,0,W,H);
-  const sp=S.sport==="nfl"?"nfl":"nba",c=camAt(S,t,W,H),Q=SPORT[sp];g.fillStyle="#0b0906";g.fillRect(0,0,W,H);crowd(g,W,H,0,c.back,sp,lite);
+  /* o.reserve: pixels kept free at the bottom for the scorebug; the scene is framed above them */
+  const sp=S.sport==="nfl"?"nfl":"nba",res=o.reserve||0,c=camAt(S,t,W,H-res),Q=SPORT[sp];if(res)c.near=H-res-2;g.fillStyle="#0b0906";g.fillRect(0,0,W,H);crowd(g,W,H,0,c.back,sp,lite);
   if(sp==="nba")drawCourt(g,c,{lite});else drawField(g,c,S,{lite});
   /* marks that change the scene: swish on makes, rim shake on misses */
   const mk=S.marks.find(m=>m.type==="make"&&t>=m.t0&&t<=m.t0+.8),ms=S.marks.find(m=>m.type==="miss"&&t>=m.t0&&t<=m.t0+.5);
@@ -368,7 +369,10 @@ function drawFrame(g,W,H,S,t,o){o=o||{};const pr=o.dpr||1,lite=(o.quality!=null?
   S.marks.forEach(m=>{if(t<m.t0||t>m.t1||!m.label)return;const u=(t-m.t0)/((m.t1-m.t0)||1),q=side.project(c,sp,m.x,m.y,(sp==="nba"?14:4));g.globalAlpha=1-u*.7;
     g.fillStyle=m.type==="make"||m.type==="touchdown"||m.type==="good"?"#f5c518":m.type==="flag"?"#f5d90a":"#f2efe6";g.font=`900 ${Math.max(14,Math.min(30,c.k*(sp==="nba"?2.2:3.2)))}px Archivo, system-ui, sans-serif`;g.textAlign="center";g.textBaseline="bottom";
     g.lineWidth=3;g.strokeStyle=INK;if(g.strokeText)g.strokeText(m.label,q[0],q[1]-u*14);g.fillText(m.label,q[0],q[1]-u*14);g.globalAlpha=1});
-  C.lastTags=states.filter(x=>x.tag).map(x=>({rect:x.tag,key:faceKey(S,x.a),label:x.a.label,sport:sp}));return{cam:c,states}}
+  C.lastTags=states.filter(x=>x.tag).map(x=>({rect:x.tag,key:faceKey(S,x.a),label:x.a.label,sport:sp}));
+  /* screen points the scorebug must not cover: each named player's feet and the ball */
+  const pts=states.filter(x=>x.a.label).map(x=>[x.q[0],x.q[1]]);const bs=ballScreen(c,S,t,states,u0);if(bs&&bs.p)pts.push([bs.p[0],bs.p[1]]);
+  return{cam:c,states,pts}}
 function drawActor(g,c,S,x,t,u0,lite){const sp=S.sport,a=x.a,q=x.q,u=u0*q[2],f=faceFor(faceKey(S,a));
   /* shadow */g.fillStyle="rgba(0,0,0,.35)";g.beginPath();g.ellipse(q[0],q[1],u*.2*(1-Math.min(.5,x.pose.y*.6)),u*.05,0,0,7);g.fill();
   const b=root.Replay.ballAt(S,t),bq=side.project(c,sp,b[0],b[1],b[2]),hq=[q[0],q[1]-u*.85],look=[(bq[0]-hq[0])/(u*2)*(x.st.face||1),(bq[1]-hq[1])/(u*2)];

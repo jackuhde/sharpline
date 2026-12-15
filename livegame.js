@@ -105,7 +105,8 @@ function valueCount(id){const G=gameOf(id);let n=0;Object.values(G.props).forEac
 function topPerf(id){const G=gameOf(id);if(!G.box)return"";const ps=Object.values(G.box.players).filter(p=>!p.dnp).sort((a,b)=>(b.pts||0)-(a.pts||0)).slice(0,3);
   return ps.map(p=>`<span>${esc(p.name.split(" ").slice(-1)[0])} <b>${p.pts}</b>p ${p.reb}r ${p.ast}a</span>`).join("")}
 function gameCard(e){const G=gameOf(e.id),o=G.odds,n=Object.values(G.props).filter(m=>!m.gone).length,v=valueCount(e.id);
-  return`<div class="lv-row"><div class="lv-teams">
+  const sbs=window.Scorebug?Scorebug.fromEvent("nba",{...e,homeColor:e.homeColor&&"#"+String(e.homeColor).replace("#",""),awayColor:e.awayColor&&"#"+String(e.awayColor).replace("#",""),homeAlt:e.homeAlt&&"#"+String(e.homeAlt).replace("#",""),awayAlt:e.awayAlt&&"#"+String(e.awayAlt).replace("#","")}):null;
+  return`${sbs?`<canvas class="sb-c" data-sb="${esc(JSON.stringify(sbs))}" aria-label="${esc(`${e.awayAb} ${e.awayScore}, ${e.homeAb} ${e.homeScore}, ${statusTxt(e)}`)}"></canvas>`:""}<div class="lv-row"><div class="lv-teams">
     <div class="lv-t">${teamTag(e.awayAb,e.away)}<b class="sc" data-sc="${e.id}a">${e.awayScore}</b></div>
     <div class="lv-t">${teamTag(e.homeAb,e.home)}<b class="sc" data-sc="${e.id}h">${e.homeScore}</b></div></div>
     <div class="lv-clock"><span class="lv-live">Live</span><b>${esc(statusTxt(e))}</b></div></div>
@@ -119,7 +120,7 @@ function syncCards(box,live){const have=new Map([...box.querySelectorAll("[data-
     const h=gameCard(e);if(b._h!==h){b.innerHTML=h;b._h=h}
     const prev=SC[e.id];if(prev&&(prev.a!==e.awayScore||prev.h!==e.homeScore)){const el=b.querySelector(prev.a!==e.awayScore?'[data-sc$="a"]':'[data-sc$="h"]');if(el){el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump")}}
     SC[e.id]={a:e.awayScore,h:e.homeScore};if(box.children[i]!==b)box.insertBefore(b,box.children[i]||null)});
-  have.forEach(b=>b.remove())}
+  have.forEach(b=>b.remove());if(window.Scorebug)Scorebug.paintAll(box)}
 let lastList="",lastGame="";
 function renderList(){const el=document.getElementById("liveBody");if(!el)return;
   const live=LV.sb.filter(e=>e.state==="in"),pre=LV.sb.filter(e=>e.state==="pre"),post=LV.sb.filter(e=>e.state==="post");
@@ -239,7 +240,8 @@ function renderGame(keep){const el=document.getElementById("lg");if(!el||!LV.ope
 /* the game's replay player: built once per game, moved into the slot after each render; new plays queue while on screen */
 function mountReplay(e,G,ca,ch){if(!window.Replay)return;const slot=document.querySelector("#lg .lv-rp");if(!slot||!G.box)return;
   const roster={};Object.values(G.box.players||{}).forEach(P=>{if(P&&P.id)roster[P.id]={name:P.name,jersey:P.jersey,teamId:P.teamId!=null?String(P.teamId):null}});
-  try{Replay.attach(slot,"nba:"+e.id,{sport:"nba",live:e.state==="in",plays:G.box.plays,ctx:{teams:{homeId:String(e.homeId||G.box.homeId||""),awayId:String(e.awayId||G.box.awayId||""),homeAb:e.homeAb,awayAb:e.awayAb,homeColor:ch,awayColor:ca},roster}});
+  try{Replay.attach(slot,"nba:"+e.id,{sport:"nba",live:e.state==="in",plays:G.box.plays,ctx:{teams:{homeId:String(e.homeId||G.box.homeId||""),awayId:String(e.awayId||G.box.awayId||""),homeAb:e.homeAb,awayAb:e.awayAb,homeColor:ch,awayColor:ca,homeAlt:e.homeAlt?"#"+String(e.homeAlt).replace("#",""):null,awayAlt:e.awayAlt?"#"+String(e.awayAlt).replace("#",""):null,homeRec:e.homeRec||"",awayRec:e.awayRec||""},roster},
+      ticker:window.Scorebug?Scorebug.tickerItems("nba",LV.sb,e.id):null,onTicker:id=>openGame(id)});
     if(e.state==="post")Replay.stop("nba:"+e.id)}catch(err){}}
 /* replace only the children whose markup changed; fall back to a full swap when the set or order of keyed blocks changes */
 function patchKeyed(box,html){const t=document.createElement("div");t.innerHTML=html;const nw=[...t.children],old=[...box.children];
