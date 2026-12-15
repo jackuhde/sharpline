@@ -20,19 +20,22 @@ function slipCalc(legs){const L=legs.filter(l=>l.odds!=null);const dec=L.reduce(
   let p=sgp?null:pAll,J=null;
   if(sgp&&pAll!=null&&window.SLCorr){SLCorr.load();if(window.GameModel){GameModel.load("nba");GameModel.load("nfl")}if(SLCorr.ready()){J=SLCorr.joint(legs.map(l=>SLCorr.legOf(l,l.p)));if(J)p=J.p}}
   return{dec,am:L.length===legs.length&&legs.length?decToAm(dec):null,sgp,p,J,pAll}}
+/* iPhone number pads have no minus key, so every odds box gets a +/− button; the box holds the number without its sign */
+const sgBtn=(attr,neg)=>`<button type="button" class="sgn ${neg?"m":"p"}" ${attr} aria-label="Switch plus or minus odds">${neg?"−":"+"}</button>`;
+function slipOddsVal(){const i=document.getElementById("slipOdds");if(!i)return 0;const v=+i.value;if(!v||!isFinite(v))return 0;if(v<0)return v;const b=document.getElementById("slipOddsSg");return b&&b.classList.contains("m")?-v:v}
 function paintSlip(){let bar=document.getElementById("slipBar");if(!bar){bar=document.createElement("div");bar.id="slipBar";document.body.appendChild(bar)}
   const C=slipCalc(SLIP);bar.className=SLIP.length?"on":"";bar.innerHTML=SLIP.length?`<button data-slipopen="1"><b>Bet slip</b> ${SLIP.length} leg${SLIP.length===1?"":"s"}${C.am!=null?` · ${sgnAm(C.am)}`:""}</button>`:""}
 function slipSheet(){let el=document.getElementById("slipSheet");if(!el){el=document.createElement("div");el.id="slipSheet";el.className="sheet";document.body.appendChild(el)}
-  const C=slipCalc(SLIP);const stake=+(document.getElementById("slipStake")||{}).value||UNIT,typed=(document.getElementById("slipOdds")||{}).value||"";
+  const C=slipCalc(SLIP);const stake=+(document.getElementById("slipStake")||{}).value||UNIT,typedRaw=(document.getElementById("slipOdds")||{}).value||"",typedNeg=+typedRaw<0||!!(document.getElementById("slipOddsSg")||{classList:{contains:()=>false}}).classList.contains("m"),typed=typedRaw?Math.abs(+typedRaw)||"":"";
   const TK=window.Ticket,pick=l=>TK?TK.pickHTML(l):h((l.key[0]==="l"?"":l.name+" · ")+l.pick);
   el.innerHTML=`<div class="sheet-bg" data-slipclose="1"></div><div class="sheet-in"><div class="sheet-h"><div><div class="eyebrow">Bet slip</div><h2>${SLIP.length===1?"1 pick":SLIP.length+"-leg parlay"}</h2></div><button class="x" data-slipclose="1">×</button></div>
     ${SLIP.length?`<article class="tk tk-slip"><div class="tk-hd"><div class="tk-top"><span class="tk-kind">${SLIP.length===1?"Straight bet":window.Ticket?Ticket.groupInfo(SLIP).label:`${SLIP.length}-leg parlay`}</span><span class="tk-no">NOT PLACED</span></div>
         <div class="tk-ol"><span class="tk-odds">${C.am!=null?sgnAm(C.am):"–"}</span><span>${SLIP.length===1?"":C.sgp?"legs multiplied (an SGP pays less)":"legs multiplied"}</span></div></div><div class="tk-perf" aria-hidden="true"></div>
-      <div class="tk-legs">${SLIP.map(l=>`<div class="tk-leg"><div class="tk-lr"><div class="tk-pk">${pick(l)}</div><input type="number" inputmode="decimal" data-slipodds="${l.id}" value="${l.odds??""}" placeholder="-110" aria-label="Leg odds"><button class="x" data-sliprm="${l.id}" aria-label="Remove">×</button></div>
+      <div class="tk-legs">${SLIP.map(l=>`<div class="tk-leg"><div class="tk-lr"><div class="tk-pk">${pick(l)}</div><div class="sg tk-sg">${sgBtn(`data-slipsg="${l.id}"`,l.odds!=null?l.odds<0:l._neg!==false)}<input type="number" inputmode="decimal" data-slipodds="${l.id}" value="${l.odds!=null?Math.abs(l.odds):""}" placeholder="110" aria-label="Leg odds"></div><button class="x" data-sliprm="${l.id}" aria-label="Remove">×</button></div>
         <div class="tk-sub">${h(l.game)}${l.p!=null?` · Sharpline ${Math.round(l.p*100)}%`:""}</div></div>`).join("")}</div>
-      <div class="tk-foot"><div class="tk-in"><div><label>${SLIP.length===1?"Odds you got":"Parlay odds you got"}</label><input type="number" inputmode="decimal" id="slipOdds" value="${h(typed)}" placeholder="${C.sgp?"book's SGP odds":C.am!=null?C.am:"+600"}"></div>
+      <div class="tk-foot"><div class="tk-in"><div><label>${SLIP.length===1?"Odds you got":"Parlay odds you got"}</label><div class="sg">${sgBtn(`id="slipOddsSg" data-slipsg="parlay"`,typedNeg)}<input type="number" inputmode="decimal" id="slipOdds" value="${h(typed)}" placeholder="${C.sgp?"book's SGP odds":C.am!=null?Math.abs(C.am):"600"}"></div></div>
         <div><label>Stake $</label><input type="number" inputmode="decimal" id="slipStake" value="${stake}"></div></div>
-        <div id="slipMoney">${TK?TK.slipMoneyHTML(SLIP,C,stake,+typed):""}</div>
+        <div id="slipMoney">${TK?TK.slipMoneyHTML(SLIP,C,stake,typed?(typedNeg?-typed:+typed):0):""}</div>
         <div class="tk-f">${SLIP.length===1?(C.p!=null?`Sharpline chance ${(C.p*100).toFixed(1)}%`:""):`${window.Ticket?Ticket.groupInfo(SLIP).foot:""}${C.p!=null?` · chance all ${SLIP.length} hit: ${(C.p*100).toFixed(1)}%`:""}`}</div></div></article>
       ${C.sgp?`<div class="hint"><b style="color:var(--ink)">Same-game parlay.</b> Legs in one game move together, so books shorten the price; enter the SGP odds your book gives you.
         ${C.pAll==null?" At least one leg has no Sharpline chance, so there's no combined chance.":C.p!=null?` Fair SGP price: <b style="color:var(--ink)">${sgnAm(decToAm(1/C.p))}</b>; take it only at that or better.${C.J&&C.J.unknown?" Some leg pairs have no measured correlation and count as independent.":""}`:" Loading correlation data…"}
@@ -42,8 +45,8 @@ function slipSheet(){let el=document.getElementById("slipSheet");if(!el){el=docu
   el.classList.add("on")}
 /* payout updates as you type */
 function slipMoneyNow(){const m=document.getElementById("slipMoney");if(!m||!window.Ticket)return;const C=slipCalc(SLIP);
-  m.innerHTML=Ticket.slipMoneyHTML(SLIP,C,+(document.getElementById("slipStake")||{}).value||UNIT,+(document.getElementById("slipOdds")||{}).value)}
-function trackStraight(){const l=SLIP[0],o=+document.getElementById("slipOdds").value||l.odds,stake=+document.getElementById("slipStake").value||UNIT;
+  m.innerHTML=Ticket.slipMoneyHTML(SLIP,C,+(document.getElementById("slipStake")||{}).value||UNIT,slipOddsVal())}
+function trackStraight(){const l=SLIP[0],o=slipOddsVal()||l.odds,stake=+document.getElementById("slipStake").value||UNIT;
   if(o==null||!isFinite(o)||Math.abs(o)<100){toast("Enter the odds you got");return}
   BETS.unshift({id:Date.now(),type:"straight",sport:l.sport,tip:l.tip,date:l.date||DATA_DATE,key:l.key,name:l.name,pick:l.pick,game:l.game,mkt:l.mkt,odds:Math.round(o),p:l.p,ev:l.p!=null?l.p*amToDec(o)-1:null,stake,book:BOOK,res:null,spec:l.spec,evid:l.evid,home:l.home,away:l.away,tm:l.tm,ath:l.ath,src:l.src});
   saveBets();SLIP=[];saveSlip();paintSlip();document.getElementById("slipSheet").classList.remove("on");renderAll();toast("Bet tracked")}
@@ -51,18 +54,22 @@ function trackStraight(){const l=SLIP[0],o=+document.getElementById("slipOdds").
 function toggleLeg(R){if(SLIP.some(l=>l.key===R.key)){SLIP=SLIP.filter(l=>l.key!==R.key);saveSlip();paintSlip();toast("Removed from slip");return false}
   SLIP.push({...R,id:Date.now()+Math.random(),res:null});saveSlip();paintSlip();toast(`Added to bet slip (${SLIP.length} leg${SLIP.length===1?"":"s"})`);return true}
 const hasKey=k=>SLIP.some(l=>l.key===k);
-function trackParlay(){if(SLIP.length===1)return trackStraight();if(SLIP.length<2)return;const C=slipCalc(SLIP);if(C.sgp&&!+document.getElementById("slipOdds").value){toast("Enter the same-game parlay odds your book gave you");document.getElementById("slipOdds").focus();return}const o=+document.getElementById("slipOdds").value||C.am,stake=+document.getElementById("slipStake").value||UNIT;
+function trackParlay(){if(SLIP.length===1)return trackStraight();if(SLIP.length<2)return;const C=slipCalc(SLIP);if(C.sgp&&!slipOddsVal()){toast("Enter the same-game parlay odds your book gave you");document.getElementById("slipOdds").focus();return}const o=slipOddsVal()||C.am,stake=+document.getElementById("slipStake").value||UNIT;
   if(o==null||!isFinite(o)){toast("Enter the parlay odds you got");return}
   const legs=SLIP.map(l=>({key:l.key,name:l.name,pick:l.pick,game:l.game,mkt:l.mkt,odds:l.odds,p:l.p,spec:l.spec,ev:l.ev,evid:l.evid,home:l.home,away:l.away,tm:l.tm,ath:l.ath,date:l.date,sport:l.sport,late:l.late,res:null}));
   const allNfl=legs.every(l=>l.spec&&l.spec.sport==="nfl");legs.forEach(l=>{if(l.spec&&l.spec.sport==="nfl")l.sport="nfl"});
   BETS.unshift({id:Date.now(),type:"parlay",sgp:C.sgp,date:legs.map(l=>l.date).filter(Boolean).sort()[0]||DATA_DATE,sport:allNfl?"nfl":undefined,late:SLIP.some(l=>l.late)||undefined,key:"x"+Date.now(),name:window.Ticket?Ticket.groupInfo(legs).label:`${legs.length}-leg parlay`,pick:legs.map(l=>(l.key[0]==="l"?"":(window.lastNm?lastNm(l.name):l.name.split(" ").pop())+" ")+l.pick).join(" + "),
-    game:[...new Set(legs.map(l=>l.game))].join(", "),mkt:"Parlay",odds:Math.round(o),oddsOrig:Math.round(o),userOdds:!!+document.getElementById("slipOdds").value,p:C.p,stake,book:BOOK,res:null,legs,spec:{kind:"parlay"}});
+    game:[...new Set(legs.map(l=>l.game))].join(", "),mkt:"Parlay",odds:Math.round(o),oddsOrig:Math.round(o),userOdds:!!slipOddsVal(),p:C.p,stake,book:BOOK,res:null,legs,spec:{kind:"parlay"}});
   saveBets();SLIP=[];saveSlip();paintSlip();document.getElementById("slipSheet").classList.remove("on");renderAll();toast("Parlay tracked")}
-document.addEventListener("click",e=>{const t=e.target.closest("[data-pleg],[data-slipopen],[data-slipclose],[data-sliprm],[data-slipclear],[data-sliptrack]");if(!t)return;const d=t.dataset;e.preventDefault();e.stopPropagation();
+document.addEventListener("click",e=>{const t=e.target.closest("[data-pleg],[data-slipopen],[data-slipclose],[data-sliprm],[data-slipclear],[data-sliptrack],[data-slipsg]");if(!t)return;const d=t.dataset;e.preventDefault();e.stopPropagation();
+  if(d.slipsg){flipSlipSign(t,d.slipsg);return}
   if(d.pleg)addLeg(d.pleg);else if(d.slipopen)slipSheet();else if(d.slipclose)document.getElementById("slipSheet").classList.remove("on");
   else if(d.sliprm){SLIP=SLIP.filter(l=>String(l.id)!==d.sliprm);saveSlip();paintSlip();slipSheet();renderAll()}
   else if(d.slipclear){SLIP=[];saveSlip();paintSlip();slipSheet();renderAll()}else if(d.sliptrack)trackParlay()},true);
-document.addEventListener("input",e=>{if(e.target.id==="slipOdds"||e.target.id==="slipStake"){slipMoneyNow();return}const t=e.target.closest("[data-slipodds]");if(!t)return;const l=SLIP.find(x=>String(x.id)===t.dataset.slipodds);if(l){const v=+t.value;l.odds=v&&Math.abs(v)>=100?v:null;saveSlip();paintSlip();slipMoneyNow()}});
+function flipSlipSign(t,id){const neg=!t.classList.contains("m");t.className="sgn "+(neg?"m":"p");t.textContent=neg?"−":"+";
+  if(id==="parlay"){const i=document.getElementById("slipOdds");if(i){if(+i.value<0)i.value=Math.abs(+i.value);i.dispatchEvent(new Event("input",{bubbles:true}))}return}
+  const l=SLIP.find(x=>String(x.id)===id);if(!l)return;l._neg=neg;if(l.odds!=null)l.odds=neg?-Math.abs(l.odds):Math.abs(l.odds);saveSlip();paintSlip();slipSheet()}
+document.addEventListener("input",e=>{if(e.target.id==="slipOdds"||e.target.id==="slipStake"){slipMoneyNow();return}const t=e.target.closest("[data-slipodds]");if(!t)return;const l=SLIP.find(x=>String(x.id)===t.dataset.slipodds);if(l){let v=+t.value;if(v>0&&t.previousElementSibling&&t.previousElementSibling.classList.contains("m"))v=-v;l.odds=v&&Math.abs(v)>=100?v:null;saveSlip();paintSlip();slipMoneyNow()}});
 document.addEventListener("change",e=>{if(e.target.closest("[data-slipodds]"))slipSheet()});
 
 /* ---------- parlay grading: each leg graded like a straight bet, then combined ---------- */
@@ -237,7 +244,7 @@ window.TR2={manSheet,extras,addLegObj,toggleLeg,hasKey,sportOf,_settle:settlePar
 setTimeout(()=>{paintSlip();
 },0);
 /* typing the book's parlay odds shows EV against Sharpline's chance (correlation included for same-game parlays) */
-document.addEventListener("input",e=>{if(e.target.id!=="slipOdds")return;const out=document.getElementById("slipEv");if(!out)return;const C=slipCalc(SLIP),o=+e.target.value;
+document.addEventListener("input",e=>{if(e.target.id!=="slipOdds")return;const out=document.getElementById("slipEv");if(!out)return;const C=slipCalc(SLIP),o=slipOddsVal();
   if(!o||Math.abs(o)<100||C.p==null){out.innerHTML="";return}const ev=C.p*amToDec(o)-1;
   out.innerHTML=`<br>At ${sgnAm(o)}: EV <b style="color:${ev>=0?"var(--over)":"var(--under)"}">${ev>=0?"+":"−"}${Math.abs(ev*100).toFixed(1)}%</b> (needs ${(100/amToDec(o)).toFixed(1)}%).`});
 })();
