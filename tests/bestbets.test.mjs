@@ -2,7 +2,7 @@
 import {createRequire} from "module";const require=createRequire(import.meta.url);const B=require("../bestbets.js");
 let pass=0,fail=0;const t=(n,ok,x)=>{if(ok)pass++;else{fail++;console.log("FAIL",n,x!==undefined?JSON.stringify(x):"")}};
 const near=(a,b,e=1e-4)=>Math.abs(a-b)<=e;
-const c=(o)=>({id:o.id||"x",sport:"nba",game:"g1",ath:"a1",stat:"pts",side:"o",line:20.5,price:-110,book:"Fliff",p:.5,pLo:.5,validated:true,...o});
+const c=(o)=>({id:o.id||"x",sport:"nba",game:"g1",ath:"a1",stat:"pts",side:"o",line:20.5,price:-110,book:"Your book",p:.5,pLo:.5,validated:true,...o});
 
 /* straight bets */
 {const s=B.straight(c({price:-110,p:.55,pLo:.54}));

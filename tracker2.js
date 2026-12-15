@@ -197,7 +197,7 @@ function manSheet(){let el=document.getElementById("manSheet");if(!el){el=docume
     <div class="mrow3">${MAN.kind!=="ml"&&!(MAN.sport==="nfl"&&MAN.stat==="td")?`<div><label class="mlab">Line</label><input class="msel" type="number" inputmode="decimal" step="0.5" data-manf="line" value="${h(MAN.line)}" placeholder="${MAN.kind==="sp"?"-3.5":"24.5"}"></div>`:""}
       <div><label class="mlab">Odds</label><input class="msel" type="number" inputmode="decimal" data-manf="odds" value="${h(MAN.odds)}" placeholder="-110"></div>
       <div><label class="mlab">Stake $</label><input class="msel" type="number" inputmode="decimal" data-manf="stake" value="${h(MAN.stake)}" placeholder="${typeof UNIT!=="undefined"?UNIT:10}"></div></div>
-    <label class="mlab">Book</label><input class="msel" data-manf="book" value="${h(MAN.book)}" placeholder="${typeof BOOK!=="undefined"?h(BOOK):"Fliff"}">
+    <label class="mlab">Book</label><input class="msel" data-manf="book" value="${h(MAN.book)}" placeholder="${typeof SET!=="undefined"&&SET.book?h(SET.book):"Your book"}">
     ${g&&g.st!=="pre"?`<p class="hint">This game has ${g.st==="post"?"finished":"started"}, so the bet is saved as added late, with no Sharpline chance or EV. ${g.st==="post"?"It is graded right away.":""}</p>`:""}
     <div class="slip-b"><button class="ghost" data-manadd="leg">+ Parlay leg</button><button class="go2" data-manadd="straight">Track straight bet</button></div>
     <p class="hint">For a parlay, add each leg here (leg odds optional), then open the parlay slip and enter the parlay odds you got.</p></div>`;

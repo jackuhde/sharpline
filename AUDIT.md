@@ -230,7 +230,7 @@ Pricing quality: log loss 0.6715 vs 0.6856 for the stale price itself. Calibrati
 
 The recommended stale-line bets were 34.6% Over and 65.4% Under. That follows the data: DraftKings overrated Overs in 9 of 10 stats this season, by 0.9 to 5 points.
 
-**Limitation:** this assumes the stale price can still be bet, the way a slower book like Fliff often lags DraftKings. Real results at Fliff will be logged by the app (Tracker, Sharpline's record by grade) and are the true test.
+**Limitation:** this assumes the stale price can still be bet, the way a slower book often lags DraftKings. Real results at your book will be logged by the app (Tracker, Sharpline's record by grade) and are the true test.
 
 ## 6. Remaining limitations
 
@@ -337,7 +337,7 @@ With the level removed, the player information alone, before any k, made these 2
 
 - The side shown on each prop is now about 49% Over and 51% Under, from the data, not from a rule. Calibration holds: when the model says 55%, it happens about 55% of the time.
 - Accuracy: out of sample the model ties DraftKings' own price (log loss 0.6863 vs 0.6863). Every free input it uses (averages, recent form, minutes, back-to-backs, teammates out; game total, spread and opponent injuries were tested separately) is already in DraftKings' line. None beat it by a margin that held in both test weeks.
-- So on a DraftKings-only slate the Top List will usually be empty, and that is the honest output. Picks come from a better price elsewhere: enter or scan the Fliff price and Sharpline compares it with DraftKings' fair chance.
+- So on a DraftKings-only slate the Top List will usually be empty, and that is the honest output. Picks come from a better price elsewhere: enter or scan your book's price and Sharpline compares it with DraftKings' fair chance.
 - Real but too small to bet: Overs have run below DraftKings' price every week this season (0.5 to 3.3 points). That is less than the vig, and its size has swung too much to build in.
 
 ---
