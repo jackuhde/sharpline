@@ -342,7 +342,7 @@ const keyMoment=S=>{const k=S.steps.find(s=>KEY_STEP.has(s.type));return k?k.t:S
 R.keyMoment=keyMoment;
 function player(host,opts){opts=opts||{};const el=document.createElement("div");el.className="rp";
   const set0=RPSET.get();let style=set0.style==="top"?"top":"cartoon";
-  el.innerHTML=`<div class="rp-stage"><canvas class="rp-cv"></canvas><div class="rp-stills"></div><div class="rp-empty">Tap a play to replay it.</div></div>
+  el.innerHTML=`<button class="rp-latest" data-rp="latest" hidden><span class="rp-l-h"><i></i>Latest play<em class="rp-l-w"></em></span><span class="rp-l-t"></span><span class="rp-l-go">▶ Watch</span></button><div class="rp-stage"><canvas class="rp-cv"></canvas><div class="rp-stills"></div><div class="rp-empty">Tap a play to replay it.</div></div>
     <div class="rp-ctl"><button data-rp="again" aria-label="Replay">Replay</button><button data-rp="play" aria-label="Play or pause">Pause</button><button data-rp="speed" aria-label="Speed">1x</button><button data-rp="style" aria-label="Replay style">${style==="top"?"Cartoon":"Top view"}</button><button data-rp="faces" aria-label="Edit faces">Faces</button></div><div class="rp-faces"></div>
     <div class="rp-tick" hidden><div class="rp-tick-in"></div></div><div class="rp-cap"></div><div class="rp-note">Illustrated replay from ESPN play-by-play. Spots are approximate.</div>${opts.list===false?"":`<details class="rp-prev"><summary>Previous plays</summary><ul class="rp-list"></ul></details>`}`;
   host.appendChild(el);const cv=el.querySelector("canvas"),g=cv.getContext&&cv.getContext("2d"),cap=el.querySelector(".rp-cap");
@@ -389,7 +389,7 @@ function player(host,opts){opts=opts||{};const el=document.createElement("div");
     playing=o.autoplay!==false;btn("play",playing?"Pause":"Play");draw(false);if(playing&&typeof requestAnimationFrame==="function"&&!raf)raf=requestAnimationFrame(tick)}
   function queue(script){if(playing)Q.push(script);else load(script)}
   function stop(){playing=false;Q=[];if(raf&&typeof cancelAnimationFrame==="function")cancelAnimationFrame(raf);raf=null}
-  el.addEventListener("click",e=>{const b=e.target.closest("[data-rp]");if(b&&S){const k=b.dataset.rp;if(k==="again"){Q=[];load(S)}else if(k==="style"){style=style==="top"?"cartoon":"top";if(style==="cartoon")perf.level=0;btn("style",style==="top"?"Cartoon":"Top view");if(RM())stills();else draw(t>=S.dur)}
+  el.addEventListener("click",e=>{const b=e.target.closest("[data-rp]");if(b&&b.dataset.rp==="latest"){if(onLatest){Q=[];onLatest()}return}if(b&&S){const k=b.dataset.rp;if(k==="again"){Q=[];load(S)}else if(k==="style"){style=style==="top"?"cartoon":"top";if(style==="cartoon")perf.level=0;btn("style",style==="top"?"Cartoon":"Top view");if(RM())stills();else draw(t>=S.dur)}
       else if(k==="faces"){const box=el.querySelector(".rp-faces");if(box.innerHTML){box.innerHTML="";return}const C=root.Cartoon;if(!C)return;
         box.innerHTML=S.actors&&S.actors.length?S.actors.map(a=>`<button class="act-b" data-faceedit="${esc(C.faceKeyOf(S,a))}|${esc(a.label||"Player")}|${esc(S.sport)}">Edit face: ${esc(a.label||"Player")}</button>`).join(""):`<span class="hint">No players in this play.</span>`}else if(k==="play"){if(!S.ok)return;if(t>=S.dur)t=0;playing=!playing;btn("play",playing?"Pause":"Play");lastTs=null;if(playing&&!raf)raf=requestAnimationFrame(tick)}else if(k==="speed"){speed=speed===1?.5:1;btn("speed",speed===1?"1x":"0.5x")}return}
     const li=e.target.closest("[data-rpi]");if(li&&onPick){Q=[];onPick(items[+li.dataset.rpi],+li.dataset.rpi)}});
@@ -400,11 +400,14 @@ function player(host,opts){opts=opts||{};const el=document.createElement("div");
   el.querySelector(".rp-tick").addEventListener("click",e=>{const b=e.target.closest("[data-rptk]");if(b&&tickTap){e.stopPropagation();tickTap(b.dataset.rptk)}});
   const stage=el.querySelector(".rp-stage");let tUp=null;const hold=()=>{clearTimeout(tUp);el.classList.add("rp-touch")},letGo=()=>{clearTimeout(tUp);tUp=setTimeout(()=>el.classList.remove("rp-touch"),1200)};
   ["touchstart","pointerdown"].forEach(k=>stage.addEventListener(k,hold,{passive:true}));["touchend","touchcancel","pointerup","pointerleave"].forEach(k=>stage.addEventListener(k,letGo,{passive:true}));
+  /* the latest play, big and tappable above the replay; it pulses when a new play comes in */
+  let onLatest=null,latestId=null;function latest(x,cb){const b=el.querySelector(".rp-latest");onLatest=cb||null;if(!x){b.hidden=true;return}b.hidden=false;
+    b.querySelector(".rp-l-w").textContent=x.when?" · "+x.when:"";b.querySelector(".rp-l-t").textContent=x.text||"";if(latestId!=null&&latestId!==x.id){b.classList.remove("new");void b.offsetWidth;b.classList.add("new")}latestId=x.id}
   function list(L,cb){items=L||[];onPick=cb;const ul=el.querySelector(".rp-list");if(ul)ul.innerHTML=items.map((x,i)=>`<li data-rpi="${i}"><span>${esc(x.when||"")}</span>${esc(x.text||"")}</li>`).join("")}
   if(speed!==1)btn("speed","0.5x");
   /* a saved face edit redraws the still frame right away */
   if(typeof document!=="undefined")document.addEventListener("sl-faces",()=>{if(!dead&&S&&!playing){if(RM())stills();else draw(t>=S.dur)}});
-  return{el,load,queue,stop,list,ticker,get bar(){return lastBar},get playing(){return playing},get script(){return S},get time(){return t},get style(){return style},get perf(){return perf},resize(){dpr=size();draw(!playing&&t>=(S&&S.dur||0))},destroy(){stop();dead=true;el.remove()}}}
+  return{el,load,queue,stop,list,ticker,latest,get bar(){return lastBar},get playing(){return playing},get script(){return S},get time(){return t},get style(){return style},get perf(){return perf},resize(){dpr=size();draw(!playing&&t>=(S&&S.dur||0))},destroy(){stop();dead=true;el.remove()}}}
 R.player=player;R.drawFrame=drawFrame;R.view=view;
 /* ---------- live games: one player per game, kept across re-renders ----------
    Replay.attach(slot, key, {sport, ctx, plays, live}) puts that game's player in the slot (moving it, not rebuilding it, so
@@ -428,7 +431,10 @@ function attach(slot,key,o){if(!slot)return null;let L=LIVE[key];
   L.p.list(L.plays.slice(0,25).map((p,i)=>({...label(p),i})),(it)=>{const s=scriptFor(L.sport,L.plays,it.i,L.ctx);if(s)L.p.load(s)});
   /* new plays since last time, oldest first */
   const fresh=[];for(let i=L.plays.length-1;i>=0;i--){const id=String(L.plays[i].id||i);if(!L.seen.has(id)){L.seen.add(id);if(!L.first)fresh.push(i)}}
-  if(L.first){L.first=false;if(L.plays.length&&!L.p.script){const s=scriptFor(L.sport,L.plays,firstBuildable(L),L.ctx);if(s)L.p.load(s,{autoplay:false,still:true})}}
+  const li=firstBuildable(L),lp=L.plays[li];
+  if(lp)L.p.latest({...label(lp),id:String(lp.id||li)},()=>{const i=firstBuildable(L),s=scriptFor(L.sport,L.plays,i,L.ctx);if(s){L.p.load(s);if(slot.scrollIntoView)try{slot.scrollIntoView({block:"nearest",behavior:"smooth"})}catch(e){}}});
+  /* first time a game's replay appears, or each time its game opens: play the most recent play right away */
+  if(L.first||o.open){const wasFirst=L.first;L.first=false;if(L.plays.length&&(o.open||!L.p.script)){const s=scriptFor(L.sport,L.plays,li,L.ctx);if(s)L.p.load(s,{autoplay:true})}if(!wasFirst)return L.p}
   else if(o.live!==false&&onScreen(slot))fresh.forEach(i=>{const s=scriptFor(L.sport,L.plays,i,L.ctx);if(s&&s.ok&&s.kind!=="caption")L.p.queue(s)});
   return L.p}
 function firstBuildable(L){for(let i=0;i<Math.min(L.plays.length,12);i++){const s=scriptFor(L.sport,L.plays,i,L.ctx);if(s&&s.ok&&s.kind!=="caption")return i}return 0}

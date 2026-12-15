@@ -241,7 +241,9 @@ function renderGame(keep){const el=document.getElementById("lg");if(!el||!LV.ope
 function mountReplay(e,G,ca,ch){if(!window.Replay)return;const slot=document.querySelector("#lg .lv-rp");if(!slot||!G.box)return;
   const roster={};Object.values(G.box.players||{}).forEach(P=>{if(P&&P.id)roster[P.id]={name:P.name,jersey:P.jersey,teamId:P.teamId!=null?String(P.teamId):null}});
   try{Replay.attach(slot,"nba:"+e.id,{sport:"nba",live:e.state==="in",plays:G.box.plays,ctx:{teams:{homeId:String(e.homeId||G.box.homeId||""),awayId:String(e.awayId||G.box.awayId||""),homeAb:e.homeAb,awayAb:e.awayAb,homeColor:ch,awayColor:ca,homeAlt:e.homeAlt?"#"+String(e.homeAlt).replace("#",""):null,awayAlt:e.awayAlt?"#"+String(e.awayAlt).replace("#",""):null,homeRec:e.homeRec||"",awayRec:e.awayRec||"",homeName:e.homeName||null,awayName:e.awayName||null},roster},
-      ticker:window.Scorebug?Scorebug.tickerItems("nba",LV.sb,e.id):null,onTicker:id=>openGame(id)});
+      ticker:window.Scorebug?Scorebug.tickerItems("nba",LV.sb,e.id):null,onTicker:id=>openGame(id),
+      /* opening a game plays its most recent play right away */
+      open:LV.justOpened===e.id&&!!(G.box.plays&&G.box.plays.length)});if(LV.justOpened===e.id&&G.box.plays&&G.box.plays.length)LV.justOpened=null;
     if(e.state==="post")Replay.stop("nba:"+e.id)}catch(err){}}
 /* replace only the children whose markup changed; fall back to a full swap when the set or order of keyed blocks changes */
 function patchKeyed(box,html){const t=document.createElement("div");t.innerHTML=html;const nw=[...t.children],old=[...box.children];
@@ -249,7 +251,7 @@ function patchKeyed(box,html){const t=document.createElement("div");t.innerHTML=
   /* avatars carry a fresh SVG id on every render, so ignore those ids when deciding what changed */
   const sig=h=>h.replace(/\bj\d+\b/g,"j");nw.forEach((n,i)=>{if(sig(n.outerHTML)!==sig(old[i].outerHTML))old[i].replaceWith(n)})}
 function render(){renderList();paintTracker();if(LV.open)renderGame(true);if(window.PF&&PF.open)renderProfile(true)}
-function openGame(id){lastGame="";const g0=document.getElementById("lg");if(g0)g0._sig="";LV.open=id;LV.tab="props";const el=document.getElementById("lg");el.classList.add("on");el.scrollTop=0;document.body.classList.add("pf-lock");
+function openGame(id){lastGame="";LV.justOpened=id;const g0=document.getElementById("lg");if(g0)g0._sig="";LV.open=id;LV.tab="props";const el=document.getElementById("lg");el.classList.add("on");el.scrollTop=0;document.body.classList.add("pf-lock");
   history.pushState({sl:"lg"},"");renderGame();poll(true)}
 function hideGame(){if(window.Replay)Replay.stopAll("nba");LV.open=null;const el=document.getElementById("lg");el.classList.add("out");if(!(window.PF&&PF.open))document.body.classList.remove("pf-lock");setTimeout(()=>{el.classList.remove("on","out");el.innerHTML=""},260)}
 window.addEventListener("popstate",()=>{if(LV.open&&!(history.state&&history.state.sl==="lg")&&!(window.PF&&PF.open))hideGame()});

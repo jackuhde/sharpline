@@ -47,6 +47,11 @@ for(const sp of ["nba","nfl"]){const f=fs.readdirSync("tests/fixtures").find(x=>
   const P=w.Replay.attach(slot,"test:"+sp,{sport:sp,live:true,plays:plays.slice(3),ctx});w.Replay.attach(slot,"test:"+sp,{sport:sp,live:true,plays,ctx});await H.settle(300,3000);
   const s=slot.textContent;t(`${sp} live: the player and previous plays render`,!!slot.querySelector("canvas")&&slot.querySelectorAll(".rp-list li").length>=10);
   t(`${sp} live: no undefined/NaN/null`,!words(s).length,words(s).slice(0,3));
+  {const lb=slot.querySelector(".rp-latest");t(`${sp} live: the latest play shows above the replay, newest first`,lb&&!lb.hidden&&lb.textContent.includes("Watch")&&plays.slice(0,12).some(p=>lb.textContent.includes(String(p.text).replace(/\s+/g," ").trim().slice(0,25))),lb&&lb.textContent.slice(0,120));
+    t(`${sp} live: the most recent play starts playing as soon as the replay appears`,!!P.script&&P.script.ok&&(P.playing||P.time>0));
+    P.stop();P.load(P.script,{still:true});const before=P.playing;w.Replay.attach(slot,"test:"+sp,{sport:sp,live:true,plays,ctx,open:true});
+    t(`${sp} live: opening the game again replays the most recent play`,!before&&P.playing);
+    P.stop();lb.click();t(`${sp} live: tapping Latest play watches it`,P.playing)}
   slot.querySelector(".rp-list li").click();await H.settle(200,2000);t(`${sp} live: tapping a previous play replays it`,!!P.script);
   w.Replay.attach(slot,"test:"+sp,{sport:sp,live:true,plays,ctx});
   /* switching sport stops this sport's timers */
