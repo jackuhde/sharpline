@@ -51,6 +51,18 @@ async function injuries(){return parseInjuries(await getJSON(`${BASE}/injuries`,
 
 /* ---------- box score ---------- */
 const splitMade=v=>{const m=String(v||"").match(/^(\d+)-(\d+)$/);return m?+m[1]:null};
+/* who is on the court right now, per team (athlete ids). Starters from the box score, then every substitution in the
+   play-by-play ("X enters the game for Y"); a player who shows up in a play without a logged sub-in is put on and the
+   teammate seen least recently comes off. If ESPN's live box marks exactly five active players a team, that wins. */
+function onCourt(j){const team={},start={},act={};(((j.boxscore||{}).players)||[]).forEach(T=>{const tid=String((T.team||{}).id||"");(T.statistics||[]).forEach(S=>(S.athletes||[]).forEach(A=>{const id=A.athlete&&A.athlete.id;if(!id)return;team[id]=tid;
+    if(A.starter)(start[tid]=start[tid]||new Set()).add(String(id));if(A.active===true)(act[tid]=act[tid]||new Set()).add(String(id))}))});
+  const tids=Object.keys(start);if(tids.length!==2)return null;
+  if(tids.every(t=>act[t]&&act[t].size===5))return{source:"espn",teams:Object.fromEntries(tids.map(t=>[t,[...act[t]]]))};
+  const on={},seen={};tids.forEach(t=>on[t]=new Set(start[t]));let fixes=0;
+  (j.plays||[]).forEach((p,k)=>{const ids=(p.participants||[]).map(x=>x&&x.athlete&&x.athlete.id).filter(Boolean).map(String),ty=((p.type||{}).text||"");
+    if(/substitution/i.test(ty)&&ids.length>=2){const [i,o]=ids,t=team[i];if(!t||!on[t])return;on[t].delete(o);on[t].add(i);seen[i]=k;return}
+    ids.forEach(id=>{const t=team[id];if(!t||!on[t])return;if(!on[t].has(id)){fixes++;on[t].add(id);if(on[t].size>5){const old=[...on[t]].filter(x=>x!==id).sort((a,b)=>(seen[a]??-1)-(seen[b]??-1))[0];on[t].delete(old)}}seen[id]=k})});
+  return{source:"plays",fixes,teams:Object.fromEntries(tids.map(t=>[t,[...on[t]]]))}}
 function parseBox(j){const comp=(((j.header||{}).competitions)||[])[0]||{},st=(comp.status||{}).type||{};
   const players={};(((j.boxscore||{}).players)||[]).forEach(T=>{const team=(T.team||{}).displayName||"";
     (T.statistics||[]).forEach(S=>{const L=(S.labels||S.names||[]).map(x=>String(x).toUpperCase()),ix=k=>L.indexOf(k);
@@ -69,6 +81,7 @@ function parseBox(j){const comp=(((j.header||{}).competitions)||[])[0]||{},st=(c
       /* for play replays (replay.js) */
       id:p.id!=null?String(p.id):null,type:(p.type||{}).text||"",coord:p.coordinate||null,parts:(p.participants||[]).map(x=>x&&x.athlete&&x.athlete.id).filter(Boolean).map(String),shooting:!!p.shootingPlay,scoreValue:p.scoreValue!=null?+p.scoreValue:null})),
     teams:(((j.boxscore||{}).teams)||[]).map(T=>({id:(T.team||{}).id,ab:(T.team||{}).abbreviation,stats:Object.fromEntries((T.statistics||[]).map(x=>[x.label||x.name,x.displayValue]))})),
+    onCourt:(()=>{try{return onCourt(j)}catch(e){return null}})(),
     winProb:(()=>{const w=j.winprobability||[];const l=w[w.length-1];return l&&l.homeWinPercentage!=null?l.homeWinPercentage:null})()}}
 async function box(eventId){return parseBox(await getJSON(`${BASE}/summary?event=${eventId}`,15000))}
 
@@ -170,6 +183,6 @@ function grade(spec,game,bx){if(!spec||!game)return null;
     const v=keys.reduce((a,k)=>a+p[k],0);return{res:cmp(v,spec.line,spec.side),detail:`${p.name} ${v} ${spec.stat.toLowerCase()} vs ${spec.line}`}}
   return null}
 
-root.SharpLive={liveProps,liveOdds,preOdds,parseLiveOdds,parseAltLines,fetchProps,gameMinLeft,norm,scoreboard,injuries,box,roster,parseRoster,propBets,parsePropBets,gamelog,parseGamelog,gamelogRows,parseGamelogRows,rosterIds,parseRosterIds,PROP_TYPES,parseScoreboard,parseInjuries,parseBox,grade,STAT_SUM};
+root.SharpLive={onCourt,liveProps,liveOdds,preOdds,parseLiveOdds,parseAltLines,fetchProps,gameMinLeft,norm,scoreboard,injuries,box,roster,parseRoster,propBets,parsePropBets,gamelog,parseGamelog,gamelogRows,parseGamelogRows,rosterIds,parseRosterIds,PROP_TYPES,parseScoreboard,parseInjuries,parseBox,grade,STAT_SUM};
 })(typeof window!=="undefined"?window:globalThis);
 if(typeof module!=="undefined")module.exports=globalThis.SharpLive||window.SharpLive;

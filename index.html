@@ -1183,6 +1183,14 @@ html{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar,*::-we
 .rp-l-go{grid-column:2;grid-row:1/3;align-self:center;padding:8px 12px;border-radius:10px;background:var(--acc);color:#14120c;font:900 13px Archivo;white-space:nowrap}
 .rp-latest.new{animation:rpnew 1.2s ease-out 2}@keyframes rpnew{0%{box-shadow:0 0 0 0 rgba(212,175,55,.75)}100%{box-shadow:0 0 0 14px rgba(212,175,55,0)}}
 @media (prefers-reduced-motion:reduce){.rp-latest.new{animation:none}}
+
+/* on the court now (NBA game view) */
+.oc{display:grid;gap:8px}.oc-t{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;align-items:start}
+.oc-ab{font:900 13px Archivo;padding:6px 0;text-align:center;border-radius:8px;background:var(--s2);border:1px solid var(--line2)}
+.oc-ps{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.oc-p{display:inline-grid;grid-template-columns:auto auto;gap:0 5px;align-items:baseline;padding:5px 9px;border-radius:10px;background:var(--s1);border:1px solid var(--line2);cursor:pointer}
+.oc-p i{font:900 11px Archivo;font-style:normal;color:var(--acc)}.oc-p b{font:800 13px Archivo}.oc-p small{grid-column:1/-1;font:700 11px Archivo;color:var(--mute)}
+.oc-p.foul{border-color:#ff5d5d}.oc-src{margin:6px 2px 0;font:600 11.5px Archivo;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -1288,34 +1296,34 @@ html{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar,*::-we
   <button data-v="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More</button>
 </nav>
 <div class="toast" id="toast"></div>
-<script src="props-core.js?v=1797296037"></script>
-<script src="teams.js?v=1797296037"></script>
-<script src="ocrparse.js?v=1797296037"></script>
-<script src="rank.js?v=1797296037"></script>
-<script src="bestbets.js?v=1797296037"></script>
-<script src="bestui.js?v=1797296037"></script>
-<script src="scorebug.js?v=1797296037"></script><script src="replay.js?v=1797296037"></script>
-<script src="squads.js?v=1797296037"></script><script src="cartoon.js?v=1797296037"></script>
-<script src="nfl-model.js?v=1797296037"></script>
-<script src="live.js?v=1797296037"></script>
-<script src="profile.js?v=1797296037"></script>
-<script src="follow.js?v=1797296037"></script>
-<script src="sync.js?v=1797296037"></script>
-<script src="fantasy.js?v=1797296037"></script>
-<script src="engine.js?v=1797296037"></script>
-<script src="ailines.js?v=1797296037"></script>
-<script src="tracker2.js?v=1797296037"></script>
-<script src="ticket.js?v=1797296037"></script>
-<script src="recs.js?v=1797296037"></script>
-<script src="gamemodel.js?v=1797296037"></script>
-<script src="corr.js?v=1797296037"></script>
-<script src="livegame.js?v=1797296037"></script>
-<script src="nfl.js?v=1797296037"></script>
-<script src="nfl-profile.js?v=1797296037"></script>
-<script src="betparse.js?v=1797296037"></script>
-<script src="layout.js?v=1797296037"></script>
-<script src="vision.js?v=1797296037"></script>
-<script src="scanner.js?v=1797296037"></script>
+<script src="props-core.js?v=1797296679"></script>
+<script src="teams.js?v=1797296679"></script>
+<script src="ocrparse.js?v=1797296679"></script>
+<script src="rank.js?v=1797296679"></script>
+<script src="bestbets.js?v=1797296679"></script>
+<script src="bestui.js?v=1797296679"></script>
+<script src="scorebug.js?v=1797296679"></script><script src="replay.js?v=1797296679"></script>
+<script src="squads.js?v=1797296679"></script><script src="cartoon.js?v=1797296679"></script>
+<script src="nfl-model.js?v=1797296679"></script>
+<script src="live.js?v=1797296679"></script>
+<script src="profile.js?v=1797296679"></script>
+<script src="follow.js?v=1797296679"></script>
+<script src="sync.js?v=1797296679"></script>
+<script src="fantasy.js?v=1797296679"></script>
+<script src="engine.js?v=1797296679"></script>
+<script src="ailines.js?v=1797296679"></script>
+<script src="tracker2.js?v=1797296679"></script>
+<script src="ticket.js?v=1797296679"></script>
+<script src="recs.js?v=1797296679"></script>
+<script src="gamemodel.js?v=1797296679"></script>
+<script src="corr.js?v=1797296679"></script>
+<script src="livegame.js?v=1797296679"></script>
+<script src="nfl.js?v=1797296679"></script>
+<script src="nfl-profile.js?v=1797296679"></script>
+<script src="betparse.js?v=1797296679"></script>
+<script src="layout.js?v=1797296679"></script>
+<script src="vision.js?v=1797296679"></script>
+<script src="scanner.js?v=1797296679"></script>
 <script>
 
 const TEAMS={"Atlanta Hawks":["ATL","#E03A3E","#C1D32F"],"Boston Celtics":["BOS","#007A33","#BA9653"],"Brooklyn Nets":["BKN","#222","#888"],"Charlotte Hornets":["CHA","#1D1160","#00788C"],"Chicago Bulls":["CHI","#CE1141","#111"],"Cleveland Cavaliers":["CLE","#860038","#FDBB30"],"Dallas Mavericks":["DAL","#00538C","#B8C4CA"],"Denver Nuggets":["DEN","#0E2240","#FEC524"],"Detroit Pistons":["DET","#C8102E","#1D42BA"],"Golden State Warriors":["GSW","#1D428A","#FFC72C"],"Houston Rockets":["HOU","#CE1141","#C4CED4"],"Indiana Pacers":["IND","#002D62","#FDBB30"],"Los Angeles Clippers":["LAC","#C8102E","#1D428A"],"Los Angeles Lakers":["LAL","#552583","#FDB927"],"Memphis Grizzlies":["MEM","#5D76A9","#12173F"],"Miami Heat":["MIA","#98002E","#F9A01B"],"Milwaukee Bucks":["MIL","#00471B","#EEE1C6"],"Minnesota Timberwolves":["MIN","#0C2340","#78BE20"],"New Orleans Pelicans":["NOP","#0C2340","#C8102E"],"New York Knicks":["NYK","#006BB6","#F58426"],"Oklahoma City Thunder":["OKC","#007AC1","#EF3B24"],"Orlando Magic":["ORL","#0077C0","#C4CED4"],"Philadelphia 76ers":["PHI","#006BB6","#ED174C"],"Phoenix Suns":["PHX","#1D1160","#E56020"],"Portland Trail Blazers":["POR","#E03A3E","#222"],"Sacramento Kings":["SAC","#5A2D81","#63727A"],"San Antonio Spurs":["SAS","#8a96a0","#111"],"Toronto Raptors":["TOR","#CE1141","#111"],"Utah Jazz":["UTA","#002B5C","#F9A01B"],"Washington Wizards":["WAS","#002B5C","#E31837"]};

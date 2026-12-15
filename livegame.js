@@ -228,15 +228,23 @@ function renderGame(keep){const el=document.getElementById("lg");if(!el||!LV.ope
     feed:`${feedBar()}${staleNote(G)}`,
     /* play replays (replay.js): the slot stays put across refreshes; mountReplay() moves the game's player into it */
     rp:window.Replay&&G.box&&G.box.plays&&G.box.plays.length?`<div class="lv-h">Replay</div><div class="lv-rp"></div>`:"",
+    court:courtHTML(e,G),
     tabs:`<div class="seg wide lv-tabs">${tabs.map(([v,l])=>`<button class="${LV.tab===v?"on":""}" data-lvt="${v}">${l}</button>`).join("")}</div>`,
     body,
     foot:`<p class="pf-foot">Live markets are DraftKings in-game lines via ESPN. "Projected final" is Sharpline's model: current stats plus his usual per-minute production over the minutes he's expected to play from here. Movement is only what this phone recorded while open.</p>`};
   /* patch only the pieces that changed, so taps and scroll position survive the 20-second refreshes */
   const sig=e.id+"|"+LV.tab;
-  if(!keep||el._sig!==sig||!el.querySelector(".pf-in")){el.innerHTML=`<div class="pf-in">${Object.keys(parts).map(k=>`<div data-part="${k}">${parts[k]}</div>`).join("")}</div>`;el._sig=sig;el._parts={...parts};return}
+  if(!keep||el._sig!==sig||!el.querySelector(".pf-in")){el.innerHTML=`<div class="pf-in">${Object.keys(parts).map(k=>`<div data-part="${k}">${parts[k]}</div>`).join("")}</div>`;el._sig=sig;el._parts={...parts};mountReplay(e,G,ca,ch);return}
   Object.keys(parts).forEach(k=>{if(el._parts[k]===parts[k])return;const box=el.querySelector(`[data-part="${k}"]`);if(!box)return;el._parts[k]=parts[k];
     if(k==="body")patchKeyed(box,parts[k]);else box.innerHTML=parts[k]});
   if(keep)el.scrollTop=st0;mountReplay(e,G,ca,ch)}
+/* who's on the court now: five per team from the box score and the substitutions in the play-by-play */
+function courtHTML(e,G){const B=G&&G.box,O=B&&B.onCourt;if(!O||!O.teams||e.state==="pre")return"";const byId={};Object.values(B.players||{}).forEach(p=>{if(p&&p.id)byId[String(p.id)]=p});
+  const side=(tid,ab)=>{const ids=O.teams[String(tid)]||[];if(!ids.length)return"";const ps=ids.map(id=>byId[id]).filter(Boolean).sort((a,b)=>(b.min||0)-(a.min||0));
+    return`<div class="oc-t"><b class="oc-ab">${esc(ab2(ab))}</b><div class="oc-ps">${ps.map(p=>`<span class="oc-p${p.pf>=5?" foul":""}" ${window.pfAttr?pfAttr({n:p.name,t:p.team}):""}><i>#${esc(p.jersey??"")}</i><b>${esc(p.name.split(" ").slice(-1)[0])}</b><small>${p.pts??0}p ${p.reb??0}r ${p.ast??0}a${p.pf?` · ${p.pf} PF`:""}</small></span>`).join("")}</div></div>`};
+  const fin=e.state==="post";
+  return`<div class="lv-h">${fin?"Finished the game on the court":"On the court now"}</div><div class="oc">${side(e.awayId||B.awayId,e.awayAb)}${side(e.homeId||B.homeId,e.homeAb)}</div>
+    <p class="oc-src">${O.source==="espn"?"From ESPN's live box score.":"From the starting lineups and every substitution in ESPN's play-by-play."} Updates with the score.</p>`}
 /* the game's replay player: built once per game, moved into the slot after each render; new plays queue while on screen */
 function mountReplay(e,G,ca,ch){if(!window.Replay)return;const slot=document.querySelector("#lg .lv-rp");if(!slot||!G.box)return;
   const roster={};Object.values(G.box.players||{}).forEach(P=>{if(P&&P.id)roster[P.id]={name:P.name,jersey:P.jersey,teamId:P.teamId!=null?String(P.teamId):null}});
