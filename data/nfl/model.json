@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-15T12:05:46.538Z",
+ "updated": "2026-12-16T06:00:41.372Z",
  "version": 5,
  "method": "weekly walk-forward from week 4, last 3 weeks held out, Benjamini-Hochberg 10%",
  "lines": 11695,
@@ -323,23 +323,23 @@
    "brier": 0.2501,
    "brier50": 0.25,
    "logloss": 0.6934,
-   "picks": 72,
-   "hit": 0.5278,
-   "hitLo": 0.414,
-   "hitHi": 0.6387,
+   "picks": 71,
+   "hit": 0.5352,
+   "hitLo": 0.4204,
+   "hitHi": 0.6464,
    "holdout": {
     "n": 140,
-    "brier": 0.251,
-    "logloss": 0.6952,
+    "brier": 0.2511,
+    "logloss": 0.6953,
     "picks": 30,
-    "hit": 0.4333,
-    "hitLo": 0.2738,
-    "hitHi": 0.608
+    "hit": 0.4,
+    "hitLo": 0.2459,
+    "hitHi": 0.5768
    },
    "trusted": false,
    "why": "hit rate did not survive the correction",
    "k": 0,
-   "kFit": 0.146
+   "kFit": 0.1462
   },
   "kPts": {
    "n": 336,
