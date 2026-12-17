@@ -253,9 +253,8 @@ function renderGame(keep){const el=document.getElementById("lg");if(!el||!LV.ope
       ${G.box&&G.box.plays.length?`<div class="lv-h">Recent plays</div><ul class="lv-plays">${G.box.plays.slice(0,15).map(p=>`<li class="${p.score?"sc":""}${window.Replay&&p.id?" rp-tap":""}"${window.Replay&&p.id?` data-rpp="${esc(p.id)}"`:""}><span>Q${p.period} ${esc(p.clock)}</span>${esc(p.text)}<b>${p.away}-${p.home}</b></li>`).join("")}</ul>`:""}`}
   const parts={bar:`<div class="pf-bar"><button class="pf-back" data-lvclose="1"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Live</button><span class="pf-tt">${e.state==="in"?`<span class="lv-live">Live</span>`:esc(statusTxt(e))}</span></div>`,
     sb:`<header class="lv-sb" style="--ca:${ca};--ch:${ch}"><div class="lv-sbt">${teamTag(e.awayAb,e.away)}<b class="sc">${e.awayScore}</b><span>${esc(e.away)}</span></div>
-      <div class="lv-sbc"><b>${esc(statusTxt(e))}</b>${wp!=null?`<div class="lv-wp" title="ESPN win probability"><i style="width:${Math.round((1-wp)*100)}%"></i></div><small>${esc(ab2(e.awayAb))} ${Math.round((1-wp)*100)}% · ${esc(ab2(e.homeAb))} ${Math.round(wp*100)}% (ESPN)</small>`:""}</div>
+      <div class="lv-sbc"><b>${esc(statusTxt(e))}</b></div>
       <div class="lv-sbt r">${teamTag(e.homeAb,e.home)}<b class="sc">${e.homeScore}</b><span>${esc(e.home)}</span></div></header>`,
-    feed:`${feedBar()}${staleNote(G)}`,
     /* play replays (replay.js): the slot stays put across refreshes; mountReplay() moves the game's player into it */
     rp:window.Replay&&G.box&&G.box.plays&&G.box.plays.length?`<div class="lv-h">Replay</div><div class="lv-rp"></div>`:"",
     tabs:`<div class="lv-h">Box score</div>`,
