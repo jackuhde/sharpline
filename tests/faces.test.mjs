@@ -13,6 +13,7 @@ const LK=J("data/faces/looks.json")||{looks:{}},OV=J("data/faces/overrides.json"
 function badFields(L){const bad=[];for(const[k,v]of Object.entries(L)){if(k[0]==="_")continue;
     if(["hair","facial","shape","eyes","brows","accessory"].includes(k)){if(!P[k].includes(v))bad.push(k)}
     else if(k==="hairFam"){if(!C.HAIRFAM[v])bad.push(k)}
+    else if(k==="famPick"){if(!P.hair.includes(v)||!Object.values(C.HAIRFAM).some(f=>f.includes(v)&&(!L.hairFam||C.HAIRFAM[L.hairFam].includes(v))))bad.push(k)}
     else if(["skin","hairColor","beardColor"].includes(k)){if(!isHex(v)&&!(P[k]||[]).includes(v))bad.push(k)}
     else if(["hairLen","beardDensity","browThick"].includes(k)){if(!(typeof v==="number"&&v>=0&&v<=1))bad.push(k)}
     else bad.push(k)}return bad}
@@ -28,6 +29,7 @@ if(RV&&RV.players&&RV.players.length&&LK.thresholds){const T=LK.thresholds,by=Ob
     if(L.facial&&L.facial!=="none"&&!(c.facial>=T.facial))return true;
     if(L.hair&&LONG.includes(L.hair)&&!(c.hair>=T.hair))return true;
     if(L.hairFam==="long"&&!(c.hairFam>=T.hairFam))return true;
+    if(L.famPick&&LONG.includes(L.famPick)&&!(c.hairFam>=T.hairFam))return true;
     if(L.accessory==="headband"&&!(c.accessory>=T.headband))return true;return false});
   t("no beard, long hair or headband in looks.json without a confident detection",!weak.length,weak.slice(0,5).map(x=>x[0]));
   t("review.json has a confidence for every chosen hairstyle and facial hair",RV.players.every(r=>!r.look||((!r.look.hair||r.conf.hair!=null)&&(!r.look.facial||r.conf.facial!=null))));

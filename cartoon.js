@@ -85,7 +85,7 @@ function withLook(f,key){const L=lookFor(key);if(!L)return f;const o={...f},ok=k
   /* hair: the detected style, else a style from the detected family, else a short style (never made-up long hair) */
   if(ok("hair"))o.hair=L.hair;
   /* a family only (the exact style wasn't clear): the plain, common cuts of that family, never a flat-top, high-top or mohawk */
-  else if(HAIRFAM[L.hairFam])o.hair=pick(key,STEER[L.hairFam],"hairfam");
+  else if(HAIRFAM[L.hairFam])o.hair=HAIRFAM[L.hairFam].includes(L.famPick)?L.famPick:pick(key,STEER[L.hairFam],"hairfam");
   /* nothing known: a plain everyday cut, not a showy or unusual one the photos never suggested */
   else{if(["bald","baldstubble","receding","flattop","hightop","mohawk","shaggy","curlytop"].includes(o.hair))o.hair=pick(key,lum(o.skin)>.55?["buzz","fade","taper"]:["buzz","fade","waves","taper"],"hair2");
     if(LONGHAIR.includes(o.hair)||["flattop","hightop","mohawk"].includes(o.hair))o.hair=pick(key,lum(o.skin)>.55?["buzz","fade","taper","curly"]:["buzz","fade","waves","twists","curly"],"hair3")}

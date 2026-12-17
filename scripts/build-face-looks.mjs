@@ -17,7 +17,7 @@ const arg=k=>{const a=process.argv.find(x=>x.startsWith("--"+k+"="));return a?a.
 const LIMIT=+(arg("limit")||0),ONLY=arg("sport"),IFCHANGED=process.argv.includes("--if-changed");
 const CACHE_DIR=process.env.FACE_CACHE||".face-cache";fs.mkdirSync(CACHE_DIR,{recursive:true});
 /* bump when the per-photo measuring or scoring changes, so cached results are redone */
-const PHOTO_V=7;
+const PHOTO_V=8;
 /* a touch darker than the studio photo: headshot lighting is brighter than players look on court */
 const SKIN_DARK=.98;
 const UA="SharplineFaceBuild/2.0 (https://github.com/jackuhde/sharpline; cartoon replay faces)";
@@ -160,7 +160,7 @@ function measure(img,pts,box){const p=i=>pts[i],d=(a,b)=>Math.hypot(a.x-b.x,a.y-
   const bg=mid(pix(img,0,0,img.W*.12,img.H*.12),.3,.7),hb=pix(img,p(19).x,browY-fw*.62,p(24).x,browY-fw*.36).filter(c=>dist(c,skin)>45&&(!bg||dist(c,bg)>40));
   const hc=hb.length>40?mid(hb,0,.7):null;if(hc)r.hairRgb=hc.map(Math.round);
   /* hanging hair: hair-colored pixels beside the jaw and neck, outside the face, over the whole area (empty pixels count) */
-  if(hc){let n=0,a=0;for(const[x0,x1]of[[p(0).x-fw*.28,p(0).x-fw*.03],[p(16).x+fw*.03,p(16).x+fw*.28]])for(let y=Math.round(p(2).y);y<Math.round(p(6).y+fw*.1);y++)for(let x=Math.round(x0);x<Math.round(x1);x++){a++;
+  if(hc){let n=0,a=0;for(const[x0,x1]of[[p(0).x-fw*.28,p(0).x-fw*.03],[p(16).x+fw*.03,p(16).x+fw*.28]])for(let y=Math.round(browY);y<Math.round(p(2).y);y++)for(let x=Math.round(x0);x<Math.round(x1);x++){a++;
       if(x<0||y<0||x>=img.W||y>=img.H)continue;const o=(y*img.W+x)*4;if(img.rgba[o+3]<230)continue;const cc=[img.rgba[o],img.rgba[o+1],img.rgba[o+2]];if(dist(cc,hc)<50&&dist(cc,skin)>50&&(!bg||dist(cc,bg)>40))n++}
     r.hang=a?+(n/a).toFixed(3):0}r.hairCover=+(hb.length/Math.max(1,pix(img,p(19).x,browY-fw*.62,p(24).x,browY-fw*.36).length)).toFixed(3);
   /* brow thickness: rows of brow-dark pixels above the brow line, relative to face width */
@@ -179,7 +179,8 @@ async function photo(url,src,headers,big){const key=crypto.createHash("md5").upd
         const head=await clipScores(c0,cw,cw,["headband","goggles","hair"]),top=await clipScores(c1,Math.round(hw),Math.round(hw),["hair"]),low=await clipScores(c2,Math.round(jw),Math.round(jw),["facial"]);
         /* hair: the hair close-up counts double */
         const topL=big&&clipL?await clipScores(c1,Math.round(hw),Math.round(hw),["hair"],clipL):null;
-        const hair={};Object.keys(top.hair).forEach(l=>hair[l]=+(topL?(head.hair[l]+2*top.hair[l]+4*topL.hair[l])/7:(head.hair[l]+2*top.hair[l])/3).toFixed(4));
+        /* hair from the hair close-up only when the large model ran: the whole-head crop lets a big beard read as locs */
+        const hair={};Object.keys(top.hair).forEach(l=>hair[l]=+(topL?(top.hair[l]+3*topL.hair[l])/4:(head.hair[l]+2*top.hair[l])/3).toFixed(4));
         res={m,clip:{hair,facial:low.facial,headband:head.headband,goggles:head.goggles},det:+det.detection.score.toFixed(3)}}}}catch(e){res=null}
   fs.writeFileSync(cf,JSON.stringify({hash,v:PHOTO_V,big:!!(big&&clipL),res}));return res}
 
@@ -190,9 +191,9 @@ export const FAM={bald:["bald","baldstubble","horseshoe"],short:["buzz","fade","
   textured:["twists","curly","curlytop","cornrows","coils","minifro","frohawk","shortlocs","twisttop","dyedtips","afro"],long:["locs","braids","long","ponytail","manbun","shaggy","freeform","locsup","mullet","surfer","curtains","messy","braidsup","dreadhawk","topknot","mohawk"]};
 /* styles whose hair hangs beside the face: they need hair seen there */
 export const LONG=new Set(["long","locs","braids","ponytail","shaggy","freeform","mullet","surfer"]);
-export const TH={hair:.25,hairLead:1.25,hairMin:.12,hairFam:.42,facial:.42,facialNone:.42,headband:.95,goggles:.9,geo:.25};
+export const TH={hair:.25,hairLead:1.25,hairMin:.12,hairFam:.42,facial:.42,facialNone:.42,headband:.8,goggles:.9,geo:.25};
 /* styles the model over-calls (checked by hand against known players): they need a clearer lead, else just the family */
-export const STRICT={cornrows:.62,braids:.62,twists:.62,receding:.75,flattop:.6,mohawk:.7,hightop:.6,pompadour:.6,bowl:.65,design:.6,frohawk:.6,dreadhawk:.65,mullet:.6,bleached:.55,dyedtips:.55,horseshoe:.6};
+export const STRICT={receding:.75,flattop:.6,mohawk:.7,hightop:.6,pompadour:.6,bowl:.65,design:.6,frohawk:.6,dreadhawk:.65,mullet:.6,bleached:.55,dyedtips:.55,horseshoe:.6};
 const LEN={horseshoe:.05,crew:.15,caesar:.15,sidepart:.3,slickback:.35,quiff:.35,pompadour:.45,spiky:.25,crop:.25,design:.15,bleached:.2,combover:.3,undercut:.5,bowl:.4,shortwavy:.3,twisttop:.4,coils:.3,dyedtips:.3,minifro:.4,frohawk:.45,shortlocs:.35,braidsup:.7,freeform:.95,locsup:.8,dreadhawk:.6,topknot:.5,mullet:.7,surfer:.7,curtains:.55,messy:.5,bald:0,baldstubble:.05,buzz:.12,fade:.18,taper:.22,waves:.2,receding:.2,flattop:.3,hightop:.45,mohawk:.4,cornrows:.35,curly:.35,curlytop:.4,twists:.45,afro:.6,shaggy:.65,manbun:.75,ponytail:.8,braids:.85,locs:.9,long:.9};
 function vote(photos,g){const tot=photos.reduce((a,x)=>a+x.w,0);if(!tot)return null;const acc={};let lead=null;
   photos.forEach(x=>{const s=x.r.clip[g];Object.entries(s).forEach(([l,v])=>acc[l]=(acc[l]||0)+v*x.w/tot)});
@@ -227,7 +228,9 @@ export function decide(pl,photos,Q){const o={},c={},why={};if(!photos.length)ret
   const hairOK=p1>=TH.hairMin&&lead>=TH.hairLead&&H.conf>=TH.hair&&strictOK&&longOK(s1);
   /* the long family alone draws plain long hair: it needs hair seen beside the face too */
   if(!hairOK&&fBest[0]==="long"&&hang<Math.max(.12,Q.hang||0))fBest[1]=0;
-  if(hairOK){o.hair=H.label;c.hair=H.conf}else if(fBest[1]>=TH.hairFam){o.hairFam=fBest[0];c.hairFam=+fBest[1].toFixed(3)}
+  if(hairOK){o.hair=H.label;c.hair=H.conf}else if(fBest[1]>=TH.hairFam){o.hairFam=fBest[0];c.hairFam=+fBest[1].toFixed(3);
+    /* the family's most likely style, as a hint the cartoon uses unless it is one the model over-calls */
+    const inF=ranked.filter(([l])=>FAM[fBest[0]].includes(l)&&!STRICT[l]&&longOK(l));if(inF.length)o.famPick=inF[0][0]}
   const bald=o.hair?FAM.bald.includes(o.hair):o.hairFam==="bald";
   if(!bald){let hc=wcol(photos.filter(x=>x.r.m.hairRgb&&x.r.m.hairCover>.3),m=>m.hairRgb);if(hc){const mx=Math.max(...hc),mn=Math.min(...hc),L=lumc(hc)/255;
       /* a dull mid-gray is lighting on dark hair, not gray hair */if(mx-mn<22&&L>.22&&L<.62)hc=hc.map(v=>v*.35);o.hairColor=hex(hc);c.hairColor=.7}}
@@ -250,7 +253,7 @@ export function decide(pl,photos,Q){const o={},c={},why={};if(!photos.length)ret
   why.facialPx={beard:pxBeard,stache:pxStache,clean:pxClean};
   /* a headband only when every studio photo shows one (the model reads hairlines and lighting as headbands) */
   const espnHB=Math.min(...photos.filter(x=>x.src!=="wikipedia").map(x=>x.r.clip.headband.yes),1);
-  if(HB.label==="yes"&&HB.conf>=TH.headband&&espnHB>=.9){o.accessory="headband";c.accessory=HB.conf}else if(GG.label==="yes"&&GG.conf>=TH.goggles){o.accessory="goggles";c.accessory=GG.conf}
+  if(HB.label==="yes"&&HB.conf>=TH.headband&&espnHB>=.7){o.accessory="headband";c.accessory=HB.conf}else if(GG.label==="yes"&&GG.conf>=TH.goggles){o.accessory="goggles";c.accessory=GG.conf}
   /* geometry from the landmarks (front-facing studio photos are the most reliable) */
   const geo=photos.filter(x=>x.src!=="wikipedia"),G=geo.length?geo:photos,fr=wavg(G,m=>m.faceRatio),jw=wavg(G,m=>m.jaw),ea=wavg(G,m=>m.eyeAR),ba=wavg(G,m=>m.browArch),bs=wavg(G,m=>m.browSlope),bt=wavg(G,m=>m.browThick);
   const band=(v,lo,hi)=>v==null||lo==null||hi==null?0:Math.min(1,Math.abs(v-(v<lo?lo:hi))/Math.max(1e-4,hi-lo));
