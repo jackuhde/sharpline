@@ -193,6 +193,9 @@ export const FAM={bald:["bald","baldstubble","horseshoe"],short:["buzz","fade","
 export const LONG=new Set(["long","locs","braids","ponytail","shaggy","freeform","mullet","surfer"]);
 export const TH={hair:.25,hairLead:1.25,hairMin:.12,hairFam:.42,facial:.42,facialNone:.42,headband:.8,goggles:.9,geo:.25};
 /* styles the model over-calls (checked by hand against known players): they need a clearer lead, else just the family */
+export const TEXTURE=new Set(["cornrows","braids","locs","twists","curly"]);
+/* best guesses within a family come only from these common cuts (the model over-calls comb-overs, spikes, quiffs...) */
+export const SAFE=new Set(["buzz","crew","fade","taper","waves","caesar","crop","shortwavy","twists","curly","curlytop","coils","minifro","twisttop","shortlocs","cornrows","locs","braids","long","locsup","braidsup","ponytail","manbun","curtains","messy","surfer","bald","baldstubble","horseshoe"]);
 export const STRICT={receding:.75,flattop:.6,mohawk:.7,hightop:.6,pompadour:.6,bowl:.65,design:.6,frohawk:.6,dreadhawk:.65,mullet:.6,bleached:.55,dyedtips:.55,horseshoe:.6};
 const LEN={horseshoe:.05,crew:.15,caesar:.15,sidepart:.3,slickback:.35,quiff:.35,pompadour:.45,spiky:.25,crop:.25,design:.15,bleached:.2,combover:.3,undercut:.5,bowl:.4,shortwavy:.3,twisttop:.4,coils:.3,dyedtips:.3,minifro:.4,frohawk:.45,shortlocs:.35,braidsup:.7,freeform:.95,locsup:.8,dreadhawk:.6,topknot:.5,mullet:.7,surfer:.7,curtains:.55,messy:.5,bald:0,baldstubble:.05,buzz:.12,fade:.18,taper:.22,waves:.2,receding:.2,flattop:.3,hightop:.45,mohawk:.4,cornrows:.35,curly:.35,curlytop:.4,twists:.45,afro:.6,shaggy:.65,manbun:.75,ponytail:.8,braids:.85,locs:.9,long:.9};
 function vote(photos,g){const tot=photos.reduce((a,x)=>a+x.w,0);if(!tot)return null;const acc={};let lead=null;
@@ -225,12 +228,14 @@ export function decide(pl,photos,Q){const o={},c={},why={};if(!photos.length)ret
   const[s1,p1]=ranked[0],p2=ranked[1]?ranked[1][1]:1e-6,lead=p1/Math.max(1e-6,p2),fP=famP[famOf(s1)]||0;
   H.label=s1;H.p=+p1.toFixed(3);H.lead=+lead.toFixed(2);H.conf=+Math.min(1,(p1/(p1+p2))*fP*(photos.length>1?.75+.25*H.agree:.9)).toFixed(3);
   const strictOK=!STRICT[s1]||(p1>=.3&&lead>=2);
-  const hairOK=p1>=TH.hairMin&&lead>=TH.hairLead&&H.conf>=TH.hair&&strictOK&&longOK(s1);
+  /* distinctive textures the model reads well (checked: SGA, Keyonte George, Alexander-Walker cornrows) need a smaller lead */
+  const easy=TEXTURE.has(s1)&&p1>=.18&&lead>=1.1&&H.conf>=.18;
+  const hairOK=(easy||(p1>=TH.hairMin&&lead>=TH.hairLead&&H.conf>=TH.hair))&&strictOK&&longOK(s1);
   /* the long family alone draws plain long hair: it needs hair seen beside the face too */
   if(!hairOK&&fBest[0]==="long"&&hang<Math.max(.12,Q.hang||0))fBest[1]=0;
   if(hairOK){o.hair=H.label;c.hair=H.conf}else if(fBest[1]>=TH.hairFam){o.hairFam=fBest[0];c.hairFam=+fBest[1].toFixed(3);
     /* the family's most likely style, as a hint the cartoon uses unless it is one the model over-calls */
-    const inF=ranked.filter(([l])=>FAM[fBest[0]].includes(l)&&!STRICT[l]&&longOK(l));if(inF.length)o.famPick=inF[0][0]}
+    const inF=ranked.filter(([l])=>FAM[fBest[0]].includes(l)&&SAFE.has(l)&&longOK(l));if(inF.length)o.famPick=inF[0][0]}
   const bald=o.hair?FAM.bald.includes(o.hair):o.hairFam==="bald";
   if(!bald){let hc=wcol(photos.filter(x=>x.r.m.hairRgb&&x.r.m.hairCover>.3),m=>m.hairRgb);if(hc){const mx=Math.max(...hc),mn=Math.min(...hc),L=lumc(hc)/255;
       /* a dull mid-gray is lighting on dark hair, not gray hair */if(mx-mn<22&&L>.22&&L<.62)hc=hc.map(v=>v*.35);o.hairColor=hex(hc);c.hairColor=.7}}

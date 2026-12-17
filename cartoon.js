@@ -77,6 +77,8 @@ const lookFor=key=>{const L=lookIn(LOOKS,key),O=lookIn(OVR,key);if(!L&&!O)return
 C.lookFor=lookFor;
 const HAIRFAM={bald:["bald","baldstubble","horseshoe"],short:["buzz","fade","taper","waves","flattop","receding","hightop","crew","caesar","sidepart","slickback","quiff","spiky","crop","design","bleached","combover","pompadour","bowl","shortwavy","undercut"],textured:["twists","curly","curlytop","cornrows","coils","minifro","frohawk","shortlocs","twisttop","dyedtips","afro"],long:["locs","braids","long","ponytail","manbun","shaggy","freeform","locsup","mullet","surfer","curtains","messy","braidsup","dreadhawk","topknot","mohawk"]};C.HAIRFAM=HAIRFAM;
 const LONGHAIR=["long","locs","braids","manbun","afro","ponytail","shaggy","freeform","locsup","mullet","surfer","braidsup","dreadhawk","topknot"];
+/* best guesses within a family are drawn only from common cuts */
+const SAFEPICK=new Set(["buzz","crew","fade","taper","waves","caesar","crop","shortwavy","twists","curly","curlytop","coils","minifro","twisttop","shortlocs","cornrows","locs","braids","long","locsup","braidsup","ponytail","manbun","curtains","messy","surfer","bald","baldstubble","horseshoe"]);
 const STEER={bald:["bald","baldstubble"],short:["buzz","fade","taper","waves"],textured:["twists","curly","curlytop"],long:["long"]};
 function withLook(f,key){const L=lookFor(key);if(!L)return f;const o={...f},ok=k=>PARTS[k].includes(L[k]);
   if(isHex(L.skin)||ok("skin"))o.skin=L.skin;if(isHex(L.hairColor)||ok("hairColor"))o.hairColor=L.hairColor;
@@ -85,7 +87,7 @@ function withLook(f,key){const L=lookFor(key);if(!L)return f;const o={...f},ok=k
   /* hair: the detected style, else a style from the detected family, else a short style (never made-up long hair) */
   if(ok("hair"))o.hair=L.hair;
   /* a family only (the exact style wasn't clear): the plain, common cuts of that family, never a flat-top, high-top or mohawk */
-  else if(HAIRFAM[L.hairFam])o.hair=HAIRFAM[L.hairFam].includes(L.famPick)?L.famPick:pick(key,STEER[L.hairFam],"hairfam");
+  else if(HAIRFAM[L.hairFam])o.hair=HAIRFAM[L.hairFam].includes(L.famPick)&&SAFEPICK.has(L.famPick)?L.famPick:pick(key,STEER[L.hairFam],"hairfam");
   /* nothing known: a plain everyday cut, not a showy or unusual one the photos never suggested */
   else{if(["bald","baldstubble","receding","flattop","hightop","mohawk","shaggy","curlytop"].includes(o.hair))o.hair=pick(key,lum(o.skin)>.55?["buzz","fade","taper"]:["buzz","fade","waves","taper"],"hair2");
     if(LONGHAIR.includes(o.hair)||["flattop","hightop","mohawk"].includes(o.hair))o.hair=pick(key,lum(o.skin)>.55?["buzz","fade","taper","curly"]:["buzz","fade","waves","twists","curly"],"hair3")}
