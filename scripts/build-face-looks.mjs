@@ -16,6 +16,8 @@ import fs from "node:fs";import crypto from "node:crypto";import path from "node
 const arg=k=>{const a=process.argv.find(x=>x.startsWith("--"+k+"="));return a?a.slice(k.length+3):null};
 const LIMIT=+(arg("limit")||0),ONLY=arg("sport"),IFCHANGED=process.argv.includes("--if-changed");
 const CACHE_DIR=process.env.FACE_CACHE||".face-cache";fs.mkdirSync(CACHE_DIR,{recursive:true});
+/* bump when the per-photo measuring or scoring changes, so cached results are redone */
+const PHOTO_V=3;
 const UA="SharplineFaceBuild/2.0 (https://github.com/jackuhde/sharpline; cartoon replay faces)";
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function get(u,o={}){for(let i=0;i<3;i++){try{const r=await fetch(u,{headers:{"User-Agent":UA,Accept:o.accept||"application/json",...(o.headers||{})},signal:AbortSignal.timeout(o.timeout||20000)});
@@ -40,8 +42,12 @@ const BROWSER={"User-Agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleW
 async function nbaIds(){const m=new Map();const sch=await HOST.nba(()=>get("https://cdn.nba.com/static/json/staticData/scheduleLeagueV2.json",{headers:BROWSER,timeout:40000}));
   const games=((sch&&sch.leagueSchedule&&sch.leagueSchedule.gameDates)||[]).flatMap(d=>d.games||[]).filter(g=>g.gameStatus===3&&Date.now()-Date.parse(g.gameDateTimeUTC||g.gameDateUTC||0)<21*864e5);
   const per={},pick=[];games.sort((a,b)=>Date.parse(b.gameDateTimeUTC||0)-Date.parse(a.gameDateTimeUTC||0)).forEach(g=>{const h=g.homeTeam.teamTricode,a=g.awayTeam.teamTricode;if((per[h]||0)<3||(per[a]||0)<3){pick.push(g.gameId);per[h]=(per[h]||0)+1;per[a]=(per[a]||0)+1}});
+  console.log("NBA schedule:",sch?"loaded":"failed",games.length,"recent finals");
   for(const id of pick){const b=await HOST.nba(()=>get(`https://cdn.nba.com/static/json/liveData/boxscore/boxscore_${id}.json`,{headers:BROWSER}));if(!b||!b.game)continue;
     for(const T of [b.game.homeTeam,b.game.awayTeam])(T.players||[]).forEach(q=>m.set(norm(q.firstName+" "+q.familyName)+"|"+T.teamTricode,q.personId))}
+  /* backup: nba_api's static player list on GitHub (ids for everyone who has played; rookies can be missing) */
+  if(m.size<300){const py=await get("https://raw.githubusercontent.com/swar/nba_api/master/src/nba_api/stats/library/data.py",{text:true,accept:"text/plain",timeout:40000});let n=0;
+    if(py){const re=/\[(\d+),\s*'((?:[^'\\]|\\.)*)',\s*'((?:[^'\\]|\\.)*)',\s*'((?:[^'\\]|\\.)*)',\s*(True|False)\]/g;let x;while((x=re.exec(py))){if(x[5]==="True"){m.set(norm(x[4])+"|*",+x[1]);n++}}}console.log("nba_api active players:",n)}
   console.log("NBA.com person ids:",m.size,"from",pick.length,"box scores");return m}
 const NBA_AB={GS:"GSW",NO:"NOP",NY:"NYK",SA:"SAS",UTAH:"UTA",WSH:"WAS",PHO:"PHX"};
 /* NFL.com: nflverse's player table links ESPN ids to NFL.com headshots */
@@ -134,7 +140,7 @@ function measure(img,pts,box){const p=i=>pts[i],d=(a,b)=>Math.hypot(a.x-b.x,a.y-
   r.browThick=+thick.toFixed(4);r.faceW=Math.round(fw);return r}
 async function photo(url,src,headers){const key=crypto.createHash("md5").update(url).digest("hex"),cf=path.join(CACHE_DIR,key+".json");
   const buf=await (src==="wikipedia"?HOST.wiki:src==="nba.com"?HOST.nba:src==="nfl.com"?HOST.nfl:HOST.espn)(()=>get(url,{buf:true,headers,accept:"image/png,image/jpeg;q=0.9,image/*;q=0.5",timeout:30000}));if(!buf||buf.length<2000)return null;
-  const hash=crypto.createHash("md5").update(buf).digest("hex");if(fs.existsSync(cf)){try{const c=JSON.parse(fs.readFileSync(cf,"utf8"));if(c.hash===hash)return c.res}catch(e){}}
+  const hash=crypto.createHash("md5").update(buf).digest("hex");if(fs.existsSync(cf)){try{const c=JSON.parse(fs.readFileSync(cf,"utf8"));if(c.hash===hash&&c.v===PHOTO_V)return c.res}catch(e){}}
   let res=null;try{const img=decode(buf);const rgb=flat(img);const t=tf.tensor3d(rgb,[img.H,img.W,3],"int32");
     const det=await faceapi.detectSingleFace(t,new faceapi.SsdMobilenetv1Options({minConfidence:.5})).withFaceLandmarks();t.dispose();
     if(det&&det.detection.box.width>=60){const pts=det.landmarks.positions.map(q=>({x:q.x,y:q.y})),bx=det.detection.box,m=measure(img,pts,bx);
@@ -146,7 +152,7 @@ async function photo(url,src,headers){const key=crypto.createHash("md5").update(
         /* hair: the hair close-up counts double */
         const hair={};Object.keys(top.hair).forEach(l=>hair[l]=+((head.hair[l]+2*top.hair[l])/3).toFixed(4));
         res={m,clip:{hair,facial:low.facial,headband:head.headband,goggles:head.goggles},det:+det.detection.score.toFixed(3)}}}}catch(e){res=null}
-  fs.writeFileSync(cf,JSON.stringify({hash,res}));return res}
+  fs.writeFileSync(cf,JSON.stringify({hash,v:PHOTO_V,res}));return res}
 
 /* ---------------- combining photos and deciding ---------------- */
 /* families let a likely-but-unsure hairstyle still steer the cartoon's own pick */
