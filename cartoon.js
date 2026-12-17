@@ -119,13 +119,13 @@ const hairFill=(g,hc)=>{if(!g.createLinearGradient)return hc;const gr=g.createLi
 function capPath(g,h,hl){/* hair covering the top of the head; h raises the crown, hl lowers (or raises) the front hairline */
   g.beginPath();g.moveTo(-1.01,-.05);g.quadraticCurveTo(-1.08,-1.02-h,0,-1.1-h);g.quadraticCurveTo(1.08,-1.02-h,1.01,-.05);g.quadraticCurveTo(.86,-.5+hl*.3,.42,-.6+hl);g.quadraticCurveTo(0,-.7+hl,-.42,-.6+hl);g.quadraticCurveTo(-.86,-.5+hl*.3,-1.01,-.05);g.closePath()}
 function shine(g,x,y,rx,ry,a){g.fillStyle=`rgba(255,255,255,${a})`;g.beginPath();g.ellipse(x,y,rx,ry,-.35,0,7);g.fill()}
-function drawHang(g,f,sway,lw){if(!HANG.has(f.hair))return;const hc=f.hairColor,len=.7+(f.hairLen!=null?f.hairLen:.5)*1.1,sw=clamp(sway||0,-.35,.35);g.save();g.fillStyle=hairFill(g,hc);g.strokeStyle=INK;g.lineWidth=lw;
+function drawHang(g,f,sway,lw){if(!HANG.has(f.hair))return;const hc=f.hairColor,len=.45+(f.hairLen!=null?f.hairLen:.5)*.75,sw=clamp(sway||0,-.35,.35);g.save();g.fillStyle=hairFill(g,hc);g.strokeStyle=INK;g.lineWidth=lw;
   if(f.hair==="ponytail"){g.beginPath();g.moveTo(-.95,-.5);g.quadraticCurveTo(-1.45+sw,.2,-1.15+sw*1.6,.35+len*.6);g.quadraticCurveTo(-.95+sw,.1,-.7,-.55);g.closePath();g.fill();g.stroke();
     g.fillStyle=shade(hc,-.35);g.fillRect(-1.02,-.62,.22,.16);g.restore();return}
-  if(f.hair==="long"){g.beginPath();g.moveTo(-1.04,-.45);g.quadraticCurveTo(-1.18+sw,.4,-1.05+sw*1.4,.3+len);g.lineTo(1.05+sw*1.4,.3+len);g.quadraticCurveTo(1.18+sw,.4,1.04,-.45);g.closePath();g.fill();g.stroke();
+  if(f.hair==="long"){g.beginPath();g.moveTo(-1.02,-.45);g.quadraticCurveTo(-1.16+sw,.25,-.98+sw*1.3,.15+len);g.quadraticCurveTo(-.55+sw,.35+len*.8,-.3,.2);g.lineTo(.3,.2);g.quadraticCurveTo(.55+sw,.35+len*.8,.98+sw*1.3,.15+len);g.quadraticCurveTo(1.16+sw,.25,1.02,-.45);g.closePath();g.fill();g.stroke();
     g.strokeStyle=shade(hc,.25);g.lineWidth=.035;for(let x=-.9;x<=.9;x+=.22){g.beginPath();g.moveTo(x,-.3);g.quadraticCurveTo(x*1.08+sw*.8,.4,x*1.12+sw*1.4,.25+len);g.stroke()}g.restore();return}
   /* locs or braids: ropes with segments, swinging */
-  const n=f.hair==="locs"?9:8,thick=f.hair==="locs"?.13:.09;for(let i=0;i<n;i++){const u=i/(n-1),x=-1+u*2,x2=x*1.18+sw*(1.1+Math.abs(x)*.5),y2=-.2+len+(Math.abs(x)<.5?.15:0);
+  const n=f.hair==="locs"?8:7,thick=f.hair==="locs"?.11:.08;for(let i=0;i<n;i++){const u=i/(n-1),x=-1+u*2,x2=x*1.3+sw*(1.1+Math.abs(x)*.5),y2=-.25+len*(.75+.25*(1-Math.abs(x)))+(i%2?.06:0);
     g.strokeStyle=INK;g.lineWidth=thick+lw*2;g.lineCap="round";g.beginPath();g.moveTo(x*.98,-.4);g.quadraticCurveTo(x*1.15+sw*.4,.3,x2,y2);g.stroke();g.strokeStyle=hc;g.lineWidth=thick;g.stroke();
     g.strokeStyle=shade(hc,f.hair==="braids"?.35:-.3);g.lineWidth=.025;const segs=Math.round(len*6);for(let k=1;k<segs;k++){const t=k/segs,px=x*.98+(x2-x*.98)*t,py=-.4+(y2+.4)*t;g.beginPath();g.moveTo(px-thick*.5,py-.03);g.lineTo(px+thick*.5,py+.03);if(f.hair==="braids"){g.moveTo(px-thick*.5,py+.03);g.lineTo(px+thick*.5,py-.03)}g.stroke()}}
   g.restore()}
@@ -154,8 +154,8 @@ function drawHeadBase(g,f,o){o=o||{};const sk=f.skin,hc=f.hairColor,lw=o.lw||.09
   if(H==="twists"){capPath(g,.16+len*.15,0);fill();if(!lite){for(let i=0;i<12;i++){const x=-.8+i*.145,y=-1-(.16+len*.15)*Math.cos(x*1.4)*.9;g.strokeStyle=shade(hc,.3);g.lineWidth=.04;g.beginPath();g.moveTo(x-.04,y+.32);for(let k=0;k<5;k++)g.lineTo(x+(k%2?.05:-.05),y+.32-k*.08);g.stroke()}}}
   if(H==="curly"||H==="curlytop"){const up=H==="curlytop"?.3+len*.35:.08;capPath(g,up*.8,.02);fill();if(H==="curlytop")fadeSides(-.7);
     for(let i=0;i<(H==="curlytop"?16:11);i++){const a=Math.PI*(1.06+i*(.88/(H==="curlytop"?15:10))),r=1.02+(H==="curlytop"?up*Math.sin(a-Math.PI)*-1:0);g.fillStyle=i%2?hc:shade(hc,.12);g.beginPath();g.arc(Math.cos(a)*1,Math.sin(a)*r-.08,.2,0,7);g.fill();stroke(g,lw*.5)}}
-  if(H==="hightop"){const h=.3+len*.45;g.beginPath();g.moveTo(-.92,-.35);g.lineTo(-.86,-1.05-h);g.quadraticCurveTo(0,-1.15-h,.86,-1.05-h);g.lineTo(.92,-.35);g.quadraticCurveTo(0,-.62,-.92,-.35);g.closePath();fill();fadeSides(-.75);stip(80,.3,shade(hc,.3),-1.05-h,-.7,.8)}
-  if(H==="flattop"){g.beginPath();g.moveTo(-.95,-.3);g.lineTo(-.95,-1.35);g.lineTo(.95,-1.35);g.lineTo(.95,-.3);g.quadraticCurveTo(0,-.65,-.95,-.3);fill()}
+  if(H==="hightop"){const h=.08+len*.22;/* kept short and rounded: a tall flat block reads as a crown */g.beginPath();g.moveTo(-.93,-.35);g.lineTo(-.97,-.98-h*.8);g.quadraticCurveTo(-.96,-1.12-h,-.7,-1.13-h);g.lineTo(.7,-1.13-h);g.quadraticCurveTo(.96,-1.12-h,.97,-.98-h*.8);g.lineTo(.93,-.35);g.quadraticCurveTo(0,-.62,-.93,-.35);g.closePath();fill();fadeSides(-.75);stip(80,.3,shade(hc,.3),-1.05-h,-.7,.8)}
+  if(H==="flattop"){g.beginPath();g.moveTo(-.98,-.3);g.quadraticCurveTo(-1.04,-.85,-.92,-1.08);g.quadraticCurveTo(-.86,-1.2,-.62,-1.2);g.lineTo(.62,-1.2);g.quadraticCurveTo(.86,-1.2,.92,-1.08);g.quadraticCurveTo(1.04,-.85,.98,-.3);g.quadraticCurveTo(0,-.65,-.98,-.3);fill()}
   if(H==="mohawk"){stip(70,.45,shade(hc,-.2),-1,-.5,.85);const h=.3+len*.7;g.beginPath();g.moveTo(-.24,-.68);g.quadraticCurveTo(-.3,-1.1-h,0,-1.15-h);g.quadraticCurveTo(.3,-1.1-h,.24,-.68);g.closePath();fill();if(!lite)shine(g,-.08,-1-h*.6,.06,.2,.3)}
   if(H==="cornrows"||H==="braids"){capPath(g,.02,.02);fill();if(!lite){for(let r=-3;r<=3;r++){const x0=r*.25;g.strokeStyle=shade(hc,.4);g.lineWidth=.035;for(let k=0;k<6;k++){const y=-.66-k*.08,x=x0*(1+k*.03);g.beginPath();g.moveTo(x-.07,y+.03);g.lineTo(x,y-.03);g.lineTo(x+.07,y+.03);g.stroke()}}}}
   if(H==="locs"){capPath(g,.1,.02);fill();if(!lite){g.strokeStyle=shade(hc,.25);g.lineWidth=.05;for(let x=-.75;x<=.76;x+=.25){g.beginPath();g.moveTo(x*.4,-1.05);g.quadraticCurveTo(x,-.8,x*1.25,-.3);g.stroke()}}}
@@ -167,7 +167,7 @@ function drawHeadBase(g,f,o){o=o||{};const sk=f.skin,hc=f.hairColor,lw=o.lw||.09
   if(H==="afro"){g.beginPath();g.arc(0,-.5,1.05,Math.PI*.95,Math.PI*2.05);g.fillStyle=hairFill(g,hc);g.fill();stip(110,.35,shade(hc,.35),-1.4,-.6,1.1)}
   if((H==="bald"||H==="baldstubble")&&!lite){if(H==="baldstubble")stip(90,.4,shade(hc,-.1),-1,-.45,.85);shine(g,-.3,-.72,.22,.1,.35)}
   /* accessories on the head */
-  if(f.accessory==="headband"){g.fillStyle="#f2efe6";g.beginPath();g.rect(-1.02,-.62,2.04,.2);g.fill();stroke(g,lw*.7)}}
+  if(f.accessory==="headband"){g.fillStyle="#f2efe6";g.beginPath();g.moveTo(-.99,-.47);g.quadraticCurveTo(0,-.8,.99,-.47);g.lineTo(.97,-.33);g.quadraticCurveTo(0,-.65,-.97,-.33);g.closePath();g.fill();stroke(g,lw*.7)}}
 /* ---- facial hair: its own color (or the hair's), density, texture ---- */
 function drawFacial(g,f,lw,lite){const F=f.facial;if(!F||F==="none")return;const bc=isHex(f.beardColor)?f.beardColor:(f.hair==="bald"||f.hair==="baldstubble")?shade(f.hairColor,-.1):f.hairColor,d=clamp(f.beardDensity!=null?f.beardDensity:.8,.15,1);
   const dots=(n,y0,y1,xw,a)=>{if(lite)return;g.fillStyle=bc;g.globalAlpha=a*d;for(let i=0;i<n;i++){const u=(hash(i+"bx")%1000)/1000,v=(hash(i+"by")%1000)/1000,x=(u*2-1)*xw,y=y0+v*(y1-y0);if(x*x/(xw*xw)+((y-.5)*(y-.5))/.6>1.1)continue;g.fillRect(x,y,.04,.04)}g.globalAlpha=1};
