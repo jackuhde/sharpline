@@ -17,7 +17,7 @@ const arg=k=>{const a=process.argv.find(x=>x.startsWith("--"+k+"="));return a?a.
 const LIMIT=+(arg("limit")||0),ONLY=arg("sport"),IFCHANGED=process.argv.includes("--if-changed");
 const CACHE_DIR=process.env.FACE_CACHE||".face-cache";fs.mkdirSync(CACHE_DIR,{recursive:true});
 /* bump when the per-photo measuring or scoring changes, so cached results are redone */
-const PHOTO_V=3;
+const PHOTO_V=4;
 const UA="SharplineFaceBuild/2.0 (https://github.com/jackuhde/sharpline; cartoon replay faces)";
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function get(u,o={}){for(let i=0;i<3;i++){try{const r=await fetch(u,{headers:{"User-Agent":UA,Accept:o.accept||"application/json",...(o.headers||{})},signal:AbortSignal.timeout(o.timeout||20000)});
@@ -47,8 +47,10 @@ async function nbaIds(){const m=new Map();const sch=await HOST.nba(()=>get("http
     for(const T of [b.game.homeTeam,b.game.awayTeam])(T.players||[]).forEach(q=>m.set(norm(q.firstName+" "+q.familyName)+"|"+T.teamTricode,q.personId))}
   /* backup: nba_api's static player list on GitHub (ids for everyone who has played; rookies can be missing) */
   if(m.size<300){const py=await get("https://raw.githubusercontent.com/swar/nba_api/master/src/nba_api/stats/library/data.py",{text:true,accept:"text/plain",timeout:40000});let n=0;
-    if(py){const re=/\[(\d+),\s*'((?:[^'\\]|\\.)*)',\s*'((?:[^'\\]|\\.)*)',\s*'((?:[^'\\]|\\.)*)',\s*(True|False)\]/g;let x;while((x=re.exec(py))){if(x[5]==="True"){m.set(norm(x[4])+"|*",+x[1]);n++}}}console.log("nba_api active players:",n)}
-  console.log("NBA.com person ids:",m.size,"from",pick.length,"box scores");return m}
+    if(py){const body=py.split(/^wnba_players/m)[0],re=/\[(\d+),\s*["']([^"']*)["'],\s*["']([^"']*)["'],\s*["']([^"']*)["'],\s*(True|False)\]/g;let x;while((x=re.exec(body))){if(x[5]==="True"){m.set(norm(x[4])+"|*",+x[1]);n++}}}console.log("nba_api active players:",n)}
+  console.log("NBA.com person ids:",m.size,"from",pick.length,"box scores");
+  if(m.size){const id=[...m.values()][0];try{const r=await fetch(`https://cdn.nba.com/headshots/nba/latest/1040x760/${id}.png`,{headers:BROWSER});console.log("NBA.com headshot probe:",r.status,r.headers.get("content-type"))}catch(e){console.log("NBA.com headshot probe failed:",e.message)}}
+  return m}
 const NBA_AB={GS:"GSW",NO:"NOP",NY:"NYK",SA:"SAS",UTAH:"UTA",WSH:"WAS",PHO:"PHX"};
 /* NFL.com: nflverse's player table links ESPN ids to NFL.com headshots */
 async function nflHeadshots(){const csv=await get("https://github.com/nflverse/nflverse-data/releases/download/players/players.csv",{text:true,accept:"text/csv",timeout:60000});const m=new Map();if(!csv)return m;
@@ -136,7 +138,7 @@ function measure(img,pts,box){const p=i=>pts[i],d=(a,b)=>Math.hypot(a.x-b.x,a.y-
       if(x<0||y<0||x>=img.W||y>=img.H)continue;const o=(y*img.W+x)*4;if(img.rgba[o+3]<230)continue;const cc=[img.rgba[o],img.rgba[o+1],img.rgba[o+2]];if(dist(cc,hc)<50&&dist(cc,skin)>50&&(!bg||dist(cc,bg)>40))n++}
     r.hang=a?+(n/a).toFixed(3):0}r.hairCover=+(hb.length/Math.max(1,pix(img,p(19).x,browY-fw*.62,p(24).x,browY-fw*.36).length)).toFixed(3);
   /* brow thickness: rows of brow-dark pixels above the brow line, relative to face width */
-  let thick=0;for(const[a,b]of[[18,20],[23,25]]){const x=(p(a).x+p(b).x)/2;let n=0;for(let y=Math.round(Math.min(p(a).y,p(b).y)-fw*.06);y<Math.round(eyeY-fw*.04);y++){const L=pix(img,x-2,y,x+3,y+1);if(L.length&&lumc(mid(L,0,1)||[255,255,255])<cheekL*.8)n++}thick+=n/fw/2}
+  let thick=0;for(const[a,b]of[[18,20],[23,25]]){const x=(p(a).x+p(b).x)/2;let n=0;for(let y=Math.round(Math.min(p(a).y,p(b).y)-fw*.06);y<Math.round(eyeY-fw*.04);y++){const L=pix(img,x-2,y,x+3,y+1);if(L.length&&L.reduce((a,c)=>a+lumc(c),0)/L.length<cheekL*.8)n++}thick+=n/fw/2}
   r.browThick=+thick.toFixed(4);r.faceW=Math.round(fw);return r}
 async function photo(url,src,headers){const key=crypto.createHash("md5").update(url).digest("hex"),cf=path.join(CACHE_DIR,key+".json");
   const buf=await (src==="wikipedia"?HOST.wiki:src==="nba.com"?HOST.nba:src==="nfl.com"?HOST.nfl:HOST.espn)(()=>get(url,{buf:true,headers,accept:"image/png,image/jpeg;q=0.9,image/*;q=0.5",timeout:30000}));if(!buf||buf.length<2000)return null;
