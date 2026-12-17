@@ -164,9 +164,36 @@ function valuePanel(m,V,line,st){const sgn=x=>(x>=0?"+":"")+(x*100).toFixed(1),S
     <div class="vg"><div><small>Sharpline</small><b>${pct(m.p)}</b></div><div><small>Price needs</small><b>${S?pct1(S.imp):"–"}</b></div>
       <div><small>Edge</small><b class="${S&&S.gap>=0?"pos":"neg"}">${S?sgn(S.gap)+" pts":"–"}</b></div><div><small>EV</small><b class="${m.ev!=null&&m.ev>=0?"pos":"neg"}">${m.ev!=null?sgn(m.ev)+"%":"–"}</b></div>
       <div><small>Proj. final</small><b>${r1(m.final)}</b></div></div></div>`}
-function boxTable(G,teamId){const ps=Object.values(G.box.players).filter(p=>p.teamId===teamId).sort((a,b)=>(b.starter-a.starter)||(b.min-a.min));
-  return`<div class="pf-tw"><table class="pf-log lv-box"><thead><tr><th>Player</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>3PM</th><th>STL</th><th>BLK</th><th>TO</th><th>PF</th></tr></thead><tbody>
-  ${ps.map(p=>`<tr class="${p.dnp?"dnp":""}"><td><span class="pfn" ${pfAttr({n:p.name})}>${esc(p.name)}</span></td><td>${p.dnp?"DNP":Math.round(p.min)}</td><td>${p.pts??"–"}</td><td>${p.reb??"–"}</td><td>${p.ast??"–"}</td><td>${p.tpm??"–"}</td><td>${p.stl??"–"}</td><td>${p.blk??"–"}</td><td>${p.to??"–"}</td><td class="${(p.pf||0)>=5?"neg":""}">${p.pf??"–"}</td></tr>`).join("")}</tbody></table></div>`}
+/* ---------- box score: line score, team toggle, starters and bench (laid out like a TV network's box score) ---------- */
+const BXC=[["PTS","pts"],["REB","reb"],["AST","ast"],["FG","fg"],["3PT","tp"],["FT","ft"],["+/-","pm"],["MIN","min"],["STL","stl"],["BLK","blk"],["TO","to"],["PF","pf"]];
+function lineScore(e,G){const L=G.box.lines||{},a=L.away||[],h=L.home||[],n=Math.max(4,a.length,h.length);if(!a.length&&!h.length)return"";
+  const per=i=>i<4?String(i+1):(i===4?"OT":"OT"+(i-3)),cur=e.state==="in"?e.period-1:-1;
+  const row=(ab,full,ls,tot,win)=>`<tr><th>${teamTag(ab,full)}<span class="bx-nm">${esc((full||"").split(" ").slice(-1)[0])}</span></th>${Array.from({length:n},(_,i)=>`<td class="${i===cur?"cur":""}">${ls[i]??(i<4?"–":"")}</td>`).join("")}<td class="t${win?" win":""}">${tot??"–"}</td></tr>`;
+  const aw=e.awayScore>e.homeScore,hw=e.homeScore>e.awayScore;
+  return`<div class="bx-ls"><table><thead><tr><th></th>${Array.from({length:n},(_,i)=>`<th class="${i===cur?"cur":""}">${per(i)}</th>`).join("")}<th class="t">T</th></tr></thead><tbody>${row(e.awayAb,e.away,a,e.awayScore,aw)}${row(e.homeAb,e.home,h,e.homeScore,hw)}</tbody></table></div>`}
+function boxTable(G,teamId,e){const all=Object.values(G.box.players).filter(p=>String(p.teamId)===String(teamId));
+  const on=new Set(((G.box.onCourt&&G.box.onCourt.teams)||{})[String(teamId)]||[]),live=e&&e.state==="in";
+  const played=all.filter(p=>!p.dnp),st=played.filter(p=>p.starter).sort((a,b)=>b.min-a.min),bn=played.filter(p=>!p.starter).sort((a,b)=>b.min-a.min),dnp=all.filter(p=>p.dnp);
+  const lead={};["pts","reb","ast"].forEach(k=>{const m=Math.max(0,...played.map(p=>p[k]||0));if(m>0)lead[k]=m});
+  const cell=(p,k)=>{const v=p[k];if(k==="min")return Math.round(v||0);if(k==="pm")return v==null?"–":(+v>0?"+"+(+v):v);return v??"–"};
+  const cls=(p,k)=>[lead[k]&&p[k]===lead[k]?"ld":"",k==="pf"&&(p.pf||0)>=5?"neg":"",k==="pm"&&p.pm!=null?(+p.pm>0?"pos":+p.pm<0?"ngm":""):""].filter(Boolean).join(" ");
+  const nm=p=>{const s=p.short||p.name;return`<span class="pfn" ${pfAttr({n:p.name})}><b>${esc(s)}</b>${p.pos?`<em>, ${esc(p.pos)}</em>`:""}${live&&on.has(String(p.id))?`<i class="bx-on" title="On the court"></i>`:""}</span>`};
+  const sec=(t,ps)=>ps.length?`<tr class="bx-sec"><th>${t}</th>${BXC.map(c=>`<th>${c[0]}</th>`).join("")}</tr>${ps.map(p=>`<tr><td>${nm(p)}</td>${BXC.map(([,k])=>`<td class="${cls(p,k)}">${cell(p,k)}</td>`).join("")}</tr>`).join("")}`:"";
+  return`<div class="bx-tw"><table class="bx">${sec("Starters",st)}${sec("Bench",bn)}</table></div>
+    ${dnp.length?`<p class="bx-dnp"><b>Did not play:</b> ${dnp.map(p=>esc(p.short||p.name)).join(", ")}</p>`:""}
+    ${live&&on.size?`<p class="bx-key"><i class="bx-on"></i> on the court now</p>`:""}`}
+function teamCompare(e,G){const T=G.box.teams||[],tA=T.find(t=>String(t.id)===String(e.awayId)),tH=T.find(t=>String(t.id)===String(e.homeId));if(!tA||!tH)return`<div class="pf-empty">Team stats aren't posted yet.</div>`;
+  const ks=["FG","Field Goal %","3PT","Three Point %","FT","Free Throw %","Rebounds","Offensive Rebounds","Assists","Steals","Blocks","Turnovers","Points in Paint","Fast Break Points","Largest Lead"];
+  const lum=c=>{let x=String(c||"").replace("#","");if(x.length===3)x=x.replace(/./g,"$&$&");const m=x.match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);if(!m)return 1;const[r,g,b]=m.slice(1).map(x=>parseInt(x,16)/255);return .2126*r+.7152*g+.0722*b};
+  const vis=(c,c2)=>lum(c)<.2?(lum(c2)>=.2?c2:"#9aa0a8"):c,[,ca0,ca2]=team(e.away),[,ch0,ch2]=team(e.home),ca=vis(ca0,ca2),ch=vis(ch0,ch2);
+  const num=v=>{const t=String(v||""),f=t.match(/^(\d+)-(\d+)$/);if(f)return+f[2]?f[1]/f[2]:0;const m=t.match(/-?\d+(\.\d+)?/);return m?+m[0]:null};
+  return`<div class="bx-tc" style="--ca:${ca};--ch:${ch}"><div class="bx-tch">${teamTag(e.awayAb,e.away)}<span></span>${teamTag(e.homeAb,e.home)}</div>${ks.filter(k=>tA.stats[k]!=null&&tH.stats[k]!=null).map(k=>{
+    const a=num(tA.stats[k]),h=num(tH.stats[k]),lo=k==="Turnovers",sum=(a||0)+(h||0),wa=sum?Math.round((a||0)/sum*100):50;
+    const ba=a!=null&&h!=null&&(lo?a<h:a>h),bh=a!=null&&h!=null&&(lo?h<a:h>a);
+    return`<div class="bx-tr"><b class="${ba?"w":""}">${esc(tA.stats[k])}</b><span>${esc(k)}</span><b class="${bh?"w":""}">${esc(tH.stats[k])}</b><div class="bx-bar"><i style="width:${wa}%"></i></div></div>`}).join("")}</div>`}
+function boxView(e,G){const side=LV.boxSide||"a";
+  return`${lineScore(e,G)}<div class="seg wide bx-seg">${[["a",ab2(e.awayAb)],["t","Team"],["h",ab2(e.homeAb)]].map(([v,l])=>`<button class="${side===v?"on":""}" data-lvbs="${v}">${esc(l)}</button>`).join("")}</div>
+    ${side==="t"?teamCompare(e,G):boxTable(G,side==="h"?(e.homeId||G.box.homeId):(e.awayId||G.box.awayId),e)}`}
 /* Live game-line model. Start from the pregame closing total and spread (DraftKings), then update with the score,
    tonight's scoring pace and the minutes left. Remaining points and margin are treated as normal:
    full-game spread about 12 points for margin and 19 for total, shrinking with the square root of time left.
@@ -205,7 +232,7 @@ function linesTable(e,G){const o=G.odds,gi=SNAP.findIndex(S=>nick(S.home)===nick
     ${o?moveChart(e.id+"|total",pre?{l:pre.total.line}:null,{lOpen:o.total.open,l:o.total.line}).replace("No movement recorded yet.","No total-line movement recorded yet."):`<div class="lv-nomove">DraftKings has no live game line posted right now (it may be suspended).</div>`}`}
 function renderGame(keep){const el=document.getElementById("lg");if(!el||!LV.open)return;const st0=el.scrollTop,e=LV.sb.find(x=>x.id===LV.open);if(!e)return;const G=gameOf(e.id);
   const[,ca]=team(e.away),[,ch]=team(e.home),wp=G.box&&G.box.winProb;
-  const tabs=[["props","Live props"],["box","Players"],["game","Game"]];
+  const tabs=[["props","Live props"],["box","Box score"],["game","Game"]];
   let body="";
   if(LV.tab==="props"){const all=Object.entries(G.props).filter(([k,mk])=>LIVE_ST.includes(mk.st)||mk.yn);
     const want=LV.stat==="all"?null:LV.stat==="combo"?["Pts+Reb+Ast","Pts+Reb","Pts+Ast","Reb+Ast"]:[LV.stat];
@@ -216,7 +243,7 @@ function renderGame(keep){const el=document.getElementById("lg");if(!el||!LV.ope
       ${!G.propsFetched?`<div class="pf-card pf-load"><i></i><i></i><i></i><span>Loading DraftKings live props…</span></div>`:G.noMarket&&!all.length?`<div class="pf-empty">DraftKings has no live player props posted for this game right now. They often pause during reviews and timeouts and between quarters.</div>`:
       players.length?players.map(P=>`<div class="lv-pl" data-k="${P.a}"><div class="lv-pl-h"><span class="pfa" ${pfAttr({n:P.nm,t:P.tm})}>${avatar(P.nm,P.tm||"","av")}</span><div><b class="pfn" ${pfAttr({n:P.nm,t:P.tm})}>${esc(P.nm)}</b><div class="s">${P.pl&&!P.pl.dnp?`${P.pl.pts} PTS · ${P.pl.reb} REB · ${P.pl.ast} AST · ${P.pl.tpm??0} 3PM · ${Math.round(P.pl.min)} MIN · ${P.pl.pf??0} PF`:"Hasn't played yet"}</div></div></div>
         ${byP[P.a].sort((x,y)=>statRank(x[1].st)-statRank(y[1].st)).map(([k,mk])=>propRow(e.id,k,mk,G.pre&&G.pre[k])).join("")}</div>`).join(""):`<div class="pf-empty">Nothing matches this filter right now.</div>`}`}
-  else if(LV.tab==="box")body=!G.box?`<div class="pf-card pf-load"><i></i><i></i><i></i><span>Loading box score…</span></div>`:`<div class="lv-h">${esc(e.away)}</div>${boxTable(G,e.awayId)}<div class="lv-h">${esc(e.home)}</div>${boxTable(G,e.homeId)}`;
+  else if(LV.tab==="box")body=!G.box?`<div class="pf-card pf-load"><i></i><i></i><i></i><span>Loading box score…</span></div>`:boxView(e,G);
   else{const T=G.box&&G.box.teams||[],tA=T.find(t=>t.id===e.awayId),tH=T.find(t=>t.id===e.homeId),ks=["FG","Field Goal %","3PT","Three Point %","Rebounds","Assists","Turnovers","Fast Break Points","Points in Paint","Largest Lead"];
     body=`<div class="lv-h">Live value</div>${gameValueHTML(e,G)}<div class="lv-h">Line history</div>${linesTable(e,G)}
       ${tA&&tH?`<div class="lv-h">Team stats</div><div class="pf-tw"><table class="pf-log lv-ts"><thead><tr><th>${esc(ab2(e.awayAb))}</th><th></th><th>${esc(ab2(e.homeAb))}</th></tr></thead><tbody>${ks.filter(k=>tA.stats[k]!=null).map(k=>`<tr><td>${esc(tA.stats[k])}</td><td>${esc(k)}</td><td>${esc(tH.stats[k])}</td></tr>`).join("")}</tbody></table></div>`:""}
@@ -241,7 +268,7 @@ function renderGame(keep){const el=document.getElementById("lg");if(!el||!LV.ope
 /* who's on the court now: five per team from the box score and the substitutions in the play-by-play */
 function courtHTML(e,G){const B=G&&G.box,O=B&&B.onCourt;if(!O||!O.teams||e.state==="pre")return"";const byId={};Object.values(B.players||{}).forEach(p=>{if(p&&p.id)byId[String(p.id)]=p});
   const side=(tid,ab)=>{const ids=O.teams[String(tid)]||[];if(!ids.length)return"";const ps=ids.map(id=>byId[id]).filter(Boolean).sort((a,b)=>(b.min||0)-(a.min||0));
-    return`<div class="oc-t"><b class="oc-ab">${esc(ab2(ab))}</b><div class="oc-ps">${ps.map(p=>`<span class="oc-p${p.pf>=5?" foul":""}" ${window.pfAttr?pfAttr({n:p.name,t:p.team}):""}><i>#${esc(p.jersey??"")}</i><b>${esc(p.name.split(" ").slice(-1)[0])}</b><small>${p.pts??0}p ${p.reb??0}r ${p.ast??0}a${p.pf?` · ${p.pf} PF`:""}</small></span>`).join("")}</div></div>`};
+    return`<div class="oc-t"><b class="oc-ab">${esc(ab2(ab))}</b><div class="oc-ps">${ps.map(p=>`<span class="oc-p${p.pf>=5?" foul":""}" ${window.pfAttr?pfAttr({n:p.name,t:p.team}):""}><i>#${esc(p.jersey??"")}</i><b>${esc(lastNm(p.name))}</b><small>${p.pts??0}p ${p.reb??0}r ${p.ast??0}a${p.pf?` · ${p.pf} PF`:""}</small></span>`).join("")}</div></div>`};
   const fin=e.state==="post";
   return`<div class="lv-h">${fin?"Finished the game on the court":"On the court now"}</div><div class="oc">${side(e.awayId||B.awayId,e.awayAb)}${side(e.homeId||B.homeId,e.homeAb)}</div>
     <p class="oc-src">${O.source==="espn"?"From ESPN's live box score.":"From the starting lineups and every substitution in ESPN's play-by-play."} Updates with the score.</p>`}
@@ -269,10 +296,10 @@ function trackLive(ref){const[id,ath,st]=ref.split("|"),G=gameOf(id),mk=G.props[
     spec:{kind:"prop",player:m.name,stat:st,line:mk.l,side},home:e.home,away:e.away,ev2:id,ath});
   saveBets();renderAll();toast(`Tracked live ${side==="o"?"Over":"Under"} ${mk.l} at ${fmtAm(m.price)}`)}
 document.addEventListener("click",e=>{const r=e.target.closest("[data-rpp]");if(!r||!window.Replay||!LV.open)return;if(Replay.play("nba:"+LV.open,r.dataset.rpp)){const s=document.querySelector("#lg .lv-rp");if(s&&s.scrollIntoView)s.scrollIntoView({block:"nearest",behavior:"smooth"})}});
-document.addEventListener("click",e=>{const t=e.target.closest("[data-lvg],[data-lvclose],[data-lvt],[data-lvs],[data-lvv],[data-lvx],[data-lvtrack]");if(!t||e.target.closest("[data-prof]"))return;const d=t.dataset;
+document.addEventListener("click",e=>{const t=e.target.closest("[data-lvg],[data-lvclose],[data-lvt],[data-lvs],[data-lvv],[data-lvx],[data-lvtrack],[data-lvbs]");if(!t||e.target.closest("[data-prof]"))return;const d=t.dataset;
   if(d.lvtrack){e.stopPropagation();trackLive(d.lvtrack);return}
   if(d.lvg){openGame(d.lvg);return}if(d.lvclose){if(history.state&&history.state.sl==="lg")history.back();else hideGame();return}
-  if(d.lvt){LV.tab=d.lvt;renderGame(true);return}if(d.lvs){LV.stat=d.lvs;renderGame(true);return}if(d.lvv){LV.valOnly=!LV.valOnly;renderGame(true);return}
+  if(d.lvbs){LV.boxSide=d.lvbs;renderGame(true);return}if(d.lvt){LV.tab=d.lvt;renderGame(true);return}if(d.lvs){LV.stat=d.lvs;renderGame(true);return}if(d.lvv){LV.valOnly=!LV.valOnly;renderGame(true);return}
   if(d.lvx!=null){LV.exp[d.lvx]=!LV.exp[d.lvx];renderGame(true)}});
 
 /* used by player profiles: this player's live markets, if his game is in progress */
