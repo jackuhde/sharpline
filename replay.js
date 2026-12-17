@@ -21,7 +21,7 @@ const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 /* ---------- script builder ---------- */
 function builder(sport){const S={ok:true,sport,actors:[],ball:[],steps:[],marks:[],arrows:[],dur:0};const A={};
   const api={S,
-    actor(key,o){if(A[key])return A[key];const a={key,label:o.label||"",color:o.color||"#c9a227",team:o.team||null,id:o.id||null,role:o.role||"",path:[{t:0,x:o.x,y:o.y}]};A[key]=a;S.actors.push(a);return a},
+    actor(key,o){if(A[key])return A[key];const a={key,label:o.label||"",full:o.full||null,color:o.color||"#c9a227",team:o.team||null,id:o.id||null,role:o.role||"",path:[{t:0,x:o.x,y:o.y}]};A[key]=a;S.actors.push(a);return a},
     has:k=>!!A[k],
     pos(key,t){return at(A[key].path,t)},
     move(key,t0,t1,x,y){const a=A[key],p=at(a.path,t0);if(a.path[a.path.length-1].t<t0)a.path.push({t:t0,x:p[0],y:p[1]});a.path.push({t:t1,x,y});S.dur=Math.max(S.dur,t1)},
@@ -84,7 +84,7 @@ function nbaBuild(q,ctx){const T=ctx.teams||{},t=q.text,tl=t.toLowerCase(),homeI
   const score=`${T.awayAb||"Away"} ${q.away??"–"}, ${T.homeAb||"Home"} ${q.home??"–"}`,base={text:t,score,period:q.period,clock:q.clock};
   if(CAPTION_N.test(q.type)||CAPTION_N.test(t)){const B=builder("nba");B.step("caption",0);return B.done({kind:"caption",court:{type:"full"},caption:{title:q.type||"Play",...base}})}
   const offTeam=q.teamId||null,isHome=offTeam===homeId,side=sideFor(isHome,q.period||1),r=rim(side),dir=inward(side);
-  const P=(i,re)=>{const id=q.parts[i];const n=nameOf(ctx,id,t,re);return{id:id||null,label:last(n.short||n.name),team:n.teamId||null}};
+  const P=(i,re)=>{const id=q.parts[i];const n=nameOf(ctx,id,t,re);return{id:id||null,label:last(n.short||n.name),full:n.name||null,team:n.teamId||null}};
   const B=builder("nba");B.S.side=side;
   const ft=/free throw/i.test(q.type)||/free throw/.test(tl);
   /* ---- shots ---- */
@@ -95,19 +95,19 @@ function nbaBuild(q,ctx){const T=ctx.teams||{},t=q.text,tl=t.toLowerCase(),homeI
     let t0=0;
     if(assisted){const as=P(1,/\((.+?) assists\)/),ps=passerSpot(spot,side,hash(q.id+"p"));
       const catchAt=close?[spot[0]+dir*(/alley/.test(tl)?3:6),clamp(spot[1]+(spot[1]<25?4:-4),1,49)]:spot;
-      B.actor("sh",{label:sh.label,color:col(shTeam),team:shTeam,id:sh.id,role:"shooter",x:close?catchAt[0]+dir*6:spot[0]+dir*2,y:close?catchAt[1]:spot[1]});
-      B.actor("as",{label:as.label,color:col(shTeam),team:shTeam,id:as.id,role:"assister",x:ps[0],y:ps[1]});B.hold("as",0);
+      B.actor("sh",{label:sh.label,full:sh.full,color:col(shTeam),team:shTeam,id:sh.id,role:"shooter",x:close?catchAt[0]+dir*6:spot[0]+dir*2,y:close?catchAt[1]:spot[1]});
+      B.actor("as",{label:as.label,full:as.full,color:col(shTeam),team:shTeam,id:as.id,role:"assister",x:ps[0],y:ps[1]});B.hold("as",0);
       B.move("sh",0,.8,catchAt[0],catchAt[1]);B.step("pass",.5,{actor:"as",to:"sh"});B.fly(.5,1.1,catchAt[0],catchAt[1],/alley/.test(tl)?5:1.5,6);B.hold("sh",1.1);B.step("catch",1.1,{actor:"sh"});
       B.arrow("pass",[ps,catchAt]);t0=1.25;if(close){B.move("sh",1.15,1.55,spot[0],spot[1]);t0=1.55}}
     else{const drive=close,startD=drive?18:7,seed=hash(q.id+"d"),st=onCourt([spot[0]+dir*startD*Math.cos(seed-.5)+(drive?0:dir*2),spot[1]+(drive?(seed-.5)*14:(seed<.5?-5:5))]);
-      B.actor("sh",{label:sh.label,color:col(shTeam),team:shTeam,id:sh.id,role:"shooter",x:st[0],y:st[1]});B.hold("sh",0);B.step(drive?"drive":"dribble",0,{actor:"sh"});
+      B.actor("sh",{label:sh.label,full:sh.full,color:col(shTeam),team:shTeam,id:sh.id,role:"shooter",x:st[0],y:st[1]});B.hold("sh",0);B.step(drive?"drive":"dribble",0,{actor:"sh"});
       const dt=drive?1.4:1.2;B.move("sh",.1,dt,spot[0],spot[1]);B.arrow(drive?"run":"dribble",[st,spot]);t0=dt+.05}
     B.step("shoot",t0,{actor:"sh",x:spot[0],y:spot[1],three,from:spot0.from});
     const d=hyp(spot,r),air=clamp(.55+d*.025,.5,1.3),peak=close?3:clamp(4+d*.2,5,11);
     B.arrow("shot",[spot,r]);
     if(blocked){const bl=P(1,/^(.+?) blocks/),blT=other(shTeam),mid=[spot[0]+(r[0]-spot[0])*.22,spot[1]+(r[1]-spot[1])*.22];
       const bs=[mid[0]+(r[0]-spot[0])*.12+(spot[1]<25?2.5:-2.5)*.2,mid[1]+(spot[1]<25?2.6:-2.6)];
-      B.actor("bl",{label:bl.label,color:col(blT),team:blT,id:bl.id,role:"blocker",x:clamp(bs[0]+dir*2,1,93),y:clamp(bs[1],1,49)});B.move("bl",t0-.4,t0+.2,bs[0],bs[1]);
+      B.actor("bl",{label:bl.label,full:bl.full,color:col(blT),team:blT,id:bl.id,role:"blocker",x:clamp(bs[0]+dir*2,1,93),y:clamp(bs[1],1,49)});B.move("bl",t0-.4,t0+.2,bs[0],bs[1]);
       B.fly(t0,t0+.25,mid[0],mid[1],1,8.5);B.step("block",t0+.25,{actor:"bl"});const away=onCourt([mid[0]-dir*6,mid[1]+(mid[1]<25?-9:9)]);
       B.fly(t0+.25,t0+.85,away[0],away[1],1.5,0);B.mark("block",t0+.25,t0+1.2,mid[0],mid[1],"Blocked");
       reboundAfter(B,ctx,q,t0+.85,away,side,col)}
@@ -118,7 +118,7 @@ function nbaBuild(q,ctx){const T=ctx.teams||{},t=q.text,tl=t.toLowerCase(),homeI
     return finish(B,{kind:"shot",made,assisted,blocked,three,spotFrom:spot0.from,shotSpot:spot,rim:r,caption:{title:`${made?"Made":"Missed"} ${three?"three":val===1?"free throw":"shot"}`,...base}})}
   /* ---- free throws ---- */
   if(ft&&/makes|misses/.test(tl)){const sh=P(0,/^(.+?) (?:makes|misses)/),shT=offTeam||sh.team,line=[r[0]+dir*NBA.FT,25],made=/makes/.test(tl);B.S.court={type:"half",side};
-    B.actor("sh",{label:sh.label,color:col(shT),team:shT,id:sh.id,role:"shooter",x:line[0]+dir*.5,y:25});B.hold("sh",0);B.step("free throw",.6,{actor:"sh"});B.arrow("shot",[line,r]);
+    B.actor("sh",{label:sh.label,full:sh.full,color:col(shT),team:shT,id:sh.id,role:"shooter",x:line[0]+dir*.5,y:25});B.hold("sh",0);B.step("free throw",.6,{actor:"sh"});B.arrow("shot",[line,r]);
     B.fly(.7,1.6,r[0],r[1],6,10);if(made){B.fly(1.6,1.95,r[0],r[1],0,1);B.step("make",1.6,{points:1});B.mark("make",1.6,2.9,r[0],r[1],"+1")}
     else{const bounce=onCourt([r[0]+dir*4,25+(hash(q.id)-.5)*8]);B.step("miss",1.6);B.fly(1.6,2.1,bounce[0],bounce[1],3,1);B.mark("miss",1.6,2.6,r[0],r[1],"Miss");reboundAfter(B,ctx,q,2.1,bounce,side,col)}
     return finish(B,{kind:"freeThrow",made,caption:{title:`Free throw ${made?"made":"missed"}`,...base}})}
@@ -126,15 +126,15 @@ function nbaBuild(q,ctx){const T=ctx.teams||{},t=q.text,tl=t.toLowerCase(),homeI
   if(/rebound/i.test(q.type)){B.S.court={type:"half",side:sideFor(!isHome,q.period||1)};const rr=rim(B.S.court.side),dd=inward(B.S.court.side);
     const spot=validC(q.coord)?onCourt(fromC(q.coord,B.S.court.side)):onCourt([rr[0]+dd*4,25]);const re=P(0,/^(.+?) (?:offensive|defensive)/);
     B.place(0,rr[0],rr[1]);B.fly(0,.5,spot[0],spot[1],3,1);B.step("miss",0);
-    if(re.id){const st=onCourt([spot[0]+dd*6,spot[1]+(spot[1]<25?5:-5)]);B.actor("re",{label:re.label,color:col(offTeam),team:offTeam,id:re.id,role:"rebounder",x:st[0],y:st[1]});B.move("re",0,.55,spot[0]+dd*1.2,spot[1]);B.hold("re",.55);B.step("rebound",.55,{actor:"re"})}
+    if(re.id){const st=onCourt([spot[0]+dd*6,spot[1]+(spot[1]<25?5:-5)]);B.actor("re",{label:re.label,full:re.full,color:col(offTeam),team:offTeam,id:re.id,role:"rebounder",x:st[0],y:st[1]});B.move("re",0,.55,spot[0]+dd*1.2,spot[1]);B.hold("re",.55);B.step("rebound",.55,{actor:"re"})}
     else B.place(.6,spot[0],spot[1]);
     return finish(B,{kind:"rebound",caption:{title:/offensive/i.test(q.type)?"Offensive rebound":"Defensive rebound",...base}})}
   /* ---- turnovers and steals ---- */
   if(/turnover/i.test(q.type)||/turnover|steals\)/.test(tl)){const h=P(0,/^(.+?) (?:bad pass|lost ball|traveling|offensive|turnover)/),hT=offTeam||h.team;
     const spot=validC(q.coord)?onCourt(fromC(q.coord,side)):onCourt([r[0]+dir*24,25+(hash(q.id)-.5)*20]);
-    B.actor("h",{label:h.label,color:col(hT),team:hT,id:h.id,role:"handler",x:clamp(spot[0]+dir*4,1,93),y:spot[1]});B.hold("h",0);B.move("h",0,.7,spot[0],spot[1]);
+    B.actor("h",{label:h.label,full:h.full,color:col(hT),team:hT,id:h.id,role:"handler",x:clamp(spot[0]+dir*4,1,93),y:spot[1]});B.hold("h",0);B.move("h",0,.7,spot[0],spot[1]);
     if(/steals\)/.test(tl)){const s=P(1,/\((.+?) steals\)/),sT=other(hT),lat=spot[1]<25?1:-1,sp0=onCourt([spot[0]+dir*1.5,spot[1]+lat*5.5]),grab=onCourt([spot[0]+dir*.5,spot[1]+lat*2.8]);
-      B.actor("st",{label:s.label,color:col(sT),team:sT,id:s.id,role:"stealer",x:sp0[0],y:sp0[1]});B.move("st",.2,.8,grab[0],grab[1]);B.fly(.8,.95,grab[0],grab[1],.5,4);B.hold("st",.95);B.step("steal",.9,{actor:"st"});
+      B.actor("st",{label:s.label,full:s.full,color:col(sT),team:sT,id:s.id,role:"stealer",x:sp0[0],y:sp0[1]});B.move("st",.2,.8,grab[0],grab[1]);B.fly(.8,.95,grab[0],grab[1],.5,4);B.hold("st",.95);B.step("steal",.9,{actor:"st"});
       /* the stealer heads the other way (toward midcourt and the other basket); the handler chases a step behind */
       const go=onCourt([grab[0]+dir*18,grab[1]]);B.move("st",1,2.4,go[0],go[1]);B.move("h",1.1,2.4,go[0]-dir*4.5,clamp(go[1]-lat*3,1,49));B.arrow("run",[grab,go]);B.mark("steal",.9,2,grab[0],grab[1],"Steal");
       B.S.court={type:"full",side};return finish(B,{kind:"steal",caption:{title:"Steal",...base}})}
@@ -144,20 +144,20 @@ function nbaBuild(q,ctx){const T=ctx.teams||{},t=q.text,tl=t.toLowerCase(),homeI
   /* ---- fouls ---- */
   if(/foul|charge/i.test(q.type)||/ foul| charge/.test(tl)){const f=P(0,/^(.+?) (?:shooting|personal|loose|offensive|take|flagrant|away)/),fT=offTeam||f.team;
     const spot=validC(q.coord)?onCourt(fromC(q.coord,side)):onCourt([r[0]+dir*10,25]);B.S.court={type:"half",side};
-    B.actor("f",{label:f.label,color:col(fT),team:fT,id:f.id,role:"fouler",x:clamp(spot[0]+dir*3,1,93),y:spot[1]});B.move("f",0,.7,spot[0],spot[1]);B.step("foul",.8,{actor:"f"});B.mark("foul",.8,2.2,spot[0],spot[1],"Foul");
+    B.actor("f",{label:f.label,full:f.full,color:col(fT),team:fT,id:f.id,role:"fouler",x:clamp(spot[0]+dir*3,1,93),y:spot[1]});B.move("f",0,.7,spot[0],spot[1]);B.step("foul",.8,{actor:"f"});B.mark("foul",.8,2.2,spot[0],spot[1],"Foul");
     return finish(B,{kind:"foul",caption:{title:q.type||"Foul",...base}})}
   /* ---- jump ball ---- */
   if(/jump ?ball/i.test(q.type)&&q.parts.length>=2){const a=P(0),b=P(1),g=q.parts[2]?P(2,/\((.+?) gains possession\)/):null;B.S.court={type:"full"};
-    B.actor("j1",{label:a.label,color:"#c9a227",id:a.id,role:"jumper",x:45.5,y:25});B.actor("j2",{label:b.label,color:"#e8e8e8",id:b.id,role:"jumper",x:48.5,y:25});
+    B.actor("j1",{label:a.label,full:a.full,color:"#c9a227",id:a.id,role:"jumper",x:45.5,y:25});B.actor("j2",{label:b.label,full:b.full,color:"#e8e8e8",id:b.id,role:"jumper",x:48.5,y:25});
     B.place(0,47,25);B.fly(0,.7,47,25,6,9);B.step("jump",.3);
-    if(g&&g.id){const gp=[47+(hash(q.id)<.5?-7:7),31];B.actor("g",{label:g.label,color:"#c9a227",id:g.id,role:"gainer",x:gp[0],y:gp[1]+4});B.move("g",.3,1,gp[0],gp[1]);B.fly(.7,1.2,gp[0],gp[1],2,4);B.hold("g",1.2);B.step("catch",1.2,{actor:"g"})}
+    if(g&&g.id){const gp=[47+(hash(q.id)<.5?-7:7),31];B.actor("g",{label:g.label,full:g.full,color:"#c9a227",id:g.id,role:"gainer",x:gp[0],y:gp[1]+4});B.move("g",.3,1,gp[0],gp[1]);B.fly(.7,1.2,gp[0],gp[1],2,4);B.hold("g",1.2);B.step("catch",1.2,{actor:"g"})}
     return finish(B,{kind:"jumpball",caption:{title:"Jump ball",...base}})}
   return{ok:false,text:t}}
 /* the rebound after a miss: the next play's rebounder grabs the ball where it bounced */
 function reboundAfter(B,ctx,q,t,spot,side,col){const n=ctx.next?normN(ctx.next):null;if(!n||!/rebound/i.test(n.type))return;
   const id=n.parts[0];if(!id){B.place(t+.1,spot[0],spot[1]);return}const P=nameOf(ctx,id,n.text,/^(.+?) (?:offensive|defensive)/),dir=inward(side);
   let st=onCourt([spot[0]+dir*5,spot[1]+(spot[1]<25?6:-6)]);const grab=onCourt([spot[0]+dir*1.3,spot[1]]);
-  B.actor("re",{label:last(P.short||P.name),color:col(n.teamId),team:n.teamId,id,role:"rebounder",x:st[0],y:st[1]});B.move("re",t-.5,t,grab[0],grab[1]);B.fly(t,t+.15,grab[0],grab[1],.4,4);B.hold("re",t+.15);B.step("rebound",t+.15,{actor:"re",id});B.S.rebounder=id}
+  B.actor("re",{label:last(P.short||P.name),full:P.name||null,color:col(n.teamId),team:n.teamId,id,role:"rebounder",x:st[0],y:st[1]});B.move("re",t-.5,t,grab[0],grab[1]);B.fly(t,t+.15,grab[0],grab[1],.4,4);B.hold("re",t+.15);B.step("rebound",t+.15,{actor:"re",id});B.S.rebounder=id}
 /* keep players apart (never two in one spot) and on the court, then close the script */
 function finish(B,extra){const S=B.S,min=S.sport==="nba"?2.6:1.6,end=S.dur+1;
   /* sampled over time: when two players come too close, the later-listed one steps aside at that moment */
@@ -210,36 +210,36 @@ function nflBuild(q,ctx){const T=ctx.teams||{},t=q.text,homeId=String(T.homeId||
   /* ---- kickoff ---- */
   if(/kickoff/i.test(q.type)||/ kicks \d+ yards? from/.test(t)){const kTeam=q.off&&q.endTeam&&q.off!==q.endTeam?q.off:(q.endTeam===homeId?awayId:homeId),kd=kTeam===homeId?1:-1;
     const kicker=grab(t,rx("^")),kx=los;let land=spot((t.match(/ to ([A-Z]{2,3} \d+|50)/)||[])[1]);if(land==null)land=/end zone/.test(tl)?(kd>0?105:-5):clamp(kx+kd*(+(t.match(/kicks (\d+) yards/)||[0,60])[1]),-8,108);
-    B.actor("k",{label:short(kicker),color:col(kTeam),team:kTeam,role:"kicker",x:kx-kd*5,y:MID});B.move("k",0,.5,kx-kd*.8,MID);B.place(0,kx,MID);B.step("kick",.5,{actor:"k"});B.fly(.5,2.2,land,MID,14,0);B.arrow("kick",[[kx,MID],[land,MID]]);
+    B.actor("k",{label:short(kicker),full:kicker,color:col(kTeam),team:kTeam,role:"kicker",x:kx-kd*5,y:MID});B.move("k",0,.5,kx-kd*.8,MID);B.place(0,kx,MID);B.step("kick",.5,{actor:"k"});B.fly(.5,2.2,land,MID,14,0);B.arrow("kick",[[kx,MID],[land,MID]]);
     const ret=grab(t,rx("\\. ")),rT=kTeam===homeId?awayId:homeId;
     if(/touchback/.test(tl)||!ret){B.step(/touchback/.test(tl)?"touchback":"down",2.2);return close(3.2,MID,"kickoff",{caption:{title:/touchback/.test(tl)?"Kickoff, touchback":"Kickoff",...base}})}
-    B.actor("r",{label:short(ret),color:col(rT),team:rT,role:"returner",x:land+kd*2,y:MID-3});B.move("r",1.4,2.2,land,MID);B.hold("r",2.2);B.step("catch",2.2,{actor:"r"});B.step("return",2.3,{actor:"r"});
+    B.actor("r",{label:short(ret),full:ret,color:col(rT),team:rT,role:"returner",x:land+kd*2,y:MID-3});B.move("r",1.4,2.2,land,MID);B.hold("r",2.2);B.step("catch",2.2,{actor:"r"});B.step("return",2.3,{actor:"r"});
     B.move("r",2.3,4.3,endX,MID+(hash(q.id)-.5)*12);B.arrow("run",[[land,MID],[endX,MID]]);const tk=grab(t,rx("\\("));if(tk)tackler(B,tk,col(kTeam),kTeam,4.3,-kd);
     return close(4.5,null,"kickoff",{caption:{title:"Kickoff return",...base}})}
   /* ---- punt ---- */
-  if(/punt/i.test(q.type)||/ punts \d+/.test(t)){const pn=grab(t,rx("^(?:\\(.*?\\) )?")),px=los-dir*14;B.actor("p",{label:short(pn),color:col(off),team:off,role:"punter",x:px,y:MID});B.place(0,los,MID);B.step("snap",.2);B.fly(.2,.7,px+dir*.8,MID,1,1);B.hold("p",.7);
+  if(/punt/i.test(q.type)||/ punts \d+/.test(t)){const pn=grab(t,rx("^(?:\\(.*?\\) )?")),px=los-dir*14;B.actor("p",{label:short(pn),full:pn,color:col(off),team:off,role:"punter",x:px,y:MID});B.place(0,los,MID);B.step("snap",.2);B.fly(.2,.7,px+dir*.8,MID,1,1);B.hold("p",.7);
     let land=spot((t.match(/punts \d+ yards? to ([A-Z]{2,3} \d+|50)/)||[])[1]);if(land==null)land=/to end zone/.test(tl)?(dir>0?104:-4):clamp(los+dir*(+(t.match(/punts (\d+)/)||[0,40])[1]),-8,108);
     B.step("kick",1.1,{actor:"p"});B.fly(1.1,3,land,MID+(hash(q.id)-.5)*14,16,0);B.arrow("kick",[[px,MID],[land,MID]]);
     const ret=grab(t,rx("(?:Center-[A-Za-z.' -]+?[.,] )")),fair=/fair catch/.test(tl),rT=off===homeId?awayId:homeId;
-    if(ret&&!/touchback|downed|out of bounds/.test(tl)){B.actor("r",{label:short(ret),color:col(rT),team:rT,role:"returner",x:land-dir*3,y:MID});const ly=RP0(B,3);B.move("r",2,3,ly[0],ly[1]);B.hold("r",3);B.step(fair?"fair catch":"catch",3,{actor:"r"});
+    if(ret&&!/touchback|downed|out of bounds/.test(tl)){B.actor("r",{label:short(ret),full:ret,color:col(rT),team:rT,role:"returner",x:land-dir*3,y:MID});const ly=RP0(B,3);B.move("r",2,3,ly[0],ly[1]);B.hold("r",3);B.step(fair?"fair catch":"catch",3,{actor:"r"});
       if(!fair){B.step("return",3.1);B.move("r",3.1,4.7,endX,clamp(ly[1]+(hash(q.id+"r")-.5)*10,2,51));B.arrow("run",[[land,ly[1]],[endX,ly[1]]]);const tk=grab(t,rx("\\("));if(tk)tackler(B,tk,col(off),off,4.7,dir);return close(4.9,null,"punt",{caption:{title:"Punt return",...base}})}
       return close(3.6,ly[1],"punt",{caption:{title:"Punt, fair catch",...base}})}
     B.step(/touchback/.test(tl)?"touchback":/out of bounds/.test(tl)?"out of bounds":"downed",3);return close(3.8,null,"punt",{caption:{title:/touchback/.test(tl)?"Punt, touchback":/out of bounds/.test(tl)?"Punt, out of bounds":"Punt, downed",...base}})}
   /* ---- field goal or extra point on its own ---- */
   /* touchdown plays end with "extra point is GOOD": that belongs to the touchdown, not here */
   if(/field goal|extra point/i.test(q.type)||(/^\s*[A-Z][\w'.-]+ \d+ yard field goal/.test(t))){const kk=grab(t,rx("^(?: )?")),hx=los-dir*7,good=/is good/i.test(t)&&!/no good/i.test(t),posts=dir>0?110:-10;
-    B.actor("k",{label:short(kk),color:col(off),team:off,role:"kicker",x:hx-dir*3,y:MID-2});B.place(0,los,MID);B.step("snap",.2);B.fly(.2,.6,hx,MID,.5,0);B.step("hold",.6);B.move("k",.3,.8,hx-dir*1.6,MID-1.2);B.step("kick",.85,{actor:"k"});
+    B.actor("k",{label:short(kk),full:kk,color:col(off),team:off,role:"kicker",x:hx-dir*3,y:MID-2});B.place(0,los,MID);B.step("snap",.2);B.fly(.2,.6,hx,MID,.5,0);B.step("hold",.6);B.move("k",.3,.8,hx-dir*1.6,MID-1.2);B.step("kick",.85,{actor:"k"});
     const wide=/wide right/i.test(t)?-dir:/wide left/i.test(t)?dir:0,blocked=/blocked/i.test(t),short_=/short/i.test(t);
     const tgt=blocked?[hx+dir*3,MID]:short_?[posts-dir*12,MID]:[posts,MID+(good?0:wide*5)];B.fly(.85,2.4,tgt[0],tgt[1],blocked?1:14,good?10:0);B.arrow("kick",[[hx,MID],tgt]);
     B.step(good?"good":"no good",2.4);B.mark(good?"good":"miss",2.4,3.6,posts,MID,good?"Good":"No good");return close(3.8,MID,"fieldGoal",{good,caption:{title:`${/extra point/i.test(q.type)?"Extra point":"Field goal"} ${good?"good":"no good"}`,...base}})}
   /* ---- passes, sacks, scrambles, kneels ---- */
   const pm=t.match(/pass (incomplete )?(short|deep) (left|middle|right)/i),qbN=grab(t,rx("^(?:\\(.*?\\) )?",STOP));
   if(/sacked/.test(tl)||/ scrambles /.test(" "+tl+" ")||/kneels|spiked/.test(tl)||pm||/ pass /.test(" "+tl+" ")){
-    const shotgun=/shotgun/i.test(t),qx=los-dir*(shotgun?5:1);B.actor("qb",{label:short(qbN),color:col(off),team:off,role:"passer",x:los-dir*(shotgun?4.6:.8),y:MID});B.place(0,los,MID);B.step("snap",.2);B.fly(.2,.5,qx,MID,.6,1);B.hold("qb",.5);
+    const shotgun=/shotgun/i.test(t),qx=los-dir*(shotgun?5:1);B.actor("qb",{label:short(qbN),full:qbN,color:col(off),team:off,role:"passer",x:los-dir*(shotgun?4.6:.8),y:MID});B.place(0,los,MID);B.step("snap",.2);B.fly(.2,.5,qx,MID,.6,1);B.hold("qb",.5);
     if(/kneels/.test(tl)){B.step("kneel",.7,{actor:"qb"});return close(1.6,MID,"kneel",{caption:{title:"Kneel",...base}})}
     if(/spiked/.test(tl)){B.step("spike",.7,{actor:"qb"});B.fly(.7,.9,qx+dir*.5,MID,.3,0);return close(1.6,MID,"spike",{caption:{title:"Spike",...base}})}
     const deep=pm&&/deep/i.test(pm[2]),drop=qx-dir*(deep?5:2.5);B.step("drop",.55,{actor:"qb"});B.move("qb",.55,1.3,drop,MID);
-    if(/sacked/.test(tl)){const sk=grab(t,rx("\\(",STOP))||grab(t,rx("\\[")),saf=/safety/i.test(t);B.actor("d",{label:short(sk),color:col(def),team:def,role:"sacker",x:los+dir*2,y:MID+6});
+    if(/sacked/.test(tl)){const sk=grab(t,rx("\\(",STOP))||grab(t,rx("\\[")),saf=/safety/i.test(t);B.actor("d",{label:short(sk),full:sk,color:col(def),team:def,role:"sacker",x:los+dir*2,y:MID+6});
       B.move("d",.9,2.1,endX+dir*1.7,MID+1);B.move("qb",1.4,2.1,endX,MID);B.step("sack",2.1,{actor:"d"});B.mark(saf?"safety":"sack",2.1,3.4,endX,MID,saf?"Safety":"Sack");B.arrow("run",[[drop,MID],[endX,MID]]);
       return close(2.4,MID,saf?"safety":"sack",{caption:{title:saf?"Safety":"Sack",...base}})}
     if(/scrambles/.test(tl)&&!pm){B.step("scramble",1.4,{actor:"qb"});const ly=/right/.test(tl)?MID-dir*14:/left/.test(tl)?MID+dir*14:MID;B.move("qb",1.4,3.2,endX,ly);B.arrow("run",[[drop,MID],[endX,ly]]);
@@ -251,8 +251,8 @@ function nflBuild(q,ctx){const T=ctx.teams||{},t=q.text,homeId=String(T.homeId||
     let cx=los+dir*air;const ip=intc?spot((t.match(/INTERCEPTED by .*? at ([A-Z]{2,3} \d+|50)/)||[])[1]):null;if(ip!=null)cx=ip;
     if(!inc&&!intc&&(endX-cx)*dir<0)cx=endX;cx=clamp(cx,-9,109);
     B.step("throw",1.5,{actor:"qb",depth:deep?"deep":"short",lane:pm[3].toLowerCase()});B.fly(1.5,1.5+(deep?1.3:.8),cx,lane,deep?9:4,1);B.arrow("throw",[[drop,MID],[cx,lane]]);const tc=1.5+(deep?1.3:.8);
-    if(recN){B.actor("wr",{label:short(recN),color:col(off),team:off,role:"receiver",x:los+dir*1,y:lane+(lane>MID?2:-2)});B.move("wr",.2,tc,cx,lane)}
-    if(intc){const dn=grab(t,rx("INTERCEPTED by "));B.actor("d",{label:short(dn),color:col(def),team:def,role:"interceptor",x:cx+dir*4,y:lane+(lane>MID?-4:4)});B.move("d",.6,tc,cx+dir*.4,lane+(lane>MID?-2.6:2.6));
+    if(recN){B.actor("wr",{label:short(recN),full:recN,color:col(off),team:off,role:"receiver",x:los+dir*1,y:lane+(lane>MID?2:-2)});B.move("wr",.2,tc,cx,lane)}
+    if(intc){const dn=grab(t,rx("INTERCEPTED by "));B.actor("d",{label:short(dn),full:dn,color:col(def),team:def,role:"interceptor",x:cx+dir*4,y:lane+(lane>MID?-4:4)});B.move("d",.6,tc,cx+dir*.4,lane+(lane>MID?-2.6:2.6));
       B.hold("d",tc);B.step("intercept",tc,{actor:"d"});B.mark("int",tc,tc+1.4,cx,lane,"Interception");B.step("return",tc+.1,{actor:"d"});B.move("d",tc+.1,tc+1.9,endX,clamp(lane+(hash(q.id)-.5)*10,2,51));
       if(B.has("wr"))B.move("wr",tc+.2,tc+1.9,endX-dir*2.2,clamp(lane+3,2,51));B.arrow("run",[[cx,lane],[endX,lane]]);return close(tc+2.1,null,"interception",{caption:{title:"Interception",...base}})}
     if(inc){const lx=cx-dir*1.5;B.fly(tc,tc+.4,lx,lane,.5,0);B.step("incomplete",tc+.3);B.mark("inc",tc+.3,tc+1.5,lx,lane,"Incomplete");return close(tc+1.4,MID,"incomplete",{caption:{title:"Incomplete pass",...base}})}
@@ -264,13 +264,13 @@ function nflBuild(q,ctx){const T=ctx.teams||{},t=q.text,homeId=String(T.homeId||
   /* ---- runs (and fumbles on runs) ---- */
   const gap=t.match(/ (left end|right end|left tackle|right tackle|left guard|right guard|up the middle|middle|rushed|left|right) /i);
   if(gap||/rush/i.test(q.type)){const rb=grab(t,rx("^(?:\\(.*?\\) )?")),g=(gap?gap[1]:"middle").toLowerCase(),lane=MID+dir*({"left end":12,"left tackle":5,"left guard":2.5,"left":7,"up the middle":0,"middle":0,"right guard":-2.5,"right tackle":-5,"right end":-12,"right":-7,"rushed":0}[g]||0);
-    const qx=los-dir*1;B.actor("qb0",{label:"",color:col(off),team:off,role:"snap",x:qx,y:MID});B.actor("rb",{label:short(rb),color:col(off),team:off,role:"rusher",x:los-dir*6,y:MID-1.5});
+    const qx=los-dir*1;B.actor("qb0",{label:"",color:col(off),team:off,role:"snap",x:qx,y:MID});B.actor("rb",{label:short(rb),full:rb,color:col(off),team:off,role:"rusher",x:los-dir*6,y:MID-1.5});
     B.place(0,los,MID);B.step("snap",.2);B.fly(.2,.45,qx,MID,.4,1);B.hold("qb0",.45);B.move("rb",.3,.9,qx-dir*1.8,MID+1.6);B.step("handoff",.9,{actor:"rb"});B.hold("rb",.95);
     const fum=/fumbles/i.test(t),tdx=/touchdown/i.test(t);
     if(fum){const fx=spot((t.match(/FUMBLES.*?(?:touched |forced |)at ([A-Z]{2,3} \d+|50)/i)||[])[1])??spot((t.match(/ to ([A-Z]{2,3} \d+|50) for/)||[])[1])??los+dir*2;
       const rec=t.match(/recovered by ([A-Z]{2,3})-(.+?) at ([A-Z]{2,3} \d+|50)/i),rx_=rec?spot(rec[3]):fx,rTeam=rec?(rec[1]===T.homeAb?homeId:awayId):off;
       B.move("rb",.95,2.2,fx,lane);B.step("fumble",2.2,{actor:"rb"});B.fly(2.2,2.7,rx_,lane+3,1.5,0);B.mark("fumble",2.2,3.4,fx,lane,"Fumble");
-      if(rec){const rn=rec[2],me=rTeam===off&&short(rn)===short(rb);if(!me){B.actor("rc",{label:short(rn),color:col(rTeam),team:rTeam,role:"recoverer",x:rx_+dir*3,y:lane+6});B.move("rc",2.2,2.8,rx_,lane+3);B.hold("rc",2.8)}else{B.move("rb",2.3,2.8,rx_,lane+3);B.hold("rb",2.8)}
+      if(rec){const rn=rec[2],me=rTeam===off&&short(rn)===short(rb);if(!me){B.actor("rc",{label:short(rn),full:rn,color:col(rTeam),team:rTeam,role:"recoverer",x:rx_+dir*3,y:lane+6});B.move("rc",2.2,2.8,rx_,lane+3);B.hold("rc",2.8)}else{B.move("rb",2.3,2.8,rx_,lane+3);B.hold("rb",2.8)}
         B.step("recover",2.8,{team:rTeam});if(endX!==rx_){const k=me?"rb":"rc";B.move(k,2.9,3.6,endX,lane+3)}}
       B.arrow("run",[[los,lane],[fx,lane]]);return close(3.8,lane+3,"fumble",{recoveredBy:rTeam,caption:{title:rTeam===off?"Fumble, recovered by the offense":"Fumble, defense recovers",...base}})}
     const rt=.95+clamp(Math.abs(endX-los)*.07,.6,2.6);B.step("run",1,{actor:"rb",gap:g});B.move("rb",.95,rt,endX,lane);B.arrow("run",[[los-dir*3,MID],[los,lane],[endX,lane]]);

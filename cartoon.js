@@ -526,7 +526,7 @@ function drawField(g,c,S,o){const sp="nfl",T=S.teams||{},p=(x,y,z)=>side.project
 
 /* ======================= one frame ======================= */
 const QUAL={level:0};C.quality=QUAL;
-function drawFrame(g,W,H,S,t,o){o=o||{};const pr=o.dpr||1,lite=(o.quality!=null?o.quality:QUAL.level)>=1;g.setTransform(pr,0,0,pr,0,0);if(g.clearRect)g.clearRect(0,0,W,H);
+function drawFrame(g,W,H,S,t,o){o=o||{};TAGS.length=0;const pr=o.dpr||1,lite=(o.quality!=null?o.quality:QUAL.level)>=1;g.setTransform(pr,0,0,pr,0,0);if(g.clearRect)g.clearRect(0,0,W,H);
   /* o.reserve: pixels kept free at the bottom for the scorebug; the scene is framed above them */
   const sp=S.sport==="nfl"?"nfl":"nba",res=o.reserve||0,c=camAt(S,t,W,H-res),Q=SPORT[sp];if(res)c.near=H-res-2;g.fillStyle="#0b0906";g.fillRect(0,0,W,H);crowd(g,W,H,0,c.back,sp,lite);
   if(sp==="nba")drawCourt(g,c,{lite,S});else drawField(g,c,S,{lite});
@@ -580,8 +580,15 @@ function drawActor(g,c,S,x,t,u0,lite){const sp=S.sport,a=x.a,q=x.q,u=u0*q[2],f=f
   const blink=(t+hash(a.key)%400/100)%3.7<.12,bob=x.st.clip==="run"||x.st.clip==="carry"||x.st.clip==="dribble"?Math.sin(x.st.ph*Math.PI*4)*.015:0;
   const r=drawCharacter(g,q[0],q[1],u,x.pose,{face:f,faceKey:faceKey(S,a),color:a.color,sport:sp,facing:x.st.face,expr:exprAt(S,a,t),look,blink,bob,number:a.jersey,lite,headScale:MAIN.has(a.role)?1.18:1,t,clip:x.st.clip});x.hands=r;
   /* name tag above the head */
-  const tag=(a.label||"")+(a.jersey?" #"+a.jersey:"");if(tag){g.font=`800 ${Math.max(9,Math.min(13,u*.085))}px Archivo, system-ui, sans-serif`;g.textAlign="center";g.textBaseline="bottom";const w=(g.measureText?g.measureText(tag).width:tag.length*6)+8,hh=Math.max(12,Math.min(17,u*.12));
-    g.fillStyle="rgba(0,0,0,.65)";g.fillRect(r.head[0]-w/2,r.head[1]-hh-2,w,hh);g.fillStyle="#f2efe6";g.fillText(tag,r.head[0],r.head[1]-3);x.tag=[r.head[0]-w/2,r.head[1]-hh-2,w,hh]}}
+  const tag=tagName(a);if(tag){g.font=`800 ${Math.max(9,Math.min(13,u*.085))}px Archivo, system-ui, sans-serif`;g.textAlign="center";g.textBaseline="bottom";const w=(g.measureText?g.measureText(tag).width:tag.length*6)+8,hh=Math.max(12,Math.min(17,u*.12));
+    /* a tag that would cover one already drawn this frame moves up above it */
+    let ty=r.head[1];const hit=y=>TAGS.some(q=>r.head[0]-w/2<q[0]+q[2]+2&&r.head[0]+w/2>q[0]-2&&y-hh-2<q[1]+q[3]+1&&y-2>q[1]-1);for(let i=0;i<4&&hit(ty);i++)ty=Math.min(...TAGS.filter(q=>r.head[0]-w/2<q[0]+q[2]+2&&r.head[0]+w/2>q[0]-2).map(q=>q[1]))-1;
+    g.fillStyle="rgba(0,0,0,.65)";g.fillRect(r.head[0]-w/2,ty-hh-2,w,hh);g.fillStyle="#f2efe6";g.fillText(tag,r.head[0],ty-3);x.tag=[r.head[0]-w/2,ty-hh-2,w,hh];TAGS.push(x.tag)}}
+const TAGS=[];
+/* name tags: first initial, last name, number: "A. Caruso, #9" (NFL play-by-play gives "J.Burrow": "J. Burrow") */
+function tagName(a){const lab=String(a.label||"").trim();if(!lab)return"";let n=lab;const f=String(a.full||"").trim();
+  const m=(f||lab).match(/^([A-Z])[A-Za-z'\-]?\.\s*(.+)$/);if(m)n=m[1]+". "+m[2];else if(f&&/\s/.test(f)){const w=f.split(/\s+/);n=w[0][0].toUpperCase()+". "+w.slice(1).join(" ")}
+  return n+(a.jersey?", #"+a.jersey:"")}C.tagName=tagName;
 function faceKey(S,a){return S.sport==="nba"?(a.id?C.keyNba(a.id):"nba:"+a.label):C.keyNfl(a.team,a.label)}
 C.faceKeyOf=faceKey;
 /* the ball: in the holder's hand (bouncing on a dribble), or flying from the hand that released it to its target */
