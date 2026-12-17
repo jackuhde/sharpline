@@ -169,8 +169,11 @@ SB.draw=function(g,W,H,st,t,S,o){o=o||{};if(!st||!st.home)return null;const L=la
 SB.scoreAt=(st,S,t)=>{const T=SB.times(S,st),o={};for(const s of ["away","home"]){const tm=st[s],after=st.scoring&&st.scoring.side===s&&T.score!=null&&t>=T.score;o[s]=after?(tm.post??tm.pre):(tm.pre??tm.post)}return o};
 SB.bannerAt=(st,S,t)=>{const T=SB.times(S,st);let s=null;for(const b of banners(st,T)){const u=(t-b.t)/.95;if(u>=0&&u<=1)s=b.text}return s};
 /* a still bar on a live game's card: canvas sized to its box, live state from the scoreboard */
-SB.paintStatic=function(cv,st){if(!cv||!cv.getContext||!st)return;const w=cv.clientWidth||cv.parentNode&&cv.parentNode.clientWidth||320,h=Math.round(w*.13),dpr=Math.min(3,(typeof devicePixelRatio!=="undefined"&&devicePixelRatio)||1);
-  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+"px";cv.style.height=h+"px";const g=cv.getContext("2d");if(!g)return;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+/* a card painted while its tab is hidden has no width yet: keep the canvas at 100% and paint again once it has a size */
+SB.paintStatic=function(cv,st){if(!cv||!cv.getContext||!st)return;cv.style.width="100%";cv._sbst=st;
+  if(!cv._sbro&&typeof ResizeObserver!=="undefined"){cv._sbro=new ResizeObserver(()=>{const W=Math.round(cv.clientWidth);if(W&&W!==cv._sbw)SB.paintStatic(cv,cv._sbst)});cv._sbro.observe(cv)}
+  const w=Math.round(cv.clientWidth);if(!w)return;cv._sbw=w;const h=Math.round(w*.13),dpr=Math.min(3,(typeof devicePixelRatio!=="undefined"&&devicePixelRatio)||1);
+  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.height=h+"px";const g=cv.getContext("2d");if(!g)return;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
   /* halftime and breaks: ESPN's clock reads 0.0, so the period block says HALF or END 2ND instead */
   const d=String(st.detail||"");if(/half/i.test(d)){st={...st,periodText:"HALF",clock:""}}else if(/^end/i.test(d)){st={...st,periodText:"END "+(st.periodText||""),clock:""}}
   SB.draw(g,w,h,st,null,null,{h:Math.round(h*.86),pad:Math.round(h*.04),fr:[.31,.31,.2,.18]})};
