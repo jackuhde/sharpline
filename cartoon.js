@@ -38,6 +38,9 @@ C.PARTS=PARTS;
 const SLIDE={hairLen:"Hair length",beardDensity:"Beard density",browThick:"Eyebrow thickness"};C.SLIDE=SLIDE;
 const LABELS={beardColor:"Beard color",hightop:"high-top",baldstubble:"bald, stubble",curlytop:"curly top",beardLong:"long beard",chinstrap:"chin strap",soulpatch:"soul patch",skin:"Skin tone",shape:"Face shape",hair:"Hair",hairColor:"Hair color",facial:"Facial hair",brows:"Eyebrows",eyes:"Eyes",accessory:"Accessory"};
 function genFace(key){key=String(key||"x");const f={};Object.keys(PARTS).forEach(k=>f[k]=pick(key,PARTS[k],k));
+  /* random faces (background players, anyone without photos) use everyday cuts and mostly dark hair: the showy styles and
+     colors stay in the editor */
+  f.hair=pick(key,["buzz","fade","taper","waves","twists","curly","braids","cornrows","locs","afro","bald","shaggy"],"hair");f.hairColor=pick(key,["#151110","#151110","#151110","#3a2416","#3a2416","#6b4423","#a0642f"],"hairColor");
   /* mostly no accessory, mostly no beard: a varied but believable bench */
   if(hash(key+"acc")%10<6)f.accessory="none";if(hash(key+"fac")%10<5)f.facial="none";
   f.hairLen=.3+(hash(key+"len")%50)/100;f.beardDensity=.6+(hash(key+"bd")%40)/100;f.browThick=.35+(hash(key+"bt")%40)/100;f.beardColor="same";return f}
