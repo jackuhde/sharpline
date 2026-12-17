@@ -73,20 +73,26 @@ const lookFor=key=>{const L=lookIn(LOOKS,key),O=lookIn(OVR,key);if(!L&&!O)return
 C.lookFor=lookFor;
 const HAIRFAM={bald:["bald","baldstubble"],short:["buzz","fade","taper","waves","flattop","receding","hightop"],textured:["twists","curly","curlytop","cornrows"],long:["locs","braids","long","ponytail","manbun","shaggy"]};C.HAIRFAM=HAIRFAM;
 const LONGHAIR=["long","locs","braids","manbun","afro","ponytail","shaggy"];
+const STEER={bald:["bald","baldstubble"],short:["buzz","fade","taper","waves"],textured:["twists","curly","curlytop"],long:["long"]};
 function withLook(f,key){const L=lookFor(key);if(!L)return f;const o={...f},ok=k=>PARTS[k].includes(L[k]);
   if(isHex(L.skin)||ok("skin"))o.skin=L.skin;if(isHex(L.hairColor)||ok("hairColor"))o.hairColor=L.hairColor;
+  /* no hair color from the photos (a bald player): a dark brown, not a random gray, blond or red that would also color his beard */
+  else o.hairColor="#2a1e17";
   /* hair: the detected style, else a style from the detected family, else a short style (never made-up long hair) */
   if(ok("hair"))o.hair=L.hair;
-  else if(HAIRFAM[L.hairFam])o.hair=pick(key,HAIRFAM[L.hairFam],"hairfam");
-  else{if(o.hair==="bald"||o.hair==="baldstubble")o.hair=pick(key,["buzz","fade","waves","curly"],"hair2");
-    if(LONGHAIR.includes(o.hair))o.hair=pick(key,lum(o.skin)>.55?["buzz","fade","curly","flattop"]:["buzz","fade","waves","twists","curly"],"hair3")}
+  /* a family only (the exact style wasn't clear): the plain, common cuts of that family, never a flat-top, high-top or mohawk */
+  else if(HAIRFAM[L.hairFam])o.hair=pick(key,STEER[L.hairFam],"hairfam");
+  /* nothing known: a plain everyday cut, not a showy or unusual one the photos never suggested */
+  else{if(["bald","baldstubble","receding","flattop","hightop","mohawk","shaggy","curlytop"].includes(o.hair))o.hair=pick(key,lum(o.skin)>.55?["buzz","fade","taper"]:["buzz","fade","waves","taper"],"hair2");
+    if(LONGHAIR.includes(o.hair)||["flattop","hightop","mohawk"].includes(o.hair))o.hair=pick(key,lum(o.skin)>.55?["buzz","fade","taper","curly"]:["buzz","fade","waves","twists","curly"],"hair3")}
   /* facial hair only when the photos showed it */
   o.facial=ok("facial")?L.facial:"none";
   ["shape","eyes","brows"].forEach(k=>{if(ok(k))o[k]=L[k]});
   /* accessories you can see in a photo (headband, goggles) only when detected; sleeves and mouthguards stay generated */
   if(ok("accessory"))o.accessory=L.accessory;else if(o.accessory==="headband"||o.accessory==="goggles")o.accessory="none";
   Object.keys(SLIDE).forEach(k=>{const v=+L[k];if(L[k]!=null&&isFinite(v))o[k]=clamp(v,0,1)});
-  if(isHex(L.beardColor))o.beardColor=L.beardColor;
+  if(isHex(L.beardColor)){const b=L.beardColor.slice(1).match(/../g).map(h=>parseInt(h,16)),gray=Math.max(...b)-Math.min(...b)<22&&lum(L.beardColor)>.2;
+    if(!gray&&lum(L.beardColor)<lum(o.skin)-.15)o.beardColor=L.beardColor}
   return o}
 function faceFor(key){const e=store.get()[key];return e?clean(e):withLook(genFace(key),key)}
 C.defaultFace=key=>withLook(genFace(key),key);
@@ -172,7 +178,7 @@ function drawHeadBase(g,f,o){o=o||{};const sk=f.skin,hc=f.hairColor,lw=o.lw||.09
 function drawFacial(g,f,lw,lite){const F=f.facial;if(!F||F==="none")return;const bc=isHex(f.beardColor)?f.beardColor:(f.hair==="bald"||f.hair==="baldstubble")?shade(f.hairColor,-.1):f.hairColor,d=clamp(f.beardDensity!=null?f.beardDensity:.8,.15,1);
   const dots=(n,y0,y1,xw,a)=>{if(lite)return;g.fillStyle=bc;g.globalAlpha=a*d;for(let i=0;i<n;i++){const u=(hash(i+"bx")%1000)/1000,v=(hash(i+"by")%1000)/1000,x=(u*2-1)*xw,y=y0+v*(y1-y0);if(x*x/(xw*xw)+((y-.5)*(y-.5))/.6>1.1)continue;g.fillRect(x,y,.04,.04)}g.globalAlpha=1};
   const mus=()=>{g.fillStyle=bc;g.globalAlpha=.55+d*.45;g.beginPath();g.moveTo(-.36,.52);g.quadraticCurveTo(-.2,.36,0,.43);g.quadraticCurveTo(.2,.36,.36,.52);g.quadraticCurveTo(.15,.47,0,.5);g.quadraticCurveTo(-.15,.47,-.36,.52);g.fill();g.globalAlpha=1;stroke(g,lw*.45)};
-  if(F==="stubble"){dots(220,.18,1.02,.82,.55);return}
+  if(F==="stubble"){if(!lite){g.fillStyle=bc;g.globalAlpha=.16+d*.12;g.beginPath();g.moveTo(-.86,.15);g.quadraticCurveTo(-.78,.98,0,1.04);g.quadraticCurveTo(.78,.98,.86,.15);g.quadraticCurveTo(.5,.62,0,.66);g.quadraticCurveTo(-.5,.62,-.86,.15);g.fill();g.globalAlpha=1}g.save();const bc0=bc;g.restore();(()=>{if(lite)return;g.fillStyle=shade(bc0,-.35);g.globalAlpha=.75*d;for(let i=0;i<170;i++){const u=(hash(i+"bx")%1000)/1000,v=(hash(i+"by")%1000)/1000,x=(u*2-1)*.8,y=.3+v*.72;if(x*x/.64+((y-.5)*(y-.5))/.6>1.1||(y<.62&&Math.abs(x)<.45))continue;g.fillRect(x,y,.035,.035)}g.globalAlpha=1})();return}
   if(F==="chinstrap"){g.strokeStyle=bc;g.globalAlpha=.6+d*.4;g.lineWidth=.12;g.lineCap="round";g.beginPath();g.moveTo(-.92,.05);g.quadraticCurveTo(-.78,.98,0,1.06);g.quadraticCurveTo(.78,.98,.92,.05);g.stroke();g.globalAlpha=1;return}
   if(F==="beard"||F==="beardLong"){const lo=F==="beardLong"?1.5:1.12;g.fillStyle=bc;g.globalAlpha=.45+d*.55;g.beginPath();g.moveTo(-.88,.1);g.quadraticCurveTo(-.86,lo-.05,0,lo);g.quadraticCurveTo(.86,lo-.05,.88,.1);g.quadraticCurveTo(.5,.66,0,.64);g.quadraticCurveTo(-.5,.66,-.88,.1);g.fill();g.globalAlpha=1;stroke(g,lw*.6);
     if(!lite){g.strokeStyle=shade(bc,.28);g.lineWidth=.03;for(let x=-.6;x<=.61;x+=.2){g.beginPath();g.moveTo(x,.72);g.quadraticCurveTo(x*1.05,(.72+lo)/2,x*.7,lo-.08);g.stroke()}}mus();return}

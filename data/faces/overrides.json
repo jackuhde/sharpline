@@ -1,1 +1,161 @@
-{"note":"Hand fixes for cartoon faces. Fields: any of hair, facial, shape, eyes, brows, accessory (Cartoon PARTS), skin, hairColor, beardColor (hex), hairLen, beardDensity, browThick (0 to 1). Keys starting with _ are notes. Applied over looks.json; a user's own face edits still win.","players":{}}
+{
+ "note": "Hand fixes for cartoon faces. Fields: any of hair, facial, shape, eyes, brows, accessory (Cartoon PARTS), skin, hairColor, beardColor (hex), hairLen, beardDensity, browThick (0 to 1). Keys starting with _ are notes. Applied over looks.json; a user's own face edits still win.",
+ "players": {
+  "nba:4431678": {
+   "_n": "Tyrese Maxey",
+   "_todo": "check on the review page: hair unsure, facial hair 0.89"
+  },
+  "nba:3934672": {
+   "_n": "Jalen Brunson",
+   "_todo": "check on the review page: hair unsure, facial hair 0.97"
+  },
+  "nba:4433627": {
+   "_n": "Keyonte George",
+   "_todo": "check on the review page: hair unsure, facial hair 0.61"
+  },
+  "nba:4397002": {
+   "_n": "Ayo Dosunmu",
+   "_todo": "check on the review page: hair unsure, facial hair 0.66"
+  },
+  "nba:5142620": {
+   "_n": "Darius Acuff Jr.",
+   "_todo": "check on the review page: hair unsure, facial hair 0.56"
+  },
+  "nba:5124612": {
+   "_n": "VJ Edgecombe",
+   "_todo": "check on the review page: hair unsure, facial hair unsure"
+  },
+  "nba:4277905": {
+   "_n": "Trae Young",
+   "_todo": "check on the review page: hair unsure, facial hair 0.94"
+  },
+  "nba:4431671": {
+   "_n": "Jaden McDaniels",
+   "_todo": "check on the review page: hair unsure, facial hair 0.64"
+  },
+  "nba:4845367": {
+   "_n": "Stephon Castle",
+   "_todo": "check on the review page: hair unsure, facial hair 0.84"
+  },
+  "nba:3064514": {
+   "_n": "Julius Randle",
+   "_todo": "check on the review page: hair unsure, facial hair unsure"
+  },
+  "nba:4065648": {
+   "_n": "Jayson Tatum",
+   "_todo": "check on the review page: hair unsure, facial hair 1.0"
+  },
+  "nba:3908809": {
+   "_n": "Donovan Mitchell",
+   "_todo": "check on the review page: hair unsure, facial hair 0.99"
+  },
+  "nba:5104157": {
+   "_n": "Victor Wembanyama",
+   "_todo": "check on the review page: hair unsure, facial hair 0.56"
+  },
+  "nba:5041955": {
+   "_n": "Darryn Peterson",
+   "_todo": "check on the review page: hair unsure, facial hair unsure"
+  },
+  "nba:4684740": {
+   "_n": "Amen Thompson",
+   "_todo": "check on the review page: hair unsure, facial hair 0.67"
+  },
+  "nba:4066261": {
+   "_n": "Bam Adebayo",
+   "_todo": "check on the review page: hair unsure, facial hair 0.99"
+  },
+  "nba:4873138": {
+   "_n": "Ace Bailey",
+   "_todo": "check on the review page: hair unsure, facial hair 0.79"
+  },
+  "nba:4278073": {
+   "_n": "Shai Gilgeous-Alexander",
+   "_todo": "check on the review page: hair unsure, facial hair 0.94"
+  },
+  "nba:5144091": {
+   "_n": "Jeremiah Fears",
+   "_todo": "check on the review page: hair unsure, facial hair unsure"
+  },
+  "nba:4395630": {
+   "_n": "Devin Vassell",
+   "_todo": "check on the review page: hair 0.5, facial hair unsure"
+  },
+  "nba:4566434": {
+   "_n": "Franz Wagner",
+   "_todo": "check on the review page: hair unsure, facial hair 0.57"
+  },
+  "nba:4431736": {
+   "_n": "Toumani Camara",
+   "_todo": "check on the review page: hair unsure, facial hair 0.98"
+  },
+  "nba:4278104": {
+   "_n": "Michael Porter Jr.",
+   "_todo": "check on the review page: hair unsure, facial hair 0.57"
+  },
+  "nba:3992": {
+   "_n": "James Harden",
+   "_todo": "check on the review page: hair unsure, facial hair 1.0"
+  },
+  "nba:4869342": {
+   "_n": "Dyson Daniels",
+   "_todo": "check on the review page: hair unsure, facial hair unsure"
+  },
+  "nba:5175737": {
+   "_n": "Yaxel Lendeborg",
+   "_todo": "check on the review page: hair unsure, facial hair unsure"
+  },
+  "nba:5041939": {
+   "_n": "Cooper Flagg",
+   "_todo": "check on the review page: hair 0.62, facial hair 0.56"
+  },
+  "nba:4395725": {
+   "_n": "Tyler Herro",
+   "_todo": "check on the review page: hair unsure, facial hair 0.57"
+  },
+  "nba:6583": {
+   "_n": "Anthony Davis",
+   "_todo": "check on the review page: hair unsure, facial hair 1.0"
+  },
+  "nba:3078576": {
+   "_n": "Derrick White",
+   "_todo": "check on the review page: hair 0.58, facial hair 1.0"
+  },
+  "nba:4278039": {
+   "_n": "Nickeil Alexander-Walker",
+   "_todo": "check on the review page: hair unsure, facial hair 0.98"
+  },
+  "nba:4683021": {
+   "_n": "Deni Avdija",
+   "_todo": "check on the review page: hair unsure, facial hair 0.96"
+  },
+  "nba:4066320": {
+   "_n": "Desmond Bane",
+   "_todo": "check on the review page: hair 0.73, facial hair 0.58"
+  },
+  "nba:5107199": {
+   "_n": "Daniss Jenkins",
+   "_todo": "check on the review page: hair unsure, facial hair unsure"
+  },
+  "nba:4592479": {
+   "_n": "Julian Champagnie",
+   "_todo": "check on the review page: hair 0.52, facial hair 1.0"
+  },
+  "nba:4396907": {
+   "_n": "Darius Garland",
+   "_todo": "check on the review page: hair unsure, facial hair 0.57"
+  },
+  "nba:4684272": {
+   "_n": "Ja'Kobe Walter",
+   "_todo": "check on the review page: hair unsure, facial hair 0.83"
+  },
+  "nba:4396971": {
+   "_n": "Naz Reid",
+   "_todo": "check on the review page: hair unsure, facial hair 0.89"
+  },
+  "nba:4431680": {
+   "_n": "Onyeka Okongwu",
+   "_todo": "check on the review page: hair 0.84, facial hair unsure"
+  }
+ }
+}
