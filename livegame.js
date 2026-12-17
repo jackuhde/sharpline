@@ -173,15 +173,18 @@ function lineScore(e,G){const L=G.box.lines||{},a=L.away||[],h=L.home||[],n=Math
   return`<div class="bx-ls"><table><thead><tr><th></th>${Array.from({length:n},(_,i)=>`<th class="${i===cur?"cur":""}">${per(i)}</th>`).join("")}<th class="t">T</th></tr></thead><tbody>${row(e.awayAb,e.away,a,e.awayScore,aw)}${row(e.homeAb,e.home,h,e.homeScore,hw)}</tbody></table></div>`}
 function boxTable(G,teamId,e){const all=Object.values(G.box.players).filter(p=>String(p.teamId)===String(teamId));
   const on=new Set(((G.box.onCourt&&G.box.onCourt.teams)||{})[String(teamId)]||[]),live=e&&e.state==="in";
-  const played=all.filter(p=>!p.dnp),st=played.filter(p=>p.starter).sort((a,b)=>b.min-a.min),bn=played.filter(p=>!p.starter).sort((a,b)=>b.min-a.min),dnp=all.filter(p=>p.dnp);
+  const played=all.filter(p=>!p.dnp),dnp=all.filter(p=>p.dnp),byMin=(a,b)=>(b.starter-a.starter)||(b.min-a.min);
+  /* during a game the five on the floor come first (from ESPN's live box score or the substitutions); after it, starters and bench */
+  const split=live&&on.size>=1,first=split?all.filter(p=>on.has(String(p.id))).sort((a,b)=>b.min-a.min):played.filter(p=>p.starter).sort((a,b)=>b.min-a.min),
+    rest=split?played.filter(p=>!on.has(String(p.id))).sort(byMin):played.filter(p=>!p.starter).sort((a,b)=>b.min-a.min);
   const lead={};["pts","reb","ast"].forEach(k=>{const m=Math.max(0,...played.map(p=>p[k]||0));if(m>0)lead[k]=m});
   const cell=(p,k)=>{const v=p[k];if(k==="min")return Math.round(v||0);if(k==="pm")return v==null?"–":(+v>0?"+"+(+v):v);return v??"–"};
   const cls=(p,k)=>[lead[k]&&p[k]===lead[k]?"ld":"",k==="pf"&&(p.pf||0)>=5?"neg":"",k==="pm"&&p.pm!=null?(+p.pm>0?"pos":+p.pm<0?"ngm":""):""].filter(Boolean).join(" ");
-  const nm=p=>{const s=p.short||p.name;return`<span class="pfn" ${pfAttr({n:p.name})}><b>${esc(s)}</b>${p.pos?`<em>, ${esc(p.pos)}</em>`:""}${live&&on.has(String(p.id))?`<i class="bx-on" title="On the court"></i>`:""}</span>`};
+  const nm=p=>{const s=p.short||p.name;return`<span class="pfn" ${pfAttr({n:p.name})}><b>${esc(s)}</b>${p.pos?`<em>, ${esc(p.pos)}</em>`:""}</span>`};
   const sec=(t,ps)=>ps.length?`<tr class="bx-sec"><th>${t}</th>${BXC.map(c=>`<th>${c[0]}</th>`).join("")}</tr>${ps.map(p=>`<tr><td>${nm(p)}</td>${BXC.map(([,k])=>`<td class="${cls(p,k)}">${cell(p,k)}</td>`).join("")}</tr>`).join("")}`:"";
-  return`<div class="bx-tw"><table class="bx">${sec("Starters",st)}${sec("Bench",bn)}</table></div>
+  return`<div class="bx-tw"><table class="bx">${sec(split?`<i class="bx-on"></i>On the court`:"Starters",first)}${sec("Bench",rest)}</table></div>
     ${dnp.length?`<p class="bx-dnp"><b>Did not play:</b> ${dnp.map(p=>esc(p.short||p.name)).join(", ")}</p>`:""}
-    ${live&&on.size?`<p class="bx-key"><i class="bx-on"></i> on the court now</p>`:""}`}
+    ${split&&G.box.onCourt.source!=="espn"?`<p class="bx-key">Who's on the court comes from the starting lineups and every substitution in ESPN's play-by-play.</p>`:""}`}
 function teamCompare(e,G){const T=G.box.teams||[],tA=T.find(t=>String(t.id)===String(e.awayId)),tH=T.find(t=>String(t.id)===String(e.homeId));if(!tA||!tH)return`<div class="pf-empty">Team stats aren't posted yet.</div>`;
   const ks=["FG","Field Goal %","3PT","Three Point %","FT","Free Throw %","Rebounds","Offensive Rebounds","Assists","Steals","Blocks","Turnovers","Points in Paint","Fast Break Points","Largest Lead"];
   const lum=c=>{let x=String(c||"").replace("#","");if(x.length===3)x=x.replace(/./g,"$&$&");const m=x.match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);if(!m)return 1;const[r,g,b]=m.slice(1).map(x=>parseInt(x,16)/255);return .2126*r+.7152*g+.0722*b};
@@ -255,10 +258,9 @@ function renderGame(keep){const el=document.getElementById("lg");if(!el||!LV.ope
     feed:`${feedBar()}${staleNote(G)}`,
     /* play replays (replay.js): the slot stays put across refreshes; mountReplay() moves the game's player into it */
     rp:window.Replay&&G.box&&G.box.plays&&G.box.plays.length?`<div class="lv-h">Replay</div><div class="lv-rp"></div>`:"",
-    court:courtHTML(e,G),
-    tabs:`<div class="seg wide lv-tabs">${tabs.map(([v,l])=>`<button class="${LV.tab===v?"on":""}" data-lvt="${v}">${l}</button>`).join("")}</div>`,
+    tabs:`<div class="lv-h">Box score</div>`,
     body,
-    foot:`<p class="pf-foot">Live markets are DraftKings in-game lines via ESPN. "Projected final" is Sharpline's model: current stats plus his usual per-minute production over the minutes he's expected to play from here. Movement is only what this phone recorded while open.</p>`};
+    foot:`<p class="pf-foot">Box score and play-by-play from ESPN, updated with the score.</p>`};
   /* patch only the pieces that changed, so taps and scroll position survive the 20-second refreshes */
   const sig=e.id+"|"+LV.tab;
   if(!keep||el._sig!==sig||!el.querySelector(".pf-in")){el.innerHTML=`<div class="pf-in">${Object.keys(parts).map(k=>`<div data-part="${k}">${parts[k]}</div>`).join("")}</div>`;el._sig=sig;el._parts={...parts};mountReplay(e,G,ca,ch);return}
@@ -286,7 +288,7 @@ function patchKeyed(box,html){const t=document.createElement("div");t.innerHTML=
   /* avatars carry a fresh SVG id on every render, so ignore those ids when deciding what changed */
   const sig=h=>h.replace(/\bj\d+\b/g,"j");nw.forEach((n,i)=>{if(sig(n.outerHTML)!==sig(old[i].outerHTML))old[i].replaceWith(n)})}
 function render(){renderList();paintTracker();if(LV.open)renderGame(true);if(window.PF&&PF.open)renderProfile(true)}
-function openGame(id){lastGame="";LV.justOpened=id;const g0=document.getElementById("lg");if(g0)g0._sig="";LV.open=id;LV.tab="props";const el=document.getElementById("lg");el.classList.add("on");el.scrollTop=0;document.body.classList.add("pf-lock");
+function openGame(id){lastGame="";LV.justOpened=id;const g0=document.getElementById("lg");if(g0)g0._sig="";LV.open=id;LV.tab="box";const el=document.getElementById("lg");el.classList.add("on");el.scrollTop=0;document.body.classList.add("pf-lock");
   history.pushState({sl:"lg"},"");renderGame();poll(true)}
 function hideGame(){if(window.Replay)Replay.stopAll("nba");LV.open=null;const el=document.getElementById("lg");el.classList.add("out");if(!(window.PF&&PF.open))document.body.classList.remove("pf-lock");setTimeout(()=>{el.classList.remove("on","out");el.innerHTML=""},260)}
 window.addEventListener("popstate",()=>{if(LV.open&&!(history.state&&history.state.sl==="lg")&&!(window.PF&&PF.open))hideGame()});
