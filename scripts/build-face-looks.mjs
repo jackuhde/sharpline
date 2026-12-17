@@ -160,7 +160,9 @@ async function photo(url,src,headers){const key=crypto.createHash("md5").update(
 /* families let a likely-but-unsure hairstyle still steer the cartoon's own pick */
 export const FAM={bald:["bald","baldstubble"],short:["buzz","fade","taper","waves","flattop","receding","hightop","mohawk"],textured:["twists","curly","curlytop","afro","cornrows"],long:["locs","braids","long","ponytail","manbun","shaggy"]};
 export const LONG=new Set(["long","locs","braids","ponytail","manbun","afro","shaggy"]);
-export const TH={hair:.45,hairWithin:.5,hairFam:.62,facial:.42,facialNone:.42,headband:.85,goggles:.8,geo:.25};
+export const TH={hair:.45,hairWithin:.5,hairFam:.62,facial:.42,facialNone:.42,headband:.95,goggles:.9,geo:.25};
+/* styles the model over-calls (checked by hand against known players): they need a clearer lead, else just the family */
+export const STRICT={cornrows:.62,braids:.62,twists:.62,receding:.75,flattop:.6,mohawk:.7,hightop:.6};
 const LEN={bald:0,baldstubble:.05,buzz:.12,fade:.18,taper:.22,waves:.2,receding:.2,flattop:.3,hightop:.45,mohawk:.4,cornrows:.35,curly:.35,curlytop:.4,twists:.45,afro:.6,shaggy:.65,manbun:.75,ponytail:.8,braids:.85,locs:.9,long:.9};
 function vote(photos,g){const tot=photos.reduce((a,x)=>a+x.w,0);if(!tot)return null;const acc={};let lead=null;
   photos.forEach(x=>{const s=x.r.clip[g];Object.entries(s).forEach(([l,v])=>acc[l]=(acc[l]||0)+v*x.w/tot)});
@@ -190,11 +192,12 @@ export function decide(pl,photos,Q){const o={},c={},why={};if(!photos.length)ret
   const inFam=FAM[fBest[0]].map(l=>[l,photos.reduce((a,x)=>a+(x.r.clip.hair[l]||0)*x.w,0)/tot]).sort((a,b)=>b[1]-a[1]),styleShare=inFam[0][1]/Math.max(1e-6,fBest[1]);
   const agreeS=photos.reduce((a,x)=>{const s=FAM[fBest[0]].map(l=>[l,x.r.clip.hair[l]||0]).sort((p,q)=>q[1]-p[1])[0][0];return a+(s===inFam[0][0]?x.w:0)},0)/tot;
   H.label=inFam[0][0];H.conf=+(fBest[1]*styleShare*(photos.length>1?.6+.4*agreeS:.85)).toFixed(3);H.within=+styleShare.toFixed(3);
-  const hairOK=H.conf>=TH.hair&&H.within>=TH.hairWithin&&longOK(H.label);
+  const hairOK=H.conf>=(STRICT[H.label]||TH.hair)&&H.within>=TH.hairWithin&&longOK(H.label);
   if(!hairOK&&fBest[0]==="long"&&hang<Math.max(.12,Q.hang||0))fBest[1]=0;
   if(hairOK){o.hair=H.label;c.hair=H.conf}else if(fBest[1]>=TH.hairFam){o.hairFam=fBest[0];c.hairFam=+fBest[1].toFixed(3)}
   const bald=o.hair?FAM.bald.includes(o.hair):o.hairFam==="bald";
-  if(!bald){const hc=wcol(photos.filter(x=>x.r.m.hairRgb&&x.r.m.hairCover>.3),m=>m.hairRgb);if(hc){o.hairColor=hex(hc);c.hairColor=.7}}
+  if(!bald){let hc=wcol(photos.filter(x=>x.r.m.hairRgb&&x.r.m.hairCover>.3),m=>m.hairRgb);if(hc){const mx=Math.max(...hc),mn=Math.min(...hc),L=lumc(hc)/255;
+      /* a dull mid-gray is lighting on dark hair, not gray hair */if(mx-mn<22&&L>.22&&L<.62)hc=hc.map(v=>v*.35);o.hairColor=hex(hc);c.hairColor=.7}}
   if(o.hair||o.hairFam){const ls=o.hair?[o.hair]:FAM[o.hairFam];o.hairLen=+(ls.reduce((a,l)=>a+LEN[l],0)/ls.length).toFixed(2)}
   /* facial hair: CLIP and the jaw check (darker or busier than the cheeks) must agree, so a shadow is never a beard */
   const jd=wavg(photos,m=>m.jawDark),jt=wavg(photos,m=>m.jawTex),sd=wavg(photos,m=>m.sideDark),ld=wavg(photos,m=>m.lipDark);why.jaw={jawDark:jd,jawTex:jt,sideDark:sd,lipDark:ld};
@@ -204,14 +207,17 @@ export function decide(pl,photos,Q){const o={},c={},why={};if(!photos.length)ret
   const fac={};photos.forEach(x=>Object.entries(x.r.clip.facial).forEach(([l,v])=>fac[l]=(fac[l]||0)+v*x.w/tot));const pNone=fac.none||0;
   const types=Object.entries(fac).filter(([l])=>l!=="none").sort((a,b)=>b[1]-a[1]),share=types.length?types[0][1]/Math.max(1e-6,1-pNone):0;
   if(pxBeard&&!(pNone>.5)){/* the type: the model's pick when it stands out, else by how dark and full the jaw is */
-    const lab=share>=.4?types[0][0]:(jd!=null&&jd<.42?"beard":jd!=null&&jd<.55?"chinstrap":"stubble");const cf=+((1-pNone)*Math.min(1,.55+strength*.5)).toFixed(3);
+    let lab=share>=.4?types[0][0]:(jd!=null&&jd<.42?"beard":jd!=null&&jd<.55?"chinstrap":"stubble");
+    /* a long beard needs a clear call and a very dark, full jaw; a dark jaw the model calls a chinstrap is a beard */
+    if(lab==="beardLong"&&!(share>=.55&&strength>=.95&&jd!=null&&jd<.4))lab="beard";if(lab==="chinstrap"&&jd!=null&&jd<.4)lab="beard";const cf=+((1-pNone)*Math.min(1,.55+strength*.5)).toFixed(3);
     if(cf>=TH.facial&&(lab!=="mustache"||pxStache)){o.facial=lab;c.facial=cf;
       o.beardDensity=+Math.max(.35,Math.min(1,.35+strength*.65)).toFixed(2);const br=wcol(photos,m=>m.beardRgb);if(br&&o.hairColor&&dist(br,[...o.hairColor.slice(1).match(/../g).map(h=>parseInt(h,16))])>60)o.beardColor=hex(br)}}
   else if(pxClean||pNone>.5){const cf=+Math.min(1,(pxClean?.45:0)+pNone*.6+(pxBeard?0:.1)).toFixed(3);if(cf>=TH.facialNone&&!pxBeard){o.facial="none";c.facial=cf}}
   why.facial={...F,pNone:+pNone.toFixed(3),typeShare:+share.toFixed(3),strength:+strength.toFixed(3)};
   why.facialPx={beard:pxBeard,stache:pxStache,clean:pxClean};
-  const espnHB=(photos.find(x=>x.src==="espn")||{r:{clip:{headband:{yes:1}}}}).r.clip.headband.yes;
-  if(HB.label==="yes"&&HB.conf>=TH.headband&&espnHB>=.8){o.accessory="headband";c.accessory=HB.conf}else if(GG.label==="yes"&&GG.conf>=TH.goggles){o.accessory="goggles";c.accessory=GG.conf}
+  /* a headband only when every studio photo shows one (the model reads hairlines and lighting as headbands) */
+  const espnHB=Math.min(...photos.filter(x=>x.src!=="wikipedia").map(x=>x.r.clip.headband.yes),1);
+  if(HB.label==="yes"&&HB.conf>=TH.headband&&espnHB>=.9){o.accessory="headband";c.accessory=HB.conf}else if(GG.label==="yes"&&GG.conf>=TH.goggles){o.accessory="goggles";c.accessory=GG.conf}
   /* geometry from the landmarks (front-facing studio photos are the most reliable) */
   const geo=photos.filter(x=>x.src!=="wikipedia"),G=geo.length?geo:photos,fr=wavg(G,m=>m.faceRatio),jw=wavg(G,m=>m.jaw),ea=wavg(G,m=>m.eyeAR),ba=wavg(G,m=>m.browArch),bs=wavg(G,m=>m.browSlope),bt=wavg(G,m=>m.browThick);
   const band=(v,lo,hi)=>v==null||lo==null||hi==null?0:Math.min(1,Math.abs(v-(v<lo?lo:hi))/Math.max(1e-4,hi-lo));
