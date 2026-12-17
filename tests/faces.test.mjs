@@ -16,6 +16,7 @@ function badFields(L){const bad=[];for(const[k,v]of Object.entries(L)){if(k[0]==
     else if(k==="famPick"){if(!P.hair.includes(v)||!Object.values(C.HAIRFAM).some(f=>f.includes(v)&&(!L.hairFam||C.HAIRFAM[L.hairFam].includes(v))))bad.push(k)}
     else if(["skin","hairColor","beardColor"].includes(k)){if(!isHex(v)&&!(P[k]||[]).includes(v))bad.push(k)}
     else if(["hairLen","beardDensity","browThick"].includes(k)){if(!(typeof v==="number"&&v>=0&&v<=1))bad.push(k)}
+    else if(k==="calm"){if(typeof v!=="boolean")bad.push(k)}
     else bad.push(k)}return bad}
 const lb=Object.entries(LK.looks||{}).map(([k,L])=>[k,badFields(L)]).filter(x=>x[1].length);
 t("looks.json: every trait is a valid cartoon option",!lb.length,lb.slice(0,5));

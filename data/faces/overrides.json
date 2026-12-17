@@ -1,5 +1,5 @@
 {
- "note": "Hand fixes for cartoon faces. Fields: any of hair, facial, shape, eyes, brows, accessory (Cartoon PARTS), skin, hairColor, beardColor (hex), hairLen, beardDensity, browThick (0 to 1). Keys starting with _ are notes. Applied over looks.json; a user's own face edits still win.",
+ "note": "Hand fixes for cartoon faces. Fields: any of hair, facial, shape, eyes, brows, accessory (Cartoon PARTS), skin, hairColor, beardColor (hex), hairLen, beardDensity, browThick (0 to 1), calm (true: no smile). Keys starting with _ are notes. Applied over looks.json; a user's own face edits still win.",
  "players": {
   "nba:4431678": {
    "_n": "Tyrese Maxey",
@@ -7,7 +7,14 @@
   },
   "nba:3934672": {
    "_n": "Jalen Brunson",
-   "_todo": "check on the review page: hair unsure, facial hair 0.97"
+   "_why": "ESPN headshot Dec 2026: thin two-strand twists from a center part, hanging to the jaw; short trimmed beard",
+   "hair": "centertwists",
+   "hairColor": "#151110",
+   "skin": "#b0785a",
+   "facial": "beard",
+   "beardDensity": 0.7,
+   "hairLen": 0.5,
+   "calm": true
   },
   "nba:4433627": {
    "_n": "Keyonte George",

@@ -229,7 +229,7 @@ export function decide(pl,photos,Q){const o={},c={},why={};if(!photos.length)ret
   H.label=s1;H.p=+p1.toFixed(3);H.lead=+lead.toFixed(2);H.conf=+Math.min(1,(p1/(p1+p2))*fP*(photos.length>1?.75+.25*H.agree:.9)).toFixed(3);
   const strictOK=!STRICT[s1]||(p1>=.3&&lead>=2);
   /* distinctive textures the model reads well (checked: SGA, Keyonte George, Alexander-Walker cornrows) need a smaller lead */
-  const easy=TEXTURE.has(s1)&&p1>=.18&&lead>=1.1&&H.conf>=.18;
+  const easy=TEXTURE.has(s1)&&p1>=.18&&lead>=1.1&&H.conf>=(LONG.has(s1)?TH.hair:.18);/* hanging textures (locs, braids) still need the full confidence */
   const hairOK=(easy||(p1>=TH.hairMin&&lead>=TH.hairLead&&H.conf>=TH.hair))&&strictOK&&longOK(s1);
   /* the long family alone draws plain long hair: it needs hair seen beside the face too */
   if(!hairOK&&fBest[0]==="long"&&hang<Math.max(.12,Q.hang||0))fBest[1]=0;
