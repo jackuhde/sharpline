@@ -17,9 +17,9 @@ const arg=k=>{const a=process.argv.find(x=>x.startsWith("--"+k+"="));return a?a.
 const LIMIT=+(arg("limit")||0),ONLY=arg("sport"),IFCHANGED=process.argv.includes("--if-changed");
 const CACHE_DIR=process.env.FACE_CACHE||".face-cache";fs.mkdirSync(CACHE_DIR,{recursive:true});
 /* bump when the per-photo measuring or scoring changes, so cached results are redone */
-const PHOTO_V=6;
+const PHOTO_V=7;
 /* a touch darker than the studio photo: headshot lighting is brighter than players look on court */
-const SKIN_DARK=.95;
+const SKIN_DARK=.98;
 const UA="SharplineFaceBuild/2.0 (https://github.com/jackuhde/sharpline; cartoon replay faces)";
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function get(u,o={}){for(let i=0;i<3;i++){try{const r=await fetch(u,{headers:{"User-Agent":UA,Accept:o.accept||"application/json",...(o.headers||{})},signal:AbortSignal.timeout(o.timeout||20000)});
@@ -160,7 +160,7 @@ function measure(img,pts,box){const p=i=>pts[i],d=(a,b)=>Math.hypot(a.x-b.x,a.y-
   const bg=mid(pix(img,0,0,img.W*.12,img.H*.12),.3,.7),hb=pix(img,p(19).x,browY-fw*.62,p(24).x,browY-fw*.36).filter(c=>dist(c,skin)>45&&(!bg||dist(c,bg)>40));
   const hc=hb.length>40?mid(hb,0,.7):null;if(hc)r.hairRgb=hc.map(Math.round);
   /* hanging hair: hair-colored pixels beside the jaw and neck, outside the face, over the whole area (empty pixels count) */
-  if(hc){let n=0,a=0;for(const[x0,x1]of[[p(0).x-fw*.28,p(0).x-fw*.03],[p(16).x+fw*.03,p(16).x+fw*.28]])for(let y=Math.round(p(4).y);y<Math.round(chin.y+fw*.25);y++)for(let x=Math.round(x0);x<Math.round(x1);x++){a++;
+  if(hc){let n=0,a=0;for(const[x0,x1]of[[p(0).x-fw*.28,p(0).x-fw*.03],[p(16).x+fw*.03,p(16).x+fw*.28]])for(let y=Math.round(p(2).y);y<Math.round(p(6).y+fw*.1);y++)for(let x=Math.round(x0);x<Math.round(x1);x++){a++;
       if(x<0||y<0||x>=img.W||y>=img.H)continue;const o=(y*img.W+x)*4;if(img.rgba[o+3]<230)continue;const cc=[img.rgba[o],img.rgba[o+1],img.rgba[o+2]];if(dist(cc,hc)<50&&dist(cc,skin)>50&&(!bg||dist(cc,bg)>40))n++}
     r.hang=a?+(n/a).toFixed(3):0}r.hairCover=+(hb.length/Math.max(1,pix(img,p(19).x,browY-fw*.62,p(24).x,browY-fw*.36).length)).toFixed(3);
   /* brow thickness: rows of brow-dark pixels above the brow line, relative to face width */
@@ -190,7 +190,7 @@ export const FAM={bald:["bald","baldstubble","horseshoe"],short:["buzz","fade","
   textured:["twists","curly","curlytop","cornrows","coils","minifro","frohawk","shortlocs","twisttop","dyedtips","afro"],long:["locs","braids","long","ponytail","manbun","shaggy","freeform","locsup","mullet","surfer","curtains","messy","braidsup","dreadhawk","topknot","mohawk"]};
 /* styles whose hair hangs beside the face: they need hair seen there */
 export const LONG=new Set(["long","locs","braids","ponytail","shaggy","freeform","mullet","surfer"]);
-export const TH={hair:.45,hairWithin:.5,hairFam:.62,facial:.42,facialNone:.42,headband:.95,goggles:.9,geo:.25};
+export const TH={hair:.25,hairLead:1.25,hairMin:.12,hairFam:.42,facial:.42,facialNone:.42,headband:.95,goggles:.9,geo:.25};
 /* styles the model over-calls (checked by hand against known players): they need a clearer lead, else just the family */
 export const STRICT={cornrows:.62,braids:.62,twists:.62,receding:.75,flattop:.6,mohawk:.7,hightop:.6,pompadour:.6,bowl:.65,design:.6,frohawk:.6,dreadhawk:.65,mullet:.6,bleached:.55,dyedtips:.55,horseshoe:.6};
 const LEN={horseshoe:.05,crew:.15,caesar:.15,sidepart:.3,slickback:.35,quiff:.35,pompadour:.45,spiky:.25,crop:.25,design:.15,bleached:.2,combover:.3,undercut:.5,bowl:.4,shortwavy:.3,twisttop:.4,coils:.3,dyedtips:.3,minifro:.4,frohawk:.45,shortlocs:.35,braidsup:.7,freeform:.95,locsup:.8,dreadhawk:.6,topknot:.5,mullet:.7,surfer:.7,curtains:.55,messy:.5,bald:0,baldstubble:.05,buzz:.12,fade:.18,taper:.22,waves:.2,receding:.2,flattop:.3,hightop:.45,mohawk:.4,cornrows:.35,curly:.35,curlytop:.4,twists:.45,afro:.6,shaggy:.65,manbun:.75,ponytail:.8,braids:.85,locs:.9,long:.9};
@@ -218,11 +218,14 @@ export function decide(pl,photos,Q){const o={},c={},why={};if(!photos.length)ret
   /* long styles also need hair seen beside or below the face in the current photo's crop (CLIP alone is not enough) */
   const hang=Math.max(0,...photos.map(x=>x.r.m.hang||0));why.hang=+hang.toFixed(3);
   const longOK=l=>!LONG.has(l)||l==="afro"||hang>=Math.max(.12,Q.hang||0);
-  /* the style inside the winning family: its share of the family, times how sure the family is */
-  const inFam=FAM[fBest[0]].map(l=>[l,photos.reduce((a,x)=>a+(x.r.clip.hair[l]||0)*x.w,0)/tot]).sort((a,b)=>b[1]-a[1]),styleShare=inFam[0][1]/Math.max(1e-6,fBest[1]);
-  const agreeS=photos.reduce((a,x)=>{const s=FAM[fBest[0]].map(l=>[l,x.r.clip.hair[l]||0]).sort((p,q)=>q[1]-p[1])[0][0];return a+(s===inFam[0][0]?x.w:0)},0)/tot;
-  H.label=inFam[0][0];H.conf=+(fBest[1]*styleShare*(photos.length>1?.6+.4*agreeS:.85)).toFixed(3);H.within=+styleShare.toFixed(3);
-  const hairOK=H.conf>=(STRICT[H.label]||TH.hair)&&H.within>=TH.hairWithin&&longOK(H.label);
+  /* the style: with 51 styles the model's probability is spread over similar ones, so the test is a clear lead over the
+     runner-up (checked against headshots), inside a family that is likely too. Styles it over-calls need a big lead. */
+  const famOf=l=>Object.keys(FAM).find(k=>FAM[k].includes(l)),ranked=Object.entries(photos.reduce((acc,x)=>{Object.entries(x.r.clip.hair).forEach(([l,v])=>acc[l]=(acc[l]||0)+v*x.w/tot);return acc},{})).sort((a,b)=>b[1]-a[1]);
+  const[s1,p1]=ranked[0],p2=ranked[1]?ranked[1][1]:1e-6,lead=p1/Math.max(1e-6,p2),fP=famP[famOf(s1)]||0;
+  H.label=s1;H.p=+p1.toFixed(3);H.lead=+lead.toFixed(2);H.conf=+Math.min(1,(p1/(p1+p2))*fP*(photos.length>1?.75+.25*H.agree:.9)).toFixed(3);
+  const strictOK=!STRICT[s1]||(p1>=.3&&lead>=2);
+  const hairOK=p1>=TH.hairMin&&lead>=TH.hairLead&&H.conf>=TH.hair&&strictOK&&longOK(s1);
+  /* the long family alone draws plain long hair: it needs hair seen beside the face too */
   if(!hairOK&&fBest[0]==="long"&&hang<Math.max(.12,Q.hang||0))fBest[1]=0;
   if(hairOK){o.hair=H.label;c.hair=H.conf}else if(fBest[1]>=TH.hairFam){o.hairFam=fBest[0];c.hairFam=+fBest[1].toFixed(3)}
   const bald=o.hair?FAM.bald.includes(o.hair):o.hairFam==="bald";
