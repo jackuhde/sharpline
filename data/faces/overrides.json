@@ -1,0 +1,1 @@
+{"note":"Hand fixes for cartoon faces. Fields: any of hair, facial, shape, eyes, brows, accessory (Cartoon PARTS), skin, hairColor, beardColor (hex), hairLen, beardDensity, browThick (0 to 1). Keys starting with _ are notes. Applied over looks.json; a user's own face edits still win.","players":{}}

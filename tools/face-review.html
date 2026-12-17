@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sharpline face review</title>
+<style>
+:root{--bg:#0b0b0c;--s1:#151514;--s2:#1e1d1b;--line:rgba(255,255,255,.08);--ink:#f2efe6;--mute:#a19e95;--dim:#6f6c66;--acc:#d6b24a;--ok:#3fcf8e;--bad:#ef5a4f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(11,11,12,.96);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+h1{font-size:17px;margin:0 12px 0 0}input,select,button{font:inherit;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+button{cursor:pointer}button.p{background:var(--acc);color:#1a1404;border:0;font-weight:700}.muted{color:var(--mute)}.small{font-size:12px}
+main{padding:14px 16px 80px;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(520px,1fr))}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:auto 132px;gap:12px}
+.card.fixed{border-color:var(--ok)}
+.ph{display:flex;gap:6px;flex-wrap:wrap}.ph figure{margin:0;text-align:center}.ph img{height:132px;width:auto;max-width:180px;object-fit:cover;border-radius:8px;background:#26241f}
+.ph figcaption{font-size:11px;color:var(--dim)}.ph .unused img{opacity:.35}
+canvas{width:132px;height:132px;border-radius:10px;background:#141210}
+.meta{grid-column:1/-1}.nm{font-weight:800;font-size:15px}.tr{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.tr span{background:var(--s2);border-radius:999px;padding:2px 8px;font-size:12px}.tr span.lo{color:var(--bad)}.tr span.hi{color:var(--ok)}
+.fx{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.fx label{font-size:11px;color:var(--mute);display:grid;gap:2px}.fx select,.fx input{width:100%;padding:4px 6px}
+details{margin-top:6px}summary{cursor:pointer;color:var(--mute);font-size:12px}pre{white-space:pre-wrap;font-size:11px;color:var(--mute);margin:4px 0 0}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#121211;border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;z-index:6}
+@media(max-width:560px){main{grid-template-columns:1fr}.card{grid-template-columns:1fr}.fx{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Face review</h1>
+  <select id="sport"><option value="nba">NBA</option><option value="nfl">NFL</option><option value="">Both</option></select>
+  <select id="sort"><option value="conf">Lowest confidence first (top players first)</option><option value="prom">Most played first</option><option value="team">By team</option></select>
+  <input id="q" placeholder="Player or team" size="16">
+  <label class="small muted"><input type="checkbox" id="top"> Top 150 only</label>
+  <span id="info" class="small muted"></span>
+</header>
+<main id="list"></main>
+<div id="bar">
+  <span id="pend" class="small muted">No fixes yet.</span>
+  <button id="copy">Copy overrides.json</button>
+  <button id="save" class="p">Save fixes to overrides.json</button>
+  <span class="small muted">Saving commits to GitHub with your own token (stored only in this browser, sent only to api.github.com).</span>
+</div>
+<script src="../cartoon.js"></script>
+<script>
+/* Not linked from the app. Each player's source photos (loaded from their public URLs while you look; nothing is stored)
+   next to his cartoon, with the traits the build detected and how confident it was. Fixes go to data/faces/overrides.json,
+   which the app applies over looks.json (a user's own face edits still win). */
+const REPO="jackuhde/sharpline",PATH="data/faces/overrides.json",C=window.Cartoon,P=C.PARTS,SL=["hairLen","beardDensity","browThick"];
+let R=[],OV={players:{}},PEND=JSON.parse(localStorage.getItem("fr_pending")||"{}"),LOOKS={};
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const confOf=r=>{const c=r.conf||{};return Math.min(c.hair??c.hairFam??0,c.facial??0)};
+function merged(){const o={...OV.players};Object.entries(PEND).forEach(([k,v])=>o[k]={...(o[k]||{}),...v});return o}
+function apply(){C.setLooks(LOOKS,merged())}
+function draw(cv,key){const d=devicePixelRatio||1,W=132,H=132;cv.width=W*d;cv.height=H*d;C.exprFrame(cv.getContext("2d"),W,H,"neutral",0,{faceKey:key,dpr:d})}
+function card(r,i){const f=C.faceFor(r.k),pv=PEND[r.k]||{},ov=(OV.players||{})[r.k]||{},c=r.conf||{},L=r.look||{};
+  const chip=(k,v,cf)=>`<span class="${cf==null?"":cf<.45?"lo":cf>.65?"hi":""}">${k}: ${esc(v)}${cf!=null?` · ${Math.round(cf*100)}%`:""}</span>`;
+  const sel=k=>`<label>${k}<select data-k="${esc(r.k)}" data-f="${k}"><option value="">${pv[k]||ov[k]?"(clear fix)":"auto: "+esc(f[k])}</option>${P[k].filter(v=>k!=="skin"&&k!=="hairColor").map(v=>`<option ${((pv[k]??ov[k])===v)?"selected":""}>${v}</option>`).join("")}</select></label>`;
+  const sld=k=>`<label>${k}<input type="range" min="0" max="100" data-k="${esc(r.k)}" data-f="${k}" value="${Math.round((pv[k]??ov[k]??f[k]??.5)*100)}"></label>`;
+  const col=k=>`<label>${k}<input type="color" data-k="${esc(r.k)}" data-f="${k}" value="${/^#[0-9a-f]{6}$/i.test(pv[k]??ov[k]??f[k])?(pv[k]??ov[k]??f[k]):"#222222"}"></label>`;
+  return`<div class="card${PEND[r.k]||OV.players[r.k]?" fixed":""}" data-i="${i}">
+    <div><div class="nm">${esc(r.n)} <span class="muted small">${esc(r.s.toUpperCase())} · ${esc(r.t)}${r.j?" #"+esc(r.j):""}${r.pos?" · "+esc(r.pos):""}</span></div>
+      <div class="ph">${(r.photos||[]).map(p=>`<figure class="${p.used?"":"unused"}"><a href="${esc(p.page||p.url)}" target="_blank" rel="noopener"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(p.url)}" alt=""></a><figcaption>${esc(p.src)}${p.year?" "+p.year:""}${p.used?"":" (no face found)"}</figcaption></figure>`).join("")||'<span class="muted small">No photo found</span>'}</div></div>
+    <canvas data-key="${esc(r.k)}"></canvas>
+    <div class="meta"><div class="tr">${chip("hair",L.hair||(L.hairFam?L.hairFam+" (family)":"unsure"),c.hair??c.hairFam)}${chip("facial",L.facial||"unsure",c.facial)}${L.accessory?chip("acc",L.accessory,c.accessory):""}${L.shape?chip("shape",L.shape,c.shape):""}${L.eyes?chip("eyes",L.eyes):""}${L.brows?chip("brows",L.brows):""}</div>
+      <details><summary>Fix this face</summary><div class="fx">${["hair","facial","shape","eyes","brows","accessory"].map(sel).join("")}${col("skin")}${col("hairColor")}${col("beardColor")}${SL.map(sld).join("")}</div></details>
+      <details><summary>Model scores</summary><pre>${esc(JSON.stringify({hair:r.why&&r.why.hair&&r.why.hair.scores,family:r.why&&r.why.hairFam,facial:r.why&&r.why.facial&&r.why.facial.scores,jaw:r.why&&r.why.jaw,pixelCheck:r.why&&r.why.facialPx,hang:r.why&&r.why.hang},null,1))}</pre></details></div></div>`}
+let VIEW=[];
+function render(){const sp=$("#sport").value,q=$("#q").value.trim().toLowerCase(),srt=$("#sort").value;
+  let L=R.filter(r=>(!sp||r.s===sp)&&(!q||r.n.toLowerCase().includes(q)||String(r.t).toLowerCase()===q));
+  L.sort((a,b)=>b.prom-a.prom);if($("#top").checked)L=L.slice(0,150);
+  /* the top starters come first, lowest confidence first within them */
+  if(srt==="conf"){const top=new Set(L.slice(0,150).map(r=>r.k));L.sort((a,b)=>(top.has(b.k)-top.has(a.k))||(confOf(a)-confOf(b)))}else if(srt==="team")L.sort((a,b)=>String(a.t).localeCompare(b.t)||b.prom-a.prom);
+  VIEW=L.slice(0,300);$("#info").textContent=`${L.length} players${L.length>300?" (first 300 shown)":""}`;
+  $("#list").innerHTML=VIEW.map(card).join("");document.querySelectorAll("canvas[data-key]").forEach(cv=>draw(cv,cv.dataset.key));pend()}
+function pend(){const n=Object.keys(PEND).length;$("#pend").textContent=n?`${n} fix${n>1?"es":""} not saved yet.`:"No fixes waiting."}
+document.addEventListener("input",e=>{const t=e.target;if(!t.dataset.k)return;const k=t.dataset.k,f=t.dataset.f;let v=t.value;
+  if(SL.includes(f))v=+(v/100).toFixed(2);const o=PEND[k]||(PEND[k]={_n:(R.find(r=>r.k===k)||{}).n});if(v===""||v==null)delete o[f];else o[f]=v;
+  localStorage.setItem("fr_pending",JSON.stringify(PEND));apply();const cv=document.querySelector(`canvas[data-key="${CSS.escape(k)}"]`);if(cv)draw(cv,k);t.closest(".card").classList.add("fixed");pend()});
+["#sport","#sort","#q","#top"].forEach(s=>$(s).addEventListener("input",render));
+const out=()=>JSON.stringify({note:"Hand fixes for cartoon faces. Fields: any of hair, facial, shape, eyes, brows, accessory (Cartoon PARTS), skin, hairColor, beardColor (hex), hairLen, beardDensity, browThick (0 to 1). Keys starting with _ are notes. Applied over looks.json; a user's own face edits still win.",players:merged()},null,1);
+$("#copy").onclick=async()=>{await navigator.clipboard.writeText(out());$("#pend").textContent="Copied. Paste it into data/faces/overrides.json."};
+$("#save").onclick=async()=>{let tok=localStorage.getItem("fr_tok");if(!tok){tok=prompt("GitHub token with Contents: write on "+REPO+" (fine-grained). Stored in this browser only.");if(!tok)return;localStorage.setItem("fr_tok",tok)}
+  const H={Authorization:"Bearer "+tok,Accept:"application/vnd.github+json"},api=`https://api.github.com/repos/${REPO}/contents/${PATH}`;
+  try{const cur=await fetch(api+"?ref=main",{headers:H});const j=cur.ok?await cur.json():{};const base=j.content?JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g,""))))):{players:{}};OV=base.players?base:{players:base};
+    const body=out();const r=await fetch(api,{method:"PUT",headers:H,body:JSON.stringify({message:`Face fixes for ${Object.keys(PEND).length} player(s)`,content:btoa(unescape(encodeURIComponent(body))),sha:j.sha,branch:"main"})});
+    if(!r.ok){if(r.status===401)localStorage.removeItem("fr_tok");throw new Error(r.status+" "+(await r.text()).slice(0,140))}
+    OV=JSON.parse(body);PEND={};localStorage.setItem("fr_pending","{}");apply();render();$("#pend").textContent="Saved to overrides.json. The app picks it up on its next load."}
+  catch(e){$("#pend").textContent="Couldn't save: "+e.message}};
+(async()=>{const J=async u=>{try{const r=await fetch(u+"?t="+Date.now());return r.ok?r.json():null}catch(e){return null}};
+  const[rv,lk,ov]=await Promise.all([J("../data/faces/review.json"),J("../data/faces/looks.json"),J("../data/faces/overrides.json")]);
+  R=(rv&&rv.players)||[];LOOKS=(lk&&lk.looks)||{};OV=ov&&ov.players?ov:{players:ov||{}};apply();
+  if(!R.length)$("#list").innerHTML='<p class="muted">No review data yet: it appears after the next "Player face looks" run.</p>';else render()})();
+</script>
+</body>
+</html>

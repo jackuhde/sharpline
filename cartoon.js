@@ -53,22 +53,41 @@ const HEXOK=new Set(["skin","hairColor"]),isHex=v=>/^#[0-9a-f]{6}$/i.test(String
 function clean(f){const o={};Object.keys(PARTS).forEach(k=>{const v=f&&f[k];o[k]=PARTS[k].includes(v)||(HEXOK.has(k)&&isHex(v))?v:PARTS[k][0]});
   Object.keys(SLIDE).forEach(k=>{const v=f&&+f[k];o[k]=isFinite(v)&&f[k]!==""&&f[k]!=null?clamp(v,0,1):{hairLen:.5,beardDensity:.8,browThick:.5}[k]});o.beardColor=f&&isHex(f.beardColor)?f.beardColor:"same";if(f&&f._n)o._n=String(f._n).slice(0,40);return o}
 let FACEV=0;function bump(){FACEV++;CACHE.clear();if(hasDoc&&typeof CustomEvent==="function")document.dispatchEvent(new CustomEvent("sl-faces"))}
-/* real looks (data/faces/looks.json, built from ESPN headshots by scripts/build-face-looks.mjs): each player's skin tone and
-   hair color, bald or long hair and a white headband when the photo shows them; no facial hair (a photo can't tell a beard from a shadow). The face shape, eyes, brows and hair
-   style stay the generated cartoon (a photo can't tell those reliably). */
-let LOOKS={};C.looksLoaded=false;
-C.setLooks=o=>{LOOKS=o||{};C.looksLoaded=true;bump()};
-C.loadLooks=async base=>{try{const r=await fetch((base||"")+"data/faces/looks.json");if(r.ok){const j=await r.json();C.setLooks(j.looks||{})}}catch(e){}};
-const lookFor=key=>{if(LOOKS[key])return LOOKS[key];/* NFL plays and profiles name players slightly differently: match on team and last name */
+/* real looks (data/faces/looks.json, built by scripts/build-face-looks.mjs from 2 to 5 photos per player with local
+   landmark and CLIP models): skin and hair color, and only the traits the build was confident about (hairstyle or its
+   family, facial hair, face shape, eyes, brows, accessory, sliders). data/faces/overrides.json holds hand fixes and wins
+   over looks.json; a user's own edits (sl_faces) win over both. Anything unknown stays the generated cartoon, steered by
+   what is known, and never adds a beard, long hair or a headband the photos didn't show. */
+let LOOKS={},OVR={};C.looksLoaded=false;
+C.setLooks=(o,ov)=>{LOOKS=o||{};if(ov!==undefined)OVR=ov||{};C.looksLoaded=true;bump()};
+C.setOverrides=o=>{OVR=o||{};bump()};
+C.loadLooks=async base=>{const J=async f=>{try{const r=await fetch((base||"")+"data/faces/"+f);return r.ok?await r.json():null}catch(e){return null}};
+  const[l,o]=await Promise.all([J("looks.json"),J("overrides.json")]);C.setLooks(l&&l.looks||{},o&&(o.players||o)||{})};
+const lookIn=(M,key)=>{if(M[key])return M[key];/* NFL plays and profiles name players slightly differently: match on team and last name */
   if(String(key).startsWith("nfl:")){const [,t,n]=key.split(":");const parts=String(n||"").split("."),last=parts.pop().toLowerCase(),ini=parts.length?parts[0].toLowerCase():"";
-    const ks=Object.keys(LOOKS).filter(x=>x.startsWith("nfl:"+t+":")&&x.split(".").pop().toLowerCase()===last);const pick=ini?ks.filter(x=>x.split(":")[2].toLowerCase().startsWith(ini+".")):ks;
+    const ks=Object.keys(M).filter(x=>x.startsWith("nfl:"+t+":")&&x.split(".").pop().toLowerCase()===last);const pick=ini?ks.filter(x=>x.split(":")[2].toLowerCase().startsWith(ini+".")):ks;
     /* two teammates with the same last name and no first initial to tell them apart: no guess */
-    return pick.length===1?LOOKS[pick[0]]:null}return null};
+    return pick.length===1?M[pick[0]]:null}return null};
+const lookFor=key=>{const L=lookIn(LOOKS,key),O=lookIn(OVR,key);if(!L&&!O)return null;const o={...(L||{})};
+  if(O)Object.keys(O).forEach(k=>{if(k[0]!=="_"&&O[k]!=null&&O[k]!=="")o[k]=O[k]});return o};
 C.lookFor=lookFor;
-function withLook(f,key){const L=lookFor(key);if(!L)return f;const o={...f};o.facial=PARTS.facial.includes(L.facial)?L.facial:"none";/* never a made-up beard on a real player */if(L.accessory==="headband")o.accessory="headband";else if(o.accessory==="headband")o.accessory="none";if(isHex(L.skin))o.skin=L.skin;if(L.hair==="bald"){o.hair="bald"}else{if(isHex(L.hairColor))o.hairColor=L.hairColor;
-    if(L.hair==="long"&&!["long","locs","braids","afro"].includes(o.hair))o.hair=lum(L.hairColor||"#222")<.25?"locs":"long";if(o.hair==="bald")o.hair=pick(key,["buzz","fade","waves","curly"],"hair2");
-    /* the photo shows no long hair: no made-up locs, braids, ponytail or long hair hanging past the face */
-    if(L.hair!=="long"&&["long","locs","braids","manbun","afro","ponytail","shaggy"].includes(o.hair))o.hair=pick(key,lum(o.skin)>.55?["buzz","fade","curly","flattop"]:["buzz","fade","waves","twists","curly"],"hair3")}return o}
+const HAIRFAM={bald:["bald","baldstubble"],short:["buzz","fade","taper","waves","flattop","receding","hightop"],textured:["twists","curly","curlytop","cornrows"],long:["locs","braids","long","ponytail","manbun","shaggy"]};C.HAIRFAM=HAIRFAM;
+const LONGHAIR=["long","locs","braids","manbun","afro","ponytail","shaggy"];
+function withLook(f,key){const L=lookFor(key);if(!L)return f;const o={...f},ok=k=>PARTS[k].includes(L[k]);
+  if(isHex(L.skin)||ok("skin"))o.skin=L.skin;if(isHex(L.hairColor)||ok("hairColor"))o.hairColor=L.hairColor;
+  /* hair: the detected style, else a style from the detected family, else a short style (never made-up long hair) */
+  if(ok("hair"))o.hair=L.hair;
+  else if(HAIRFAM[L.hairFam])o.hair=pick(key,HAIRFAM[L.hairFam],"hairfam");
+  else{if(o.hair==="bald"||o.hair==="baldstubble")o.hair=pick(key,["buzz","fade","waves","curly"],"hair2");
+    if(LONGHAIR.includes(o.hair))o.hair=pick(key,lum(o.skin)>.55?["buzz","fade","curly","flattop"]:["buzz","fade","waves","twists","curly"],"hair3")}
+  /* facial hair only when the photos showed it */
+  o.facial=ok("facial")?L.facial:"none";
+  ["shape","eyes","brows"].forEach(k=>{if(ok(k))o[k]=L[k]});
+  /* accessories you can see in a photo (headband, goggles) only when detected; sleeves and mouthguards stay generated */
+  if(ok("accessory"))o.accessory=L.accessory;else if(o.accessory==="headband"||o.accessory==="goggles")o.accessory="none";
+  Object.keys(SLIDE).forEach(k=>{const v=+L[k];if(L[k]!=null&&isFinite(v))o[k]=clamp(v,0,1)});
+  if(isHex(L.beardColor))o.beardColor=L.beardColor;
+  return o}
 function faceFor(key){const e=store.get()[key];return e?clean(e):withLook(genFace(key),key)}
 C.defaultFace=key=>withLook(genFace(key),key);
 C.genFace=genFace;C.faceFor=faceFor;C.faces=faces;
@@ -179,8 +198,9 @@ C.drawHeadBase=drawHeadBase;C.drawFeatures=drawFeatures;
 
 /* offscreen cache: head base per face, drawn once at 96 px and reused (only transformed each frame) */
 const CACHE=new Map();
-function cachedHead(f,key,helmet){if(!hasDoc)return null;const k=key+"|"+JSON.stringify(f)+"|"+(helmet||"");if(CACHE.has(k))return CACHE.get(k);if(CACHE.size>300)CACHE.clear();
-  const c=document.createElement("canvas");if(!c.getContext)return null;const R=48;c.width=c.height=R*4;const g=c.getContext("2d");if(!g||!g.setTransform)return null;g.setTransform(R,0,0,R,R*2,R*2.1);
+/* the head is cached at the size it is drawn (in device pixels, in steps) so hair and beard edges stay sharp on phones */
+function cachedHead(f,key,helmet,px){if(!hasDoc)return null;const R=px>80?128:px>48?84:48,k=key+"|"+JSON.stringify(f)+"|"+(helmet||"")+"|"+R;if(CACHE.has(k))return CACHE.get(k);if(CACHE.size>300)CACHE.clear();
+  const c=document.createElement("canvas");if(!c.getContext)return null;c.width=c.height=R*4;const g=c.getContext("2d");if(!g||!g.setTransform)return null;g.setTransform(R,0,0,R,R*2,R*2.1);
   if(helmet)drawHelmetBack(g,helmet);drawHeadBase(g,f,{lw:.09,noHang:true});const v={c,R,ox:R*2,oy:R*2.1};CACHE.set(k,v);return v}
 
 /* ======================= rig ======================= */
@@ -330,8 +350,8 @@ function drawCharacter(g,x,y,u,pose,o){/* x,y ground point (screen), u = screen 
   line(J.sh,J.fe,.064,sp==="nfl"?c1:sk);line(J.fe,J.fhand,.055,sk);if(f.accessory==="sleeve"&&sp==="nba")line(J.fe,J.fhand,.055,c2);
   g.fillStyle=sk;g.beginPath();g.arc(J.fhand[0],J.fhand[1],.038,0,7);g.fill();g.lineWidth=lw/u;g.strokeStyle=INK;g.stroke();
   /* head: cached base (skin, hair, ears, nose, beard), then live eyes, brows and mouth; NFL helmet over it */
-  const hr=L.headR,bob=o.bob||0;g.save();g.translate(J.head[0],J.head[1]+bob);g.rotate(pose.tilt*.5);
-  const cached=!o.nocache&&cachedHead(f,o.faceKey||"",sp==="nfl"?c1:"");
+  const hr=L.headR*(o.headScale||1),bob=o.bob||0;g.save();g.translate(J.head[0],J.head[1]+bob);g.rotate(pose.tilt*.5);
+  const cached=!o.nocache&&cachedHead(f,o.faceKey||"",sp==="nfl"?c1:"",hr*u*((typeof root!=="undefined"&&root.devicePixelRatio)||1));
   g.save();g.scale(hr,hr);
   /* hanging hair (locs, braids, long, ponytail) swings with jumps and runs; it shows below the helmet in the NFL */
   if(HANG.has(f.hair))drawHang(g,f,clamp((pose.y||0)*1.6+(o.bob||0)*14+(pose.lean||0)*-.4,-.35,.35),.07);
@@ -344,7 +364,7 @@ function drawCharacter(g,x,y,u,pose,o){/* x,y ground point (screen), u = screen 
   g.restore();
   /* hand positions in screen space, for the ball */
   const tr=(p)=>{const r=(pose.rot||0)*face*.9,sx=p[0]*face*u,sy=p[1]*u*(pose.sq||1);return[x+sx*Math.cos(r)-sy*Math.sin(r),y+sx*Math.sin(r)+sy*Math.cos(r)]};
-  return{f:tr(J.fhand),b:tr(J.bhand),head:tr([J.head[0],J.head[1]-L.headR*1.3])}}
+  return{f:tr(J.fhand),b:tr(J.bhand),head:tr([J.head[0],J.head[1]-L.headR*(o.headScale||1)*1.3])}}
 function drawHelmetBack(g,c){g.fillStyle=c;g.beginPath();g.arc(0,-.05,1.18,Math.PI*.82,Math.PI*2.18);g.closePath();g.fill();stroke(g,.1)}
 function drawHelmetFront(g,c,c2){g.fillStyle=c;g.beginPath();g.arc(0,-.05,1.18,Math.PI*1.08,Math.PI*1.92);g.quadraticCurveTo(0,-.55,-1.1,-.42);g.fill();stroke(g,.1);
   g.strokeStyle=c2||"#ddd";g.lineWidth=.12;g.beginPath();g.moveTo(-1.15,-.3);g.lineTo(1.15,-.3);g.stroke();
@@ -463,13 +483,15 @@ function drawBg(g,c,S,p,q,t,u0,cheap,bw){const sp=S.sport,u=u0*q[2],[clip,ph]=bg
       if(gg&&gg.setTransform){drawCharacter(gg,Wd/2,Hd-2,uB,clipPose(clip,clip==="run"?(fr+.5)/8:ph),{face:f,faceKey:"bg|"+p.team,color:p.color,sport:sp,facing:face,expr:EX.neutral,look:[0,0],blink:false,lite:true,nocache:false});sprt={cv,Wd,Hd,uB};SPR.set(k,sprt)}}
     if(sprt){const sc=u/sprt.uB;g.drawImage(sprt.cv,q[0]-sprt.Wd/2*sc,q[1]-(sprt.Hd-2)*sc,sprt.Wd*sc,sprt.Hd*sc);return}}
   drawCharacter(g,q[0],q[1],u,pose,{face:f,faceKey:"bg|"+p.team,color:p.color,sport:sp,facing:face,expr:EX.neutral,look:[0,0],blink:false,lite:true})}
+/* the play's main players (scorer, passer, ball carrier) get a bigger head so their faces read at replay size */
+const MAIN=new Set(["shooter","assister","handler","passer","rusher","receiver","returner","interceptor"]);C.MAIN=MAIN;
 function drawActor(g,c,S,x,t,u0,lite){const sp=S.sport,a=x.a,q=x.q,u=u0*q[2],f=faceFor(faceKey(S,a));
   /* named players: a soft gold glow at the feet, then the shadow */
   if(a.label&&!lite&&g.createRadialGradient){const gr=g.createRadialGradient(q[0],q[1],0,q[0],q[1],u*.34);if(gr&&gr.addColorStop){gr.addColorStop(0,"rgba(245,215,122,.42)");gr.addColorStop(1,"rgba(245,215,122,0)");g.fillStyle=gr;g.beginPath();g.ellipse(q[0],q[1],u*.34,u*.1,0,0,7);g.fill()}}
   /* shadow */g.fillStyle="rgba(0,0,0,.35)";g.beginPath();g.ellipse(q[0],q[1],u*.2*(1-Math.min(.5,x.pose.y*.6)),u*.05,0,0,7);g.fill();
   const b=root.Replay.ballAt(S,t),bq=side.project(c,sp,b[0],b[1],b[2]),hq=[q[0],q[1]-u*.85],look=[(bq[0]-hq[0])/(u*2)*(x.st.face||1),(bq[1]-hq[1])/(u*2)];
   const blink=(t+hash(a.key)%400/100)%3.7<.12,bob=x.st.clip==="run"||x.st.clip==="carry"||x.st.clip==="dribble"?Math.sin(x.st.ph*Math.PI*4)*.015:0;
-  const r=drawCharacter(g,q[0],q[1],u,x.pose,{face:f,faceKey:faceKey(S,a),color:a.color,sport:sp,facing:x.st.face,expr:exprAt(S,a,t),look,blink,bob,number:a.jersey,lite});x.hands=r;
+  const r=drawCharacter(g,q[0],q[1],u,x.pose,{face:f,faceKey:faceKey(S,a),color:a.color,sport:sp,facing:x.st.face,expr:exprAt(S,a,t),look,blink,bob,number:a.jersey,lite,headScale:MAIN.has(a.role)?1.18:1});x.hands=r;
   /* name tag above the head */
   const tag=(a.label||"")+(a.jersey?" #"+a.jersey:"");if(tag){g.font=`800 ${Math.max(9,Math.min(13,u*.085))}px Archivo, system-ui, sans-serif`;g.textAlign="center";g.textBaseline="bottom";const w=(g.measureText?g.measureText(tag).width:tag.length*6)+8,hh=Math.max(12,Math.min(17,u*.12));
     g.fillStyle="rgba(0,0,0,.65)";g.fillRect(r.head[0]-w/2,r.head[1]-hh-2,w,hh);g.fillStyle="#f2efe6";g.fillText(tag,r.head[0],r.head[1]-3);x.tag=[r.head[0]-w/2,r.head[1]-hh-2,w,hh]}}
