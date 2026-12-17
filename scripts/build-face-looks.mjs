@@ -1,75 +1,243 @@
-// Player looks for the cartoon replays (Dec 14 2026): each rostered NBA and NFL player's skin tone and hair from his ESPN
-// headshot, so the default cartoon face matches him. Only colors are kept (no images): skin and hair as hex, plus "bald" or
-// "long" when the photo clearly shows it. Run by the "Player face colors" workflow (needs the network).
-// Writes data/faces/looks.json: {"nba:ATHLETE_ID": {skin, hairColor, hair?}, "nfl:TEAM_ID:J.Goff": {...}}.
-// Usage: node scripts/build-face-looks.mjs [--limit=N]
-import fs from "node:fs";import zlib from "node:zlib";
-const LIMIT=+((process.argv.find(a=>a.startsWith("--limit="))||"").split("=")[1]||0);
-/* --dump=nba:25,nfl:8 saves those teams' headshots to dump/ to check the sampling by eye (never committed) */
-const DUMP=(process.argv.find(a=>a.startsWith("--dump="))||"").slice(7).split(",").filter(Boolean);const DUMPING=DUMP.length;
-const B={nba:"https://site.api.espn.com/apis/site/v2/sports/basketball/nba",nfl:"https://site.api.espn.com/apis/site/v2/sports/football/nfl"};
-const J=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status+" "+u);return r.json()};
+// Player looks for the cartoon replays, v2 (Dec 16 2026).
+// For each rostered NBA and NFL player this reads 2 to 5 free photos (ESPN headshot, NBA.com headshot, NFL.com headshot
+// through nflverse, Wikipedia / Wikimedia Commons) at build time only, measures the face with a local landmark model
+// (face-api, 68 points) and sorts hairstyle, facial hair and accessories with a local CLIP model (zero-shot, several text
+// prompts per label). Photos are never saved or committed: only the derived traits are.
+//
+// Writes:
+//   data/faces/looks.json   traits the app uses, only the confident ones: {"nba:ATHLETE_ID": {skin, hairColor, hair, ...}}
+//   data/faces/review.json  every player's scores, confidence and photo links, for tools/face-review.html (not used by the app)
+// Usage: node scripts/build-face-looks.mjs [--limit=N] [--sport=nba|nfl] [--if-changed]
+//   --if-changed: stop early when the rosters and headshots are the same as last time (the daily check)
+// Needs the network, and these packages (installed by the workflow, not by the app):
+//   @vladmandic/face-api @tensorflow/tfjs-node @huggingface/transformers
+import fs from "node:fs";import crypto from "node:crypto";import path from "node:path";
+
+const arg=k=>{const a=process.argv.find(x=>x.startsWith("--"+k+"="));return a?a.slice(k.length+3):null};
+const LIMIT=+(arg("limit")||0),ONLY=arg("sport"),IFCHANGED=process.argv.includes("--if-changed");
+const CACHE_DIR=process.env.FACE_CACHE||".face-cache";fs.mkdirSync(CACHE_DIR,{recursive:true});
+const UA="SharplineFaceBuild/2.0 (https://github.com/jackuhde/sharpline; cartoon replay faces)";
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function get(u,o={}){for(let i=0;i<3;i++){try{const r=await fetch(u,{headers:{"User-Agent":UA,Accept:o.accept||"application/json",...(o.headers||{})},signal:AbortSignal.timeout(o.timeout||20000)});
+      if(r.status===429||r.status>=500){await sleep(1500*(i+1));continue}if(!r.ok)return null;return o.buf?Buffer.from(await r.arrayBuffer()):o.text?await r.text():await r.json()}catch(e){await sleep(800*(i+1))}}return null}
+/* a polite queue per host: at most N requests at once and a small gap between them */
+function limiter(n,gap){let act=0;const q=[];const next=()=>{if(act>=n||!q.length)return;act++;const[f,res,rej]=q.shift();f().then(res,rej).finally(()=>{setTimeout(()=>{act--;next()},gap)})};return f=>new Promise((res,rej)=>{q.push([f,res,rej]);next()})}
+const HOST={espn:limiter(6,50),nba:limiter(3,150),nfl:limiter(4,80),wiki:limiter(3,250)};
+const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g,"").replace(/[^a-z]/g,"");
 
-/* ---------- a small PNG decoder (8-bit; gray, RGB, palette, gray+alpha, RGBA; not interlaced) ---------- */
-function decodePNG(buf){if(buf.readUInt32BE(0)!==0x89504e47)throw new Error("not png");let p=8,W=0,H=0,depth=0,type=0,inter=0,pal=null,trns=null;const idat=[];
-  while(p<buf.length){const len=buf.readUInt32BE(p),t=buf.toString("ascii",p+4,p+8),d=buf.subarray(p+8,p+8+len);p+=12+len;
-    if(t==="IHDR"){W=d.readUInt32BE(0);H=d.readUInt32BE(4);depth=d[8];type=d[9];inter=d[12]}else if(t==="PLTE")pal=d;else if(t==="tRNS")trns=d;else if(t==="IDAT")idat.push(d);else if(t==="IEND")break}
-  if(depth!==8||inter)throw new Error("unsupported png");const ch={0:1,2:3,3:1,4:2,6:4}[type],bpp=ch,stride=W*ch,raw=zlib.inflateSync(Buffer.concat(idat)),out=Buffer.alloc(W*H*4);let prev=Buffer.alloc(stride),q=0;
-  for(let y=0;y<H;y++){const f=raw[q++],line=Buffer.from(raw.subarray(q,q+stride));q+=stride;
-    for(let i=0;i<stride;i++){const a=i>=bpp?line[i-bpp]:0,b=prev[i],c=i>=bpp?prev[i-bpp]:0;let v=line[i];
-      if(f===1)v+=a;else if(f===2)v+=b;else if(f===3)v+=(a+b)>>1;else if(f===4){const pp=a+b-c,pa=Math.abs(pp-a),pb=Math.abs(pp-b),pc=Math.abs(pp-c);v+=pa<=pb&&pa<=pc?a:pb<=pc?b:c}line[i]=v&255}
-    for(let x=0;x<W;x++){const o=(y*W+x)*4,s=x*ch;
-      if(type===6){out[o]=line[s];out[o+1]=line[s+1];out[o+2]=line[s+2];out[o+3]=line[s+3]}else if(type===2){out[o]=line[s];out[o+1]=line[s+1];out[o+2]=line[s+2];out[o+3]=255}
-      else if(type===3){const k=line[s];out[o]=pal[k*3];out[o+1]=pal[k*3+1];out[o+2]=pal[k*3+2];out[o+3]=trns&&k<trns.length?trns[k]:255}else if(type===0){out[o]=out[o+1]=out[o+2]=line[s];out[o+3]=255}else{out[o]=out[o+1]=out[o+2]=line[s];out[o+3]=line[s+1]}}
-    prev=line}
-  return{W,H,px:out}}
-const hex=c=>"#"+c.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,"0")).join("");
-const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
-const lum=c=>c[0]*.299+c[1]*.587+c[2]*.114;
-/* the middle of a set of colors: sort by brightness, keep the middle half, average it (drops eyes, teeth, shine, shadow) */
-function mid(arr,lo,hi){if(arr.length<20)return null;arr.sort((a,b)=>lum(a)-lum(b));const s=arr.slice(Math.floor(arr.length*(lo??.25)),Math.ceil(arr.length*(hi??.75)));return[0,1,2].map(i=>s.reduce((a,c)=>a+c[i],0)/s.length)}
-/* skin from the cheeks and nose, hair from the top of the head, long hair from beside the jaw */
-function look(img){const{W,H,px}=img,A=(x,y)=>px[(y*W+x)*4+3],C=(x,y)=>{const o=(y*W+x)*4;return[px[o],px[o+1],px[o+2]]};const cx=Math.round(W/2);
-  /* top of the head: first row with solid pixels in the middle columns */
-  let top=-1;for(let y=0;y<H&&top<0;y++){let n=0;for(let x=Math.round(cx-W*.06);x<cx+W*.06;x++)if(A(x,y)>200)n++;if(n>W*.06)top=y}if(top<0)return null;
-  /* the face's width at each row: the head is the narrow part above the shoulders */
-  const width=y=>{let l=-1,r=-1;for(let x=0;x<W;x++)if(A(x,y)>200){if(l<0)l=x;r=x}return l<0?0:r-l};
-  let hh=0;const w0=width(Math.min(H-1,top+Math.round(H*.25)));for(let y=top+Math.round(H*.25);y<H;y++){if(width(y)>w0*1.6){hh=y-top;break}}if(!hh)hh=Math.round((H-top)*.62);
-  const box=(x0,x1,y0,y1)=>{const L=[];for(let y=Math.max(0,Math.round(y0));y<Math.min(H,Math.round(y1));y++)for(let x=Math.max(0,Math.round(x0));x<Math.min(W,Math.round(x1));x+=1)if(A(x,y)>230)L.push(C(x,y));return L};
-  /* skin: both cheeks and the forehead (not the nose and mouth, where highlights and teeth sit). The 40th to 80th
-     percentile of brightness: checked by eye against 120 headshots, lower picks up the shading under the cheekbones
-     and makes light-skinned players look brown */
-  /* the face's own width: the run of skin-colored pixels across the cheeks (hair beside the face doesn't count) */
-  const s0=mid(box(cx-W*.04,cx+W*.04,top+hh*.22,top+hh*.32));let fw=w0||W*.3;
-  if(s0){const yr=Math.round(top+hh*.5);let l=cx,r=cx;while(l>0&&A(l-1,yr)>200&&dist(C(l-1,yr),s0)<80)l--;while(r<W-1&&A(r+1,yr)>200&&dist(C(r+1,yr),s0)<80)r++;if(r-l>W*.08)fw=r-l}
-  const skin=mid([...box(cx-fw*.33,cx-fw*.14,top+hh*.46,top+hh*.62),...box(cx+fw*.14,cx+fw*.33,top+hh*.46,top+hh*.62),...box(cx-fw*.15,cx+fw*.15,top+hh*.31,top+hh*.39)],.4,.8);if(!skin||lum(skin)<45)return null;/* black: big hair hid the face from the head finder; better no look than a wrong one */
-  /* a headband: a wide band of white across the top of the head */
-  const white=c=>c[0]>200&&c[1]>200&&c[2]>200&&Math.max(...c)-Math.min(...c)<28;
-  const fb=box(cx-fw*.3,cx+fw*.3,top,top+hh*.26),band=fb.length&&fb.filter(white).length/fb.length>.22;
-  /* hair from the top of the head; under a headband, from the sides above the ears */
-  const hair=mid((band?[...box(cx-fw*.5,cx-fw*.36,top+hh*.12,top+hh*.3),...box(cx+fw*.36,cx+fw*.5,top+hh*.12,top+hh*.3)]:box(cx-fw*.2,cx+fw*.2,top+hh*.01,top+hh*.08)).filter(c=>!white(c)&&dist(c,skin)>40),0,band?.3:.75);
-  const res={skin:hex(skin)};
-  if(!hair||dist(hair,skin)<38||lum(hair)>lum(skin)*.97&&dist(hair,skin)<60)res.hair="bald";else res.hairColor=hex(hair);
-  /* long hair: hair-colored pixels on both sides of the face at jaw height */
-  /* facial hair isn't read: checked by eye, beards and shadows under the jaw can't be told apart in these photos */
-  if(band)res.accessory="headband";
-  /* long hair: hair hanging outside the face, beside the neck, where the photo is normally empty background. Counted over
-     the whole area (empty pixels included), so jaw shadows and beards can't trigger it */
-  if(hair&&!res.hair){let n=0,area=0;for(const sd of [-1,1]){const x0=Math.round(cx+sd*fw*.55-(sd<0?fw*.2:0)),x1=x0+Math.round(fw*.2),y0=Math.round(top+hh*.78),y1=Math.round(top+hh*.98);
-      for(let y=Math.max(0,y0);y<Math.min(H,y1);y++)for(let x=Math.max(0,x0);x<Math.min(W,x1);x++){area++;if(A(x,y)>230){const c=C(x,y);if(dist(c,hair)<45&&dist(c,skin)>50)n++}}}
-    if(area&&n/area>.4)res.hair="long"}
-  return res}
-
-async function roster(sport,tid){const j=await J(`${B[sport]}/teams/${tid}/roster`);const L=(j.athletes||[]).flatMap(a=>a.items?a.items:[a]);return L.map(a=>({id:a.id,name:a.displayName,team:String(tid),img:a.headshot&&a.headshot.href})).filter(a=>a.img)}
+/* ---------------- rosters ---------------- */
+const B={nba:"https://site.api.espn.com/apis/site/v2/sports/basketball/nba",nfl:"https://site.api.espn.com/apis/site/v2/sports/football/nfl"};
 const keyNfl=(t,n)=>{const m=String(n).trim().match(/^([A-Z])[A-Za-z'.-]*\s+(.+)$/);return"nfl:"+t+":"+(m?`${m[1]}.${m[2].split(/\s+/).filter(w=>!/^(Jr\.?|Sr\.?|II|III|IV|V)$/i.test(w)).pop()}`:n)};
-const out={},stats={};
-for(const sport of ["nba","nfl"]){const T=await J(`${B[sport]}/teams`);const teams=T.sports[0].leagues[0].teams.map(t=>t.team.id);let players=[];
-  for(const tid of teams){if(DUMPING&&!DUMP.includes(sport+":"+tid))continue;try{players=players.concat(await roster(sport,tid))}catch(e){console.log("roster",sport,tid,e.message)}}
-  if(LIMIT)players=players.slice(0,LIMIT);let ok=0,fail=0,i=0;
-  const work=async()=>{while(i<players.length){const p=players[i++];try{const r=await fetch(p.img+"?w=350&h=254");if(!r.ok)throw new Error(r.status);const buf=Buffer.from(await r.arrayBuffer());if(DUMPING){fs.mkdirSync("dump",{recursive:true});fs.writeFileSync(`dump/${sport}_${p.team}_${p.id}_${p.name.replace(/[^A-Za-z]+/g,"-")}.png`,buf)}const img=decodePNG(buf);const L=look(img);
-        if(L){out[sport==="nba"?"nba:"+p.id:keyNfl(p.team,p.name)]=L;ok++}else fail++}catch(e){fail++}}};
-  await Promise.all([...Array(10)].map(work));stats[sport]={players:players.length,matched:ok,failed:fail};console.log(sport,stats[sport])}
-if(DUMPING){console.log("dumped headshots for calibration; looks.json left alone");process.exit(0)}
-fs.mkdirSync("data/faces",{recursive:true});fs.writeFileSync("data/faces/looks.json",JSON.stringify({updated:new Date().toISOString(),source:"ESPN roster headshots; colors only",stats,looks:out}));
-console.log("wrote",Object.keys(out).length,"looks",fs.statSync("data/faces/looks.json").size,"bytes");
+async function rosters(sport){const T=await get(`${B[sport]}/teams`);const teams=T.sports[0].leagues[0].teams.map(t=>({id:t.team.id,ab:t.team.abbreviation,name:t.team.displayName}));const out=[];
+  for(const t of teams){const j=await HOST.espn(()=>get(`${B[sport]}/teams/${t.id}/roster`));if(!j){console.log("roster failed",sport,t.ab);continue}
+    (j.athletes||[]).flatMap(a=>a.items?a.items:[a]).forEach(a=>out.push({sport,id:String(a.id),name:a.displayName,team:String(t.id),teamAb:t.ab,teamName:t.name,jersey:a.jersey||"",pos:(a.position||{}).abbreviation||"",
+      espnImg:a.headshot&&a.headshot.href,key:sport==="nba"?"nba:"+a.id:keyNfl(t.id,a.displayName)}))}
+  return out}
+
+/* ---------------- photo sources ---------------- */
+/* NBA.com: player index (person ids) from the stats API, else from the players page; headshots on the NBA CDN */
+async function nbaIds(){const season="2026-27";const H={Referer:"https://www.nba.com/",Origin:"https://www.nba.com","x-nba-stats-origin":"stats","x-nba-stats-token":"true"};
+  let j=await HOST.nba(()=>get(`https://stats.nba.com/stats/playerindex?LeagueID=00&Season=${season}&Historical=0&Active=1`,{headers:H,timeout:25000}));const m=new Map();
+  if(j&&j.resultSets){const rs=j.resultSets[0],h=rs.headers,ix=k=>h.indexOf(k);rs.rowSet.forEach(r=>m.set(norm(r[ix("PLAYER_FIRST_NAME")]+" "+r[ix("PLAYER_LAST_NAME")])+"|"+r[ix("TEAM_ABBREVIATION")],r[ix("PERSON_ID")]))}
+  if(!m.size){const html=await HOST.nba(()=>get("https://www.nba.com/players",{text:true,accept:"text/html"}));const s=html&&html.match(/<script id="__NEXT_DATA__"[^>]*>(.+?)<\/script>/);
+    if(s){try{const d=JSON.parse(s[1]);const walk=o=>{if(!o||typeof o!=="object")return;if(o.PERSON_ID&&o.PLAYER_LAST_NAME)m.set(norm((o.PLAYER_FIRST_NAME||"")+" "+o.PLAYER_LAST_NAME)+"|"+(o.TEAM_ABBREVIATION||""),o.PERSON_ID);Object.values(o).forEach(walk)};walk(d)}catch(e){}}}
+  console.log("NBA.com person ids:",m.size);return m}
+const NBA_AB={GS:"GSW",NO:"NOP",NY:"NYK",SA:"SAS",UTAH:"UTA",WSH:"WAS",PHO:"PHX"};
+/* NFL.com: nflverse's player table links ESPN ids to NFL.com headshots */
+async function nflHeadshots(){const csv=await get("https://github.com/nflverse/nflverse-data/releases/download/players/players.csv",{text:true,accept:"text/csv",timeout:60000});const m=new Map();if(!csv)return m;
+  const rows=csv.split("\n"),parse=l=>{const o=[];let cur="",q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===","&&!q){o.push(cur);cur=""}else cur+=ch}o.push(cur);return o};
+  const h=parse(rows[0]),ie=h.indexOf("espn_id"),ih=h.indexOf("headshot");if(ie<0||ih<0)return m;
+  for(const l of rows.slice(1)){const r=parse(l);if(r[ie]&&r[ih]&&/^https?:/.test(r[ih]))m.set(String(r[ie]).replace(/\.0$/,""),r[ih])}console.log("NFL.com headshots:",m.size);return m}
+/* Wikipedia: the article for this player (title matches his name, description names his sport) and its lead image, with
+   the photo's date from Commons so newer photos count more */
+async function wikiPhoto(p){const sportWord=p.sport==="nba"?"basketball":"football";
+  const q=await HOST.wiki(()=>get(`https://en.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrsearch=${encodeURIComponent(p.name+" "+sportWord)}&gsrlimit=4&prop=pageimages|description&piprop=original|name&pilicense=any`));
+  const pages=q&&q.query&&Object.values(q.query.pages)||[];const want=norm(p.name);
+  const pg=pages.sort((a,b)=>a.index-b.index).find(x=>norm(String(x.title).replace(/\s*\(.*\)$/,""))===want&&new RegExp(sportWord,"i").test(x.description||"")&&x.original&&x.pageimage);if(!pg)return null;
+  let date=null;const ii=await HOST.wiki(()=>get(`https://commons.wikimedia.org/w/api.php?action=query&format=json&titles=File:${encodeURIComponent(pg.pageimage)}&prop=imageinfo&iiprop=extmetadata|url&iiurlwidth=800`));
+  const inf=ii&&ii.query&&Object.values(ii.query.pages)[0];const im=inf&&inf.imageinfo&&inf.imageinfo[0];
+  if(im&&im.extmetadata){const d=(im.extmetadata.DateTimeOriginal||im.extmetadata.DateTime||{}).value;const y=d&&String(d).match(/(19|20)\d{2}/);if(y)date=+y[0]}
+  return{src:"wikipedia",url:im&&im.thumburl||pg.original.source,page:"https://en.wikipedia.org/wiki/"+encodeURIComponent(String(pg.title).replace(/ /g,"_")),year:date}}
+
+/* ---------------- models ---------------- */
+let faceapi,tf,clip;
+async function loadModels(){faceapi=await import("@vladmandic/face-api");tf=faceapi.tf;const dir=path.join(path.dirname(fileURLToPathSafe(import.meta.resolve("@vladmandic/face-api"))),"..","model");
+  await faceapi.nets.ssdMobilenetv1.loadFromDisk(dir);await faceapi.nets.faceLandmark68Net.loadFromDisk(dir);
+  const T=await import("@huggingface/transformers");T.env.cacheDir=path.join(CACHE_DIR,"hf");const id="Xenova/clip-vit-base-patch16";
+  const[tok,txt,proc,vis]=await Promise.all([T.AutoTokenizer.from_pretrained(id),T.CLIPTextModelWithProjection.from_pretrained(id,{dtype:"fp32"}),T.AutoProcessor.from_pretrained(id),T.CLIPVisionModelWithProjection.from_pretrained(id,{dtype:"fp32"})]);
+  clip={T,tok,txt,proc,vis};clip.groups=await textGroups()}
+function fileURLToPathSafe(u){return decodeURIComponent(new URL(u).pathname)}
+const unit=v=>{let s=0;for(const x of v)s+=x*x;s=Math.sqrt(s)||1;return v.map(x=>x/s)};
+async function embedText(list){const t=clip.tok(list,{padding:true,truncation:true});const{text_embeds}=await clip.txt(t);const d=text_embeds.dims[1];return list.map((_,i)=>unit(Array.from(text_embeds.data.slice(i*d,(i+1)*d))))}
+
+/* prompts: several per label, averaged; each group is scored with a softmax over its own labels */
+const P=s=>[`a headshot photo of a man ${s}`,`a close-up portrait of an athlete ${s}`,`a photo of a basketball player ${s}`];
+export const GROUPS={
+  hair:{bald:P("with a completely bald shaved head"),baldstubble:P("with a shaved head and short stubble on the scalp"),buzz:P("with a very short buzz cut"),fade:P("with a short fade haircut"),
+    taper:P("with a short taper haircut"),waves:P("with 360 waves in short black hair"),twists:P("with short twists hairstyle"),braids:P("with braids hanging down"),cornrows:P("with cornrows braided close to the scalp"),
+    locs:P("with dreadlocks"),afro:P("with a big round afro"),hightop:P("with a high top fade haircut"),mohawk:P("with a mohawk"),ponytail:P("with long hair tied back in a ponytail"),
+    shaggy:P("with shaggy medium length hair"),curly:P("with short curly hair"),curlytop:P("with curly hair on top and short sides"),manbun:P("with his long hair in a man bun"),
+    long:P("with long straight hair down past his ears"),flattop:P("with a flat top haircut"),receding:P("with a receding hairline")},
+  facial:{none:P("who is clean shaven with no beard"),stubble:P("with light stubble on his face"),chinstrap:P("with a thin chinstrap beard along the jaw"),beard:P("with a full beard"),
+    beardLong:P("with a long thick beard"),goatee:P("with a goatee on his chin"),mustache:P("with a mustache and no beard"),soulpatch:P("with a small soul patch under his lip")},
+  headband:{yes:P("wearing a headband across his forehead"),no:P("with nothing on his forehead")},
+  goggles:{yes:P("wearing sports goggles"),no:P("not wearing glasses")}};
+async function textGroups(){const out={};for(const[g,labels]of Object.entries(GROUPS)){out[g]={labels:Object.keys(labels),emb:[]};for(const ps of Object.values(labels)){const e=await embedText(ps);out[g].emb.push(unit(e[0].map((_,i)=>e.reduce((a,v)=>a+v[i],0)/e.length)))}}return out}
+async function clipScores(rgb,W,H){const img=new clip.T.RawImage(new Uint8ClampedArray(rgb),W,H,3);const inp=await clip.proc(img);const{image_embeds}=await clip.vis(inp);const v=unit(Array.from(image_embeds.data));const out={};
+  for(const[g,G]of Object.entries(clip.groups)){const lg=G.emb.map(e=>100*e.reduce((a,x,i)=>a+x*v[i],0)),mx=Math.max(...lg),ex=lg.map(x=>Math.exp(x-mx)),s=ex.reduce((a,b)=>a+b,0);out[g]=Object.fromEntries(G.labels.map((l,i)=>[l,+(ex[i]/s).toFixed(4)]))}
+  return out}
+
+/* ---------------- one photo: decode, find the face, measure it, score it ---------------- */
+const lumc=c=>c[0]*.299+c[1]*.587+c[2]*.114,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+function decode(buf){const t=tf.node.decodeImage(buf,0,"int32",false);const[H,W,ch]=t.shape;const d=t.dataSync();t.dispose();const rgba=new Uint8Array(W*H*4);
+  for(let i=0;i<W*H;i++){rgba[i*4]=d[i*ch];rgba[i*4+1]=d[i*ch+(ch>=3?1:0)];rgba[i*4+2]=d[i*ch+(ch>=3?2:0)];rgba[i*4+3]=ch===4?d[i*4+3]:ch===2?d[i*2+1]:255}return{W,H,rgba}}
+/* transparent pixels (ESPN and NBA.com cut-outs) on light gray, for the models */
+function flat(img){const{W,H,rgba}=img,o=new Uint8Array(W*H*3);for(let i=0;i<W*H;i++){const a=rgba[i*4+3]/255;for(let c=0;c<3;c++)o[i*3+c]=Math.round(rgba[i*4+c]*a+205*(1-a))}return o}
+function crop(rgb,W,H,x0,y0,w,h){x0=Math.round(x0);y0=Math.round(y0);w=Math.round(w);h=Math.round(h);const o=new Uint8Array(w*h*3);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const sx=Math.min(W-1,Math.max(0,x0+x)),sy=Math.min(H-1,Math.max(0,y0+y)),s=(sy*W+sx)*3,d=(y*w+x)*3;o[d]=rgb[s];o[d+1]=rgb[s+1];o[d+2]=rgb[s+2]}return o}
+function pix(img,x0,y0,x1,y1){const{W,H,rgba}=img,L=[];for(let y=Math.max(0,Math.round(y0));y<Math.min(H,Math.round(y1));y++)for(let x=Math.max(0,Math.round(x0));x<Math.min(W,Math.round(x1));x++){const o=(y*W+x)*4;if(rgba[o+3]>230)L.push([rgba[o],rgba[o+1],rgba[o+2]])}return L}
+function mid(arr,lo,hi){if(arr.length<12)return null;arr=arr.slice().sort((a,b)=>lumc(a)-lumc(b));const s=arr.slice(Math.floor(arr.length*lo),Math.ceil(arr.length*hi));return[0,1,2].map(i=>s.reduce((a,c)=>a+c[i],0)/s.length)}
+/* local contrast: average brightness change between neighboring pixels, relative to the area's brightness (hair is busy, skin is smooth) */
+function texture(img,x0,y0,x1,y1){const{W,H,rgba}=img,L=(x,y)=>{const o=(y*W+x)*4;return rgba[o+3]>230?rgba[o]*.299+rgba[o+1]*.587+rgba[o+2]*.114:null};let s=0,n=0,m=0;
+  for(let y=Math.max(1,Math.round(y0));y<Math.min(H-1,Math.round(y1));y++)for(let x=Math.max(1,Math.round(x0));x<Math.min(W-1,Math.round(x1));x++){const a=L(x,y),b=L(x+1,y),c=L(x,y+1);if(a==null||b==null||c==null)continue;s+=Math.abs(a-b)+Math.abs(a-c);m+=a;n++}
+  return n>20?(s/n)/((m/n)+8):null}
+function measure(img,pts,box){const p=i=>pts[i],d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),fw=d(p(0),p(16)),eyeL=p(36),eyeR=p(45),eyeY=(eyeL.y+eyeR.y)/2,browY=(p(19).y+p(24).y)/2,chin=p(8);
+  const faceH=(chin.y-browY)*1.45;/* brow to chin is about 70% of hairline to chin */
+  const r={faceRatio:+(faceH/fw).toFixed(3),jaw:+(d(p(4),p(12))/fw).toFixed(3),chinW:+(d(p(6),p(10))/fw).toFixed(3)};
+  const ear=(a,b,c,dd,e,f)=>((d(p(b),p(f))+d(p(c),p(e)))/2)/d(p(a),p(dd));r.eyeAR=+((ear(36,37,38,39,40,41)+ear(42,43,44,45,46,47))/2).toFixed(3);
+  /* brows: how far the middle rises above the line between its ends (arch), and how steeply it climbs toward the outside (angle) */
+  const arch=(a,m,b)=>{const t=(p(m).x-p(a).x)/((p(b).x-p(a).x)||1),ly=p(a).y+(p(b).y-p(a).y)*t;return(ly-p(m).y)/fw};r.browArch=+((arch(17,19,21)+arch(22,24,26))/2).toFixed(4);
+  r.browSlope=+(((p(21).y-p(17).y)+(p(22).y-p(26).y))/2/fw).toFixed(4);
+  /* skin: both cheeks (under the eyes, beside the nose) and the forehead, middle of the brightness range */
+  const cw=fw*.09,ck=[[ (p(1).x+p(31).x)/2,(p(29).y+p(30).y)/2],[(p(15).x+p(35).x)/2,(p(29).y+p(30).y)/2]];
+  const cheeks=ck.flatMap(([x,y])=>pix(img,x-cw,y-cw,x+cw,y+cw)),fore=pix(img,p(21).x-fw*.06,browY-fw*.2,p(22).x+fw*.06,browY-fw*.08);
+  const skin=mid([...cheeks,...fore],.4,.8);if(!skin)return null;r.skin=skin.map(Math.round);const cheekL=lumc(mid(cheeks,.25,.75)||skin);
+  /* jaw and chin, between the mouth and the bottom of the face: darker and busier than the cheeks when there is a beard */
+  const jx0=p(5).x,jx1=p(11).x,jy0=p(57).y+(chin.y-p(57).y)*.2,jy1=chin.y-(chin.y-p(57).y)*.05;const jawPx=pix(img,jx0,jy0,jx1,jy1),jawM=mid(jawPx,.25,.75);
+  const side=[[p(3).x,p(5).x],[p(11).x,p(13).x]].flatMap(([a,b])=>pix(img,Math.min(a,b),(p(48).y+p(57).y)/2,Math.max(a,b)+1,p(57).y+(chin.y-p(57).y)*.6));
+  const cheekTex=Math.min(...ck.map(([x,y])=>texture(img,x-cw,y-cw,x+cw,y+cw)??9));
+  if(jawM){r.jawDark=+(lumc(jawM)/Math.max(1,cheekL)).toFixed(3);const jt=texture(img,jx0,jy0,jx1,jy1);r.jawTex=jt!=null?+(jt/Math.max(.004,cheekTex)).toFixed(3):null;
+    const sideM=mid(side,.25,.75);r.sideDark=sideM?+(lumc(sideM)/Math.max(1,cheekL)).toFixed(3):null;const dark=mid([...jawPx,...side],0,.45);r.beardRgb=dark?dark.map(Math.round):null}
+  /* upper lip: mustache check */
+  const lip=pix(img,p(48).x+fw*.03,p(33).y+(p(51).y-p(33).y)*.25,p(54).x-fw*.03,p(51).y-(p(51).y-p(33).y)*.15),lipM=mid(lip,.25,.75);if(lipM)r.lipDark=+(lumc(lipM)/Math.max(1,cheekL)).toFixed(3);
+  /* hair color: a band above the forehead, pixels unlike skin and unlike the backdrop */
+  const bg=mid(pix(img,0,0,img.W*.12,img.H*.12),.3,.7),hb=pix(img,p(19).x,browY-fw*.62,p(24).x,browY-fw*.36).filter(c=>dist(c,skin)>45&&(!bg||dist(c,bg)>40));
+  const hc=hb.length>40?mid(hb,0,.7):null;if(hc)r.hairRgb=hc.map(Math.round);
+  /* hanging hair: hair-colored pixels beside the jaw and neck, outside the face, over the whole area (empty pixels count) */
+  if(hc){let n=0,a=0;for(const[x0,x1]of[[p(0).x-fw*.28,p(0).x-fw*.03],[p(16).x+fw*.03,p(16).x+fw*.28]])for(let y=Math.round(p(4).y);y<Math.round(chin.y+fw*.25);y++)for(let x=Math.round(x0);x<Math.round(x1);x++){a++;
+      if(x<0||y<0||x>=img.W||y>=img.H)continue;const o=(y*img.W+x)*4;if(img.rgba[o+3]<230)continue;const cc=[img.rgba[o],img.rgba[o+1],img.rgba[o+2]];if(dist(cc,hc)<50&&dist(cc,skin)>50&&(!bg||dist(cc,bg)>40))n++}
+    r.hang=a?+(n/a).toFixed(3):0}r.hairCover=+(hb.length/Math.max(1,pix(img,p(19).x,browY-fw*.62,p(24).x,browY-fw*.36).length)).toFixed(3);
+  /* brow thickness: rows of brow-dark pixels above the brow line, relative to face width */
+  let thick=0;for(const[a,b]of[[18,20],[23,25]]){const x=(p(a).x+p(b).x)/2;let n=0;for(let y=Math.round(Math.min(p(a).y,p(b).y)-fw*.06);y<Math.round(eyeY-fw*.04);y++){const L=pix(img,x-2,y,x+3,y+1);if(L.length&&lumc(mid(L,0,1)||[255,255,255])<cheekL*.62)n++}thick+=n/fw/2}
+  r.browThick=+thick.toFixed(4);r.faceW=Math.round(fw);return r}
+async function photo(url,src){const key=crypto.createHash("md5").update(url).digest("hex"),cf=path.join(CACHE_DIR,key+".json");
+  const buf=await (src==="wikipedia"?HOST.wiki:src==="nba.com"?HOST.nba:src==="nfl.com"?HOST.nfl:HOST.espn)(()=>get(url,{buf:true,accept:"image/png,image/jpeg;q=0.9,image/*;q=0.5",timeout:30000}));if(!buf||buf.length<2000)return null;
+  const hash=crypto.createHash("md5").update(buf).digest("hex");if(fs.existsSync(cf)){try{const c=JSON.parse(fs.readFileSync(cf,"utf8"));if(c.hash===hash)return c.res}catch(e){}}
+  let res=null;try{const img=decode(buf);const rgb=flat(img);const t=tf.tensor3d(rgb,[img.H,img.W,3],"int32");
+    const det=await faceapi.detectSingleFace(t,new faceapi.SsdMobilenetv1Options({minConfidence:.5})).withFaceLandmarks();t.dispose();
+    if(det&&det.detection.box.width>=60){const pts=det.landmarks.positions.map(q=>({x:q.x,y:q.y})),bx=det.detection.box,m=measure(img,pts,bx);
+      if(m){const s=Math.max(bx.width,bx.height)*1.9,cx=bx.x+bx.width/2,cy=bx.y+bx.height*.42;const cw=Math.round(Math.min(s,img.W*1.2)),c0=crop(rgb,img.W,img.H,cx-cw/2,cy-cw*.55,cw,cw);
+        res={m,clip:await clipScores(c0,cw,cw),det:+det.detection.score.toFixed(3)}}}}catch(e){res=null}
+  fs.writeFileSync(cf,JSON.stringify({hash,res}));return res}
+
+/* ---------------- combining photos and deciding ---------------- */
+/* families let a likely-but-unsure hairstyle still steer the cartoon's own pick */
+export const FAM={bald:["bald","baldstubble"],short:["buzz","fade","taper","waves","flattop","receding","hightop","mohawk"],textured:["twists","curly","curlytop","afro","cornrows"],long:["locs","braids","long","ponytail","manbun","shaggy"]};
+export const LONG=new Set(["long","locs","braids","ponytail","manbun","afro","shaggy"]);
+export const TH={hair:.42,hairFam:.62,facial:.42,facialNone:.5,headband:.7,goggles:.75,geo:.25};
+const LEN={bald:0,baldstubble:.05,buzz:.12,fade:.18,taper:.22,waves:.2,receding:.2,flattop:.3,hightop:.45,mohawk:.4,cornrows:.35,curly:.35,curlytop:.4,twists:.45,afro:.6,shaggy:.65,manbun:.75,ponytail:.8,braids:.85,locs:.9,long:.9};
+function vote(photos,g){const tot=photos.reduce((a,x)=>a+x.w,0);if(!tot)return null;const acc={};let lead=null;
+  photos.forEach(x=>{const s=x.r.clip[g];Object.entries(s).forEach(([l,v])=>acc[l]=(acc[l]||0)+v*x.w/tot)});
+  const sorted=Object.entries(acc).sort((a,b)=>b[1]-a[1]);let[win,pw]=sorted[0];
+  /* a near tie goes to the current headshot (ESPN, this season) */
+  if(sorted[1]&&pw-sorted[1][1]<.02){const cur=photos.find(x=>x.src==="espn");if(cur){const cs=Object.entries(cur.r.clip[g]).sort((a,b)=>b[1]-a[1])[0][0];if(cs===sorted[1][0]){win=cs;pw=sorted[1][1]}}}
+  const agree=photos.reduce((a,x)=>a+(Object.entries(x.r.clip[g]).sort((p,q)=>q[1]-p[1])[0][0]===win?x.w:0),0)/tot;
+  /* confidence: the averaged probability, cut when the photos disagree */
+  return{label:win,p:+pw.toFixed(3),agree:+agree.toFixed(2),conf:+(pw*(photos.length>1?.55+.45*agree:.85)).toFixed(3),scores:Object.fromEntries(sorted.slice(0,4).map(([l,v])=>[l,+v.toFixed(3)]))}}
+const wavg=(photos,f)=>{let s=0,w=0;photos.forEach(x=>{const v=f(x.r.m);if(v!=null&&isFinite(v)){s+=v*x.w;w+=x.w}});return w?s/w:null};
+const wcol=(photos,f)=>{const L=photos.map(x=>({c:f(x.r.m),w:x.w})).filter(x=>x.c);if(!L.length)return null;const w=L.reduce((a,x)=>a+x.w,0);return[0,1,2].map(i=>L.reduce((a,x)=>a+x.c[i]*x.w,0)/w)};
+const hex=c=>"#"+c.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,"0")).join("");
+/* population cut points for the geometry (face shape, eyes, brows): a share of players per option, not fixed numbers */
+function q(arr,f){const s=arr.filter(x=>x!=null).sort((a,b)=>a-b);return s.length?s[Math.min(s.length-1,Math.floor(f*s.length))]:null}
+
+export function decide(pl,photos,Q){const o={},c={},why={};if(!photos.length)return{look:null,conf:{},why};
+  /* skin: studio headshots only when there are any (outdoor and arena photos light skin very differently) */
+  const studio=photos.filter(x=>x.src!=="wikipedia"),sp=studio.length?studio:photos;const sk=wcol(sp,m=>m.skin);if(sk){o.skin=hex(sk);c.skin=+Math.min(1,.6+.15*sp.length).toFixed(2)}
+  const H=vote(photos,"hair"),F=vote(photos,"facial"),HB=vote(photos,"headband"),GG=vote(photos,"goggles");why.hair=H;why.facial=F;
+  /* hair: the style when sure, else the family (bald, short, textured, long) to steer the cartoon's pick */
+  const famP={},tot=photos.reduce((a,x)=>a+x.w,0);Object.entries(FAM).forEach(([k,ls])=>famP[k]=photos.reduce((a,x)=>a+ls.reduce((s,l)=>s+(x.r.clip.hair[l]||0),0)*x.w,0)/tot);
+  const fBest=Object.entries(famP).sort((a,b)=>b[1]-a[1])[0];why.hairFam={label:fBest[0],p:+fBest[1].toFixed(3)};
+  /* long styles also need hair seen beside or below the face in the current photo's crop (CLIP alone is not enough) */
+  const hang=Math.max(0,...photos.map(x=>x.r.m.hang||0));why.hang=+hang.toFixed(3);
+  const longOK=l=>!LONG.has(l)||l==="afro"||hang>=Math.max(.12,Q.hang||0);
+  const hairOK=H.conf>=TH.hair&&(FAM[fBest[0]].includes(H.label)||H.conf>=TH.hair+.12)&&longOK(H.label);
+  if(!hairOK&&fBest[0]==="long"&&hang<Math.max(.12,Q.hang||0))fBest[1]=0;
+  if(hairOK){o.hair=H.label;c.hair=H.conf}else if(fBest[1]>=TH.hairFam){o.hairFam=fBest[0];c.hairFam=+fBest[1].toFixed(3)}
+  const bald=o.hair?FAM.bald.includes(o.hair):o.hairFam==="bald";
+  if(!bald){const hc=wcol(photos.filter(x=>x.r.m.hairRgb&&x.r.m.hairCover>.3),m=>m.hairRgb);if(hc){o.hairColor=hex(hc);c.hairColor=.7}}
+  if(o.hair||o.hairFam){const ls=o.hair?[o.hair]:FAM[o.hairFam];o.hairLen=+(ls.reduce((a,l)=>a+LEN[l],0)/ls.length).toFixed(2)}
+  /* facial hair: CLIP and the jaw check (darker or busier than the cheeks) must agree, so a shadow is never a beard */
+  const jd=wavg(photos,m=>m.jawDark),jt=wavg(photos,m=>m.jawTex),sd=wavg(photos,m=>m.sideDark),ld=wavg(photos,m=>m.lipDark);why.jaw={jawDark:jd,jawTex:jt,sideDark:sd,lipDark:ld};
+  const pxBeard=jd!=null&&((jd<Q.jawDark&&(jt==null||jt>Q.jawTexLo))||(jt!=null&&jt>Q.jawTex)),pxStache=ld!=null&&ld<Q.lipDark,pxClean=jd!=null&&jd>Q.jawClean&&(jt==null||jt<Q.jawTexLo);
+  if(F.label==="none"&&F.conf>=TH.facialNone&&!pxBeard){o.facial="none";c.facial=F.conf}
+  else if(F.label!=="none"&&F.conf>=TH.facial&&(F.label==="mustache"?pxStache:pxBeard)){o.facial=F.label;c.facial=F.conf;
+    o.beardDensity=+Math.max(.35,Math.min(1,(1-(jd??.8))*2.2+(jt?Math.min(.4,(jt-1)*.25):0))).toFixed(2);const br=wcol(photos,m=>m.beardRgb);if(br&&o.hairColor&&dist(br,[...o.hairColor.slice(1).match(/../g).map(h=>parseInt(h,16))])>60)o.beardColor=hex(br)}
+  else if(pxClean&&F.label==="none"){o.facial="none";c.facial=+Math.max(F.conf,.45).toFixed(3)}
+  why.facialPx={beard:pxBeard,stache:pxStache,clean:pxClean};
+  if(HB.label==="yes"&&HB.conf>=TH.headband){o.accessory="headband";c.accessory=HB.conf}else if(GG.label==="yes"&&GG.conf>=TH.goggles){o.accessory="goggles";c.accessory=GG.conf}
+  /* geometry from the landmarks (front-facing studio photos are the most reliable) */
+  const geo=photos.filter(x=>x.src!=="wikipedia"),G=geo.length?geo:photos,fr=wavg(G,m=>m.faceRatio),jw=wavg(G,m=>m.jaw),ea=wavg(G,m=>m.eyeAR),ba=wavg(G,m=>m.browArch),bs=wavg(G,m=>m.browSlope),bt=wavg(G,m=>m.browThick);
+  const band=(v,lo,hi)=>v==null||lo==null||hi==null?0:Math.min(1,Math.abs(v-(v<lo?lo:hi))/Math.max(1e-4,hi-lo));
+  if(fr!=null&&jw!=null){let sh="oval",cf=.0;if(fr>=Q.long){sh="long";cf=band(fr,Q.mid,Q.long)+.3}else if(fr<=Q.round){sh="round";cf=band(fr,Q.round,Q.mid)+.3}else if(jw>=Q.square){sh="square";cf=band(jw,Q.jawMid,Q.square)+.3}else{cf=.35}
+    o.shape=sh;c.shape=+Math.min(1,cf).toFixed(2)}
+  if(ea!=null){o.eyes=ea<=Q.sleepy?"sleepy":ea>=Q.roundEye?"round":"almond";c.eyes=.4}
+  if(ba!=null&&bs!=null){o.brows=bt!=null&&bt>=Q.thick?"thick":ba>=Q.arch?"arched":bs>=Q.angle?"angled":"straight";c.brows=.4}
+  if(bt!=null&&Q.btLo!=null){o.browThick=+Math.max(.15,Math.min(.95,.2+.7*(bt-Q.btLo)/Math.max(1e-4,Q.btHi-Q.btLo))).toFixed(2)}
+  /* keep only what passed: geometry needs TH.geo, colors always (they replace a random pick, never add hair or a beard) */
+  ["shape","eyes","brows"].forEach(k=>{if(c[k]!=null&&c[k]<TH.geo){delete o[k]}});
+  return{look:o,conf:c,why}}
+
+/* ---------------- main ---------------- */
+async function main(){const prev=(()=>{try{return JSON.parse(fs.readFileSync("data/faces/looks.json","utf8"))}catch(e){return{}}})();
+  const sports=ONLY?[ONLY]:["nba","nfl"];let players=[];for(const s of sports){players=players.concat(await rosters(s))}
+  players=players.filter(p=>p.espnImg||p.sport==="nba");
+  const sig=crypto.createHash("md5").update(players.map(p=>p.key+"|"+(p.espnImg||"")).sort().join("\n")).digest("hex");
+  if(IFCHANGED&&prev.rosterSig===sig){console.log("rosters and headshots unchanged; nothing to do");return}
+  /* who matters most: minutes played this season (prop history) for the NBA, skill positions for the NFL */
+  const MIN={};try{const h=JSON.parse(fs.readFileSync("data/props-history.json","utf8"));Object.values(h.games||{}).forEach(g=>(g.pl||[]).forEach(r=>{MIN[r[0]]=(MIN[r[0]]||0)+(+r[5]||0)}))}catch(e){}
+  const NFLPOS={QB:3,RB:2,WR:2,TE:1.5};players.forEach(p=>p.prom=p.sport==="nba"?(MIN[p.id]||0):(NFLPOS[p.pos]||.5));
+  players.sort((a,b)=>(a.sport===b.sport?0:a.sport==="nba"?-1:1)||b.prom-a.prom);if(LIMIT)players=sports.flatMap(s=>players.filter(p=>p.sport===s).slice(0,LIMIT));
+  console.log("players",players.length);
+  const nbaMap=sports.includes("nba")?await nbaIds():new Map(),nflMap=sports.includes("nfl")?await nflHeadshots():new Map();
+  await loadModels();console.log("models loaded");
+  const yr=new Date().getFullYear(),W={espn:1,"nba.com":.9,"nfl.com":.9};let done=0;const t0=Date.now();
+  const work=async p=>{const srcs=[];if(p.espnImg)srcs.push({src:"espn",url:p.espnImg+(p.espnImg.includes("?")?"":"?w=500&h=364")});
+    if(p.sport==="nba"){const id=nbaMap.get(norm(p.name)+"|"+(NBA_AB[p.teamAb]||p.teamAb))||[...nbaMap.entries()].find(([k])=>k.startsWith(norm(p.name)+"|"))?.[1];if(id)srcs.push({src:"nba.com",url:`https://cdn.nba.com/headshots/nba/latest/1040x760/${id}.png`})}
+    else{const u=nflMap.get(p.id);if(u)srcs.push({src:"nfl.com",url:u.replace("/upload/","/upload/f_png,q_auto,w_600/")})}
+    const wk=await wikiPhoto(p).catch(()=>null);if(wk)srcs.push(wk);
+    const photos=[];for(const s of srcs){const r=await photo(s.url,s.src).catch(()=>null);if(r)photos.push({...s,r,w:s.src==="wikipedia"?Math.max(.15,.55*Math.exp(-(yr-(s.year||yr-3))/3)):W[s.src]})}
+    p.srcs=srcs;p.photos=photos;done++;if(done%50===0)console.log(done,"/",players.length,Math.round((Date.now()-t0)/1000)+"s")};
+  /* two players at a time: the models use every core already */
+  let i=0;await Promise.all([0,1].map(async()=>{while(i<players.length){const p=players[i++];try{await work(p)}catch(e){console.log("player failed",p.key,e.message);p.photos=[]}}}));
+  /* population cut points for geometry and the jaw check */
+  const all=players.flatMap(p=>p.photos.map(x=>x.r.m)),st=players.flatMap(p=>p.photos.filter(x=>x.src!=="wikipedia").map(x=>x.r.m));const S=st.length>100?st:all;
+  const Q={long:q(S.map(m=>m.faceRatio),.8),mid:q(S.map(m=>m.faceRatio),.5),round:q(S.map(m=>m.faceRatio),.18),square:q(S.map(m=>m.jaw),.78),jawMid:q(S.map(m=>m.jaw),.5),
+    sleepy:q(S.map(m=>m.eyeAR),.22),roundEye:q(S.map(m=>m.eyeAR),.8),arch:q(S.map(m=>m.browArch),.75),angle:q(S.map(m=>m.browSlope),.8),thick:q(S.map(m=>m.browThick),.85),btLo:q(S.map(m=>m.browThick),.1),btHi:q(S.map(m=>m.browThick),.9),
+    jawDark:q(all.map(m=>m.jawDark),.35),jawClean:q(all.map(m=>m.jawDark),.6),jawTex:q(all.map(m=>m.jawTex),.75),jawTexLo:q(all.map(m=>m.jawTex),.4),lipDark:q(all.map(m=>m.lipDark),.3),hang:q(all.map(m=>m.hang),.85)};
+  console.log("cut points",JSON.stringify(Q));
+  const looks={},review=[],stats={};
+  for(const p of players){const{look,conf,why}=decide(p,p.photos,Q);if(look&&Object.keys(look).length)looks[p.key]=look;
+    review.push({k:p.key,n:p.name,s:p.sport,t:p.teamAb,j:p.jersey,pos:p.pos,prom:+(+p.prom).toFixed(1),photos:p.srcs.map(s=>({src:s.src,url:s.url,page:s.page||null,year:s.year||null,used:p.photos.some(x=>x.url===s.url)})),look,conf,why})}
+  for(const s of sports){const R=review.filter(r=>r.s===s),n=R.length||1,has=k=>R.filter(r=>r.look&&r.look[k]!=null).length/n,avg=k=>{const v=R.map(r=>r.conf[k]).filter(x=>x!=null);return v.length?+(v.reduce((a,b)=>a+b,0)/v.length).toFixed(3):null};
+    stats[s]={players:R.length,photosPerPlayer:+(R.reduce((a,r)=>a+r.photos.filter(x=>x.used).length,0)/n).toFixed(2),withPhoto:+(R.filter(r=>r.photos.some(x=>x.used)).length/n).toFixed(3),
+      sources:Object.fromEntries(["espn","nba.com","nfl.com","wikipedia"].map(k=>[k,R.filter(r=>r.photos.some(x=>x.used&&x.src===k)).length])),
+      detected:Object.fromEntries(["skin","hairColor","hair","hairFam","facial","beard","accessory","shape","eyes","brows"].map(k=>[k,+(k==="beard"?R.filter(r=>r.look&&r.look.facial&&r.look.facial!=="none").length/n:has(k)).toFixed(3)])),
+      confidence:Object.fromEntries(["skin","hair","hairFam","facial","accessory","shape"].map(k=>[k,avg(k)]))}}
+  console.log(JSON.stringify(stats,null,1));
+  fs.mkdirSync("data/faces",{recursive:true});
+  fs.writeFileSync("data/faces/looks.json",JSON.stringify({updated:new Date().toISOString(),rosterSig:sig,
+    source:"Derived traits only (no images): ESPN headshots, NBA.com headshots, NFL.com headshots via nflverse, Wikipedia/Commons lead images; face-api landmarks and CLIP ViT-B/16 zero-shot, run locally at build time",
+    thresholds:TH,stats,looks}));
+  fs.writeFileSync("data/faces/review.json",JSON.stringify({updated:new Date().toISOString(),thresholds:TH,cut:Q,players:review}));
+  console.log("wrote looks",Object.keys(looks).length,fs.statSync("data/faces/looks.json").size,"bytes; review",fs.statSync("data/faces/review.json").size,"bytes")}
+if(import.meta.url===`file://${process.argv[1]}`)main().catch(e=>{console.error(e);process.exit(1)});

@@ -1,42 +1,69 @@
-name: Player face colors
-# Samples each rostered NBA and NFL player's skin tone and hair color from his ESPN headshot for the cartoon replays.
-# Keeps colors only (data/faces/looks.json), never the images. Weekly, for roster changes, and by hand.
+name: Player face looks
+# Builds each rostered NBA and NFL player's cartoon look (hairstyle, facial hair, face shape, skin and hair color...) from
+# 2 to 5 free photos per player, with local models (face-api landmarks, CLIP zero-shot). Keeps derived traits only
+# (data/faces/looks.json and review.json), never the images.
+# Weekly full run; a daily check that reruns only when rosters or headshots changed; and by hand.
 on:
   workflow_dispatch:
     inputs:
-      dump:
-        description: "Teams to save headshots for checking the sampling (e.g. nba:25,nfl:8). Leave empty for a normal run."
+      limit:
+        description: "Players per sport (most-played first). Empty for everyone."
         required: false
         default: ""
+      sport:
+        description: "nba or nfl. Empty for both."
+        required: false
+        default: ""
+      test:
+        description: "Test run: push results to the face-dump branch instead of main"
+        type: boolean
+        default: false
   schedule:
-    - cron: "17 9 * * 2"
+    - cron: "17 9 * * 2"     # weekly, everyone
+    - cron: "41 14 * * *"    # daily: only when rosters or headshots changed
 permissions:
   contents: write
+concurrency:
+  group: face-looks
+  cancel-in-progress: false
 jobs:
   looks:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Sample headshots
-        run: node scripts/build-face-looks.mjs ${{ inputs.dump && format('--dump={0}', inputs.dump) || '' }}
-      - name: Share headshots for checking
-        if: ${{ inputs.dump }}
+      - name: Photo and model cache
+        uses: actions/cache@v4
+        with:
+          path: .face-cache
+          key: face-cache-${{ github.run_id }}
+          restore-keys: face-cache-
+      - name: Install the local models' packages (build only, not part of the app)
+        run: npm install --no-save --no-audit --no-fund @vladmandic/face-api@1.7.15 @tensorflow/tfjs-node@4.22.0 @huggingface/transformers@3.8.1
+      - name: Build looks
         run: |
-          cd dump
-          git init -q -b face-dump && git config user.name "github-actions[bot]" && git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add . && git commit -qm "Headshots to check face sampling (temporary branch, delete after)"
+          ARGS=""
+          if [ -n "${{ inputs.limit }}" ]; then ARGS="$ARGS --limit=${{ inputs.limit }}"; fi
+          if [ -n "${{ inputs.sport }}" ]; then ARGS="$ARGS --sport=${{ inputs.sport }}"; fi
+          if [ "${{ github.event.schedule }}" = "41 14 * * *" ]; then ARGS="$ARGS --if-changed"; fi
+          node scripts/build-face-looks.mjs $ARGS
+      - name: Share test results
+        if: ${{ inputs.test }}
+        run: |
+          mkdir -p /tmp/out && cp data/faces/looks.json data/faces/review.json /tmp/out/
+          cd /tmp/out && git init -q -b face-dump && git config user.name "github-actions[bot]" && git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Face looks test run (derived traits only)"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" face-dump
       - name: Commit
-        if: ${{ !inputs.dump }}
+        if: ${{ !inputs.test }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/faces/looks.json
+          git add data/faces/looks.json data/faces/review.json
           git diff --cached --quiet && exit 0
-          git commit -m "Update player face colors"
+          git commit -m "Update player face looks"
           for i in 1 2 3 4 5; do git rebase --abort 2>/dev/null || true; git pull --rebase -X ours origin main && git push origin HEAD:main && exit 0; sleep 7; done
           exit 1
