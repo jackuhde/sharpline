@@ -52,7 +52,7 @@ const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>(
 const confOf=r=>{const c=r.conf||{};return Math.min(c.hair??c.hairFam??0,c.facial??0)};
 function merged(){const o={...OV.players};Object.entries(PEND).forEach(([k,v])=>o[k]={...(o[k]||{}),...v});return o}
 function apply(){C.setLooks(LOOKS,merged())}
-function draw(cv,key){const d=devicePixelRatio||1,W=132,H=132;cv.width=W*d;cv.height=H*d;C.exprFrame(cv.getContext("2d"),W,H,"neutral",0,{faceKey:key,dpr:d})}
+function draw(cv,key){const d=devicePixelRatio||1,W=132,H=132;cv.width=W*d;cv.height=H*d;C.exprFrame(cv.getContext("2d"),W,H,"neutral",1,{faceKey:key,dpr:d})}
 function card(r,i){const f=C.faceFor(r.k),pv=PEND[r.k]||{},ov=(OV.players||{})[r.k]||{},c=r.conf||{},L=r.look||{};
   const chip=(k,v,cf)=>`<span class="${cf==null?"":cf<.45?"lo":cf>.65?"hi":""}">${k}: ${esc(v)}${cf!=null?` · ${Math.round(cf*100)}%`:""}</span>`;
   const sel=k=>`<label>${k}<select data-k="${esc(r.k)}" data-f="${k}"><option value="">${pv[k]||ov[k]?"(clear fix)":"auto: "+esc(f[k])}</option>${P[k].filter(v=>k!=="skin"&&k!=="hairColor").map(v=>`<option ${((pv[k]??ov[k])===v)?"selected":""}>${v}</option>`).join("")}</select></label>`;

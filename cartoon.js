@@ -201,6 +201,8 @@ const CACHE=new Map();
 /* the head is cached at the size it is drawn (in device pixels, in steps) so hair and beard edges stay sharp on phones */
 function cachedHead(f,key,helmet,px){if(!hasDoc)return null;const R=px>80?128:px>48?84:48,k=key+"|"+JSON.stringify(f)+"|"+(helmet||"")+"|"+R;if(CACHE.has(k))return CACHE.get(k);if(CACHE.size>300)CACHE.clear();
   const c=document.createElement("canvas");if(!c.getContext)return null;c.width=c.height=R*4;const g=c.getContext("2d");if(!g||!g.setTransform)return null;g.setTransform(R,0,0,R,R*2,R*2.1);
+  /* under a helmet the face is mostly skin and beard: draw a detected beard a little fuller so it reads */
+  if(helmet&&f.facial&&f.facial!=="none")f={...f,beardDensity:Math.max(.75,f.beardDensity??.8)};
   if(helmet)drawHelmetBack(g,helmet);drawHeadBase(g,f,{lw:.09,noHang:true});const v={c,R,ox:R*2,oy:R*2.1};CACHE.set(k,v);return v}
 
 /* ======================= rig ======================= */
