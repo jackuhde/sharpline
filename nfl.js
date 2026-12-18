@@ -255,6 +255,24 @@ betChance.busy={};betChance.fail={};function betChance(sp){if(!sp||sp.sport!=="n
   if(sp.kind==="tot"){const t=H.score+A.score,rem=(pre&&pre.total||44)*fl,s2=10*Math.sqrt(Math.max(.01,fl)),po=1-RK.Phi((sp.line-t-rem)/s2);return{st:"live",p:sp.side==="o"?po:1-po,src:"model",clock,score,now:`${t} points so far`}}
   return null}
 
+/* the tracker's live bar for an NFL leg, in the same shape as the NBA one (livegame.js sweat): current value, pace, score, clock */
+function sweat(sp){if(!sp||sp.sport!=="nfl"||!N.stats)return null;const e=evAny(sp.ev);if(!e)return null;
+  const o={st:e.state==="post"||e.completed?"post":e.state,tip:e.date,evid:e.id,kind:sp.kind,line:sp.line,side:sp.side,warn:[],ab:`${e.away.ab} @ ${e.home.ab}`};
+  const inj=sp.ath&&N.inj[sp.ath];if(inj&&inj.lv==="out"&&o.st!=="post")o.warn.push("ruled out");
+  if(o.st==="pre"){o.score=o.ab;if(sp.kind==="prop"){const L=M.STATS[sp.stat==="td2"?"td":sp.stat]?live.preChance(sp,e,ctxFor(e,sp.ath)||{}):null;if(L&&L.P&&L.P.m!=null)o.proj=L.P.m}
+    else if(sp.kind==="tot"&&e.odds&&e.odds.total!=null)o.proj=e.odds.total;return o}
+  const B=N.box[sp.ev];o.period=e.period;o.q=e.period>4?"OT":(["1st","2nd","3rd","4th"][e.period-1]||"")+" Q";o.clock=e.clock||"";
+  o.score=`${e.away.ab} ${e.away.score}, ${e.home.ab} ${e.home.score}`;if(!B)return o;
+  const fl=o.st==="in"?fracLeft(B):0,H=B.comp.find(c=>c.home),A=B.comp.find(c=>!c.home);
+  if(sp.kind==="prop"){const row=B.players[sp.ath],cur=row?statVal(row,sp.stat):0;if(cur==null)return o;o.cur=cur;o.has=!!row;
+    if(o.st==="in"){const st0=sp.stat==="td2"?"td":sp.stat,L=M.STATS[st0]?live.preChance(sp,e,ctxFor(e,sp.ath)||{}):null;let pr=null;
+      if(L){try{pr=live.update(sp,L,cur,row,fl).proj}catch(err){pr=null}}
+      if(pr==null&&!M.STATS[st0]?.yn&&st0!=="td"){const mu0=Math.max(.5,sp.line),played=1-fl,rem0=mu0*fl,pace=played>.05?cur/played*fl:rem0,w=mu0<6?played/(played+3):played/(played+1);pr=cur+Math.max(0,(1-w)*rem0+w*pace)}
+      if(pr!=null)o.pace=pr}
+    return o}
+  if(!H||!A)return o;const my=sp.team===H.id?H.score-A.score:A.score-H.score;
+  if(sp.kind==="tot"){o.cur=H.score+A.score;if(o.st==="in")o.pace=o.cur+(e.odds&&e.odds.total||44)*fl}else{o.margin=my;o.cover=sp.kind==="sp"?my+sp.line:my}
+  return o}
 /* when the model has no history for this player or stat: start from the line itself (a book's line sits near the middle of
    the outcomes), scale it to the time left and blend in his pace. Labeled as a rough estimate. */
 function roughNfl(sp,cur,fl,clock,score){const mu0=Math.max(.5,sp.line),played=1-fl,rem0=mu0*fl,pace=played>.05?cur/played*fl:rem0,w=mu0<6?played/(played+3):played/(played+1),rem=Math.max(0,(1-w)*rem0+w*pace);
@@ -648,6 +666,6 @@ setInterval(()=>{if(!document.hidden&&BETS.some(b=>!b.res&&(b.sport==="nfl"||(b.
 /* header line for the sport switch (Dec 1 review: it showed the NBA game count in NFL mode) */
 function header(){const pre=N.events.filter(e=>e.state==="pre").length,live=N.events.filter(e=>e.state==="in").length;
   return{label:N.week!=null?`${N.stype===3?"Playoffs":"Week"} ${N.week}`:"NFL",games:N.events.length,pre,live}}
-window.NFL={openReplay:openNflReplay,t10List,t10Cand,summary,computeRelNfl,trusted,near,header,N,SHORT,loadInj,loadProps,getJSON,SB,parseEvent,repairBets,eventOfTeam,relEVs:()=>NREL_EVS,preBet,gradeNfl,_live:live,setPx,scanNames,scanTeams,scanQuote,scanBet,openMarket,openProfileId:(id,key)=>openProfile(id,key),show,setOn,paint,ensure,betChance,gradeAll,ocrCtx,applyScan,openProfile,allProps,loadStatic,_eval:{evalProp,gradeSpec,statVal},
+window.NFL={sweat,openReplay:openNflReplay,t10List,t10Cand,summary,computeRelNfl,trusted,near,header,N,SHORT,loadInj,loadProps,getJSON,SB,parseEvent,repairBets,eventOfTeam,relEVs:()=>NREL_EVS,preBet,gradeNfl,_live:live,setPx,scanNames,scanTeams,scanQuote,scanBet,openMarket,openProfileId:(id,key)=>openProfile(id,key),show,setOn,paint,ensure,betChance,gradeAll,ocrCtx,applyScan,openProfile,allProps,loadStatic,_eval:{evalProp,gradeSpec,statVal},
   _p:{N,M,RK,T,ath,h,am,pc,pc1,evs,r1,ago,evalProp,evalTD,gradeNfl,ctxFor,LBL,SHORT,STAT_ORDER,btNote,trusted,oddsSheet,nflAvatar,logo,priceOf,NFL_STANDIN,computeRelNfl,rel:()=>({R:NREL,n:NREL_N}),ensure,loadProps,getJSON}};
 })();

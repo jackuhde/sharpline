@@ -465,7 +465,7 @@ function panelHTML(b){const legs=b.type==="parlay"?b.legs:[{...b,res:null,name:b
    Before tip: tip time and Sharpline's pregame projection for the ghost marker on the stat meter. */
 const OFF={};/* evid|player -> [his minutes, game minutes played] when his minutes last changed */
 const ordQ=p=>p>4?"OT"+(p>5?p-4:""):(["1st","2nd","3rd","4th"][p-1]||p+"th")+" Q";
-function sweat(l){const sp=l.spec;if(!sp||sp.sport==="nfl"||!l.home)return null;const e=evOfBet(l.home,l.away);if(!e)return null;
+function sweat(l){const sp=l.spec;if(sp&&sp.sport==="nfl"){try{return window.NFL&&NFL.sweat?NFL.sweat(sp):null}catch(e){return null}}if(!sp||!l.home)return null;const e=evOfBet(l.home,l.away);if(!e)return null;
   const o={st:e.state,tip:e.date,evid:e.id,kind:sp.kind,line:sp.line,side:sp.side,warn:[]};
   const n=sp.player?SharpLive.norm(sp.player):null,inj=n&&LIVE.inj?Object.values(LIVE.inj).find(j=>SharpLive.norm(j.name||"")===n):null;
   if(inj&&inj.level==="out"&&e.state!=="post")o.warn.push("ruled out");

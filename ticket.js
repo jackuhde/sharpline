@@ -86,7 +86,7 @@ function sweatTxt(l,sw,s,grouped){const sp=l.spec||{};if(!sw)return s.txt&&s.k!=
     if((sp.kind==="ml"||sp.kind==="sp")&&l.p!=null){p.push(`Sharpline ${Math.round(l.p*100)}%`);const i=impOf(l.odds);if(i!=null)p.push(`price implies ${Math.round(i*100)}%`)}
     if(sp.kind==="sp"&&sw.projMargin!=null)p.push(`model margin ${sw.projMargin>0?"+":""}${r1(sw.projMargin)}`);return p.join(" · ")}
   const bits=[];
-  if(sp.kind==="prop"){bits.push(`<b class="tk-cur">${sw.cur??0}</b> ${esc(STATAB(sp.stat))}`);
+  if(sp.kind==="prop"){bits.push(`<b class="tk-cur">${sw.cur??0}</b> ${esc(sp.sport==="nfl"&&root.NFL&&NFL.SHORT?NFL.SHORT[sp.stat]||sp.stat:STATAB(sp.stat))}`);
     if(sw.st==="in"&&!grouped)bits.push(esc(sw.q+(sw.clock&&sw.clock!=="0:00"?" "+sw.clock:"")));
     const n=need(sw.cur,sp.line,sp.side);if(n&&!l.res&&sw.st==="in"){if(n.more)bits.push(`needs ${n.more} more`);else if(n.spare!=null)bits.push(`${n.spare} to spare`)}
     if(sw.pace!=null&&sw.st==="in"&&!l.res&&s.k!=="won"&&s.k!=="lost")bits.push(`on pace for ${r1(sw.pace)}`)}
