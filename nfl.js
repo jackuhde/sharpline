@@ -177,12 +177,12 @@ async function summary(eid,maxAge){const B=N.box[eid];if(B&&Date.now()-B.ts<(max
     if(cat.name==="receiving"){v.v.rec=at("receptions");v.v.recYds=at("receivingYards");v.v.recTD=at("receivingTouchdowns");v.v.recLng=at("longReception");v.v.tgt=at("receivingTargets")}
     if(cat.name==="kicking"){const two=k=>String(s[keys.indexOf(k)]??"0/0").split("/").map(x=>parseFloat(x)||0);v.v.fgA=two("fieldGoalsMade/fieldGoalAttempts")[1];v.v.xpA=two("extraPointsMade/extraPointAttempts")[1];v.v.fgLng=parseFloat(s[keys.indexOf("longFieldGoalMade")])||0;v.v.kick=1;v.v.fgM=at("fieldGoalsMade/fieldGoalAttempts");v.v.xpM=at("extraPointsMade/extraPointAttempts");v.v.kPts=at("totalKickingPoints")}
     if(cat.name==="defensive"){v.tkl=at("soloTackles");v.ast=Math.max(0,at("totalTackles")-at("soloTackles"));v.sacks=at("sacks")}})}));
-  const teams=((j.boxscore||{}).teams||[]).map(t=>({id:t.team.id,ab:t.team.abbreviation,s:Object.fromEntries((t.statistics||[]).map(x=>[x.name,x.displayValue]))}));
+  const teams=((j.boxscore||{}).teams||[]).map(t=>({id:t.team.id,ab:t.team.abbreviation,s:Object.fromEntries((t.statistics||[]).map(x=>[x.name,x.displayValue])),l:Object.fromEntries((t.statistics||[]).map(x=>[x.name,x.label]))}));
   const hc=(j.header&&j.header.competitions&&j.header.competitions[0])||{};const st=(hc.status||{}).type||{};
   const hs=hc.status||{},dc=String(hs.displayClock||""),dcm=dc.match(/^(\d+):(\d{2})/),dcs=dcm?(+dcm[1])*60+(+dcm[2]):null;
   /* ESPN's summary sometimes leaves the numeric clock at 0; the display clock ("5:45") is the reliable one */
   const out={ts:Date.now(),players,teams,state:st.state,completed:!!st.completed,period:+(hs.period||0),clockSec:dcs!=null?dcs:num(hs.clock),detail:st.shortDetail||st.detail||"",half:/half/i.test(st.shortDetail||st.detail||""),
-    comp:(hc.competitors||[]).map(c=>({id:c.id||c.team&&c.team.id,home:c.homeAway==="home",score:+c.score||0})),drives:j.drives&&j.drives.current,sit:j.situation,
+    comp:(hc.competitors||[]).map(c=>({id:c.id||c.team&&c.team.id,home:c.homeAway==="home",score:+c.score||0,ls:(c.linescores||[]).map(x=>x.displayValue??x.value)})),drives:j.drives&&j.drives.current,sit:j.situation,
     /* the last 25 plays, newest first, in ESPN's shape with each drive's team (for play replays, replay.js) */
     plays:(()=>{const D=j.drives||{},L=[];(D.previous||[]).forEach(d=>(d.plays||[]).forEach(p=>L.push([p,d.team&&d.team.id])));if(D.current)(D.current.plays||[]).forEach(p=>L.push([p,D.current.team&&D.current.team.id]));
       const pick=o=>o?{yardLine:o.yardLine,down:o.down,distance:o.distance,downDistanceText:o.downDistanceText,possessionText:o.possessionText,team:o.team&&{id:String(o.team.id)}}:{};
@@ -435,15 +435,41 @@ function linesHTML(){const evs2=N.events;
 
 async function liveHTML(){const live=N.events.filter(e=>e.state==="in");if(!live.length){const nx=N.events.find(e=>e.state==="pre");return`${weekNav()}<div class="empty"><b>No NFL game in progress</b>${nx?`Next kickoff: ${h(nx.away.ab)} @ ${h(nx.home.ab)}, ${new Date(nx.date).toLocaleString([],{weekday:"short",hour:"numeric",minute:"2-digit"})}. Games turn live from ESPN's official status, not the clock.`:""}</div>`}
   await Promise.all(live.map(e=>summary(e.id,20000)));
-  return`${weekNav()}<p class="hint">ESPN has no live NFL betting prices in its free feed, so in-game chances below are Sharpline's model only (box score, time left, pregame line).</p>${live.map(e=>{const B=N.box[e.id]||{};const ts=(B.teams||[]);const top=Object.entries(B.players||{}).map(([id,r])=>({id,r})).filter(x=>x.r.v.att||x.r.v.car||x.r.v.rec||x.r.v.tgt||x.r.v.kick);
-    const pl=(fn,lbl,f)=>{const x=top.filter(fn).sort((a,b)=>f(b.r.v)-f(a.r.v)).slice(0,4);return x.length?`<div class="nf-bxh">${lbl}</div>`+x.map(({id,r})=>`<div class="nf-bxr"><span class="nf-name" data-nfprof="${id}">${h(r.n)}</span><span>${h(T(r.t)[0])}</span><span>${lbl==="Kicking"?`${r.v.fgM}/${r.v.fgA||0} FG${r.v.fgLng?` (long ${r.v.fgLng})`:""}, ${r.v.xpM}/${r.v.xpA||0} XP, ${r.v.kPts} pts`:lbl==="Passing"?`${r.v.cmp}/${r.v.att}, ${r.v.pYds} yds, ${r.v.pTD} TD, ${r.v.int} INT`:lbl==="Rushing"?`${r.v.car} car, ${r.v.rYds} yds, ${r.v.rTD} TD`:`${r.v.rec}/${r.v.tgt} tgt, ${r.v.recYds} yds, ${r.v.recTD} TD`}</span></div>`).join(""):""};
-    const poss=e.sit&&e.sit.poss?(e.sit.poss===e.home.id?e.home.ab:e.sit.poss===e.away.id?e.away.ab:""):"";
-    const sbs=window.Scorebug?Scorebug.fromEvent("nfl",e):null;
-    return`<div class="nf-game live">${sbs?`<canvas class="sb-c" data-sb="${h(JSON.stringify({...sbs,detail:e.detail||""}))}" aria-label="${h(`${e.away.ab} ${e.away.score}, ${e.home.ab} ${e.home.score}, ${e.detail}`)}"></canvas>`:""}${sbs?"":`<div class="nf-gh">${logo(e.away.id)}<div><b>${h(e.away.short)}</b><small>${h(e.away.rec||"")}</small></div><span class="nf-at big">${e.away.score}–${e.home.score}</span><div><b>${h(e.home.short)}</b><small>${h(e.home.rec||"")}</small></div>${logo(e.home.id)}<em class="nf-lv">${h(e.detail)}</em></div>
-      ${e.sit?`<div class="nf-sit">${poss?`<b>${h(poss)} ball</b> · `:""}${h(e.sit.dd||"")}${e.sit.yl?` · ${h(e.sit.yl)}`:""}${e.sit.rz?` · <b class="neg">Red zone</b>`:""}${e.sit.last?`<small>${h(e.sit.last)}</small>`:""}</div>`:""}`}
-      ${ts.length===2?`<div class="nf-ts">${["totalYards","netPassingYards","rushingYards","turnovers","thirdDownEff","possessionTime"].map(k=>`<div><span>${h(ts[0].s[k]??"–")}</span><i>${{totalYards:"Total yds",netPassingYards:"Pass yds",rushingYards:"Rush yds",turnovers:"Turnovers",thirdDownEff:"3rd down",possessionTime:"Possession"}[k]}</i><span>${h(ts[1].s[k]??"–")}</span></div>`).join("")}</div>`:""}
-      ${window.Replay&&(B.plays||[]).length?`<div class="nf-bxh">Replay</div><div class="nf-rp" data-rpg="${h(e.id)}"></div><div class="nf-bxh">Recent plays</div><ul class="lv-plays">${B.plays.slice(0,8).map(p=>`<li class="rp-tap${p.scoringPlay?" sc":""}" data-rpn="${h(e.id)}|${h(p.id)}"><span>Q${p.period.number} ${h(p.clock.displayValue)}</span>${h(p.text)}<b>${p.awayScore??""}-${p.homeScore??""}</b></li>`).join("")}</ul>`:""}
-      <div class="nf-bx">${pl(x=>x.r.v.att>=5,"Passing",v=>v.pYds)}${pl(x=>x.r.v.car>0,"Rushing",v=>v.rYds)}${pl(x=>x.r.v.rec>0||x.r.v.tgt>0,"Receiving",v=>v.recYds)}${pl(x=>x.r.v.kick,"Kicking",v=>v.kPts)}</div><div class="nf-src">ESPN box score ${fresh(B.ts)}</div></div>`}).join("")}`}
+  return`${weekNav()}${live.map(e=>{const B=N.box[e.id]||{};const sbs=window.Scorebug?Scorebug.fromEvent("nfl",e):null;
+    return`<div class="nf-game live">${sbs?`<canvas class="sb-c" data-sb="${h(JSON.stringify({...sbs,detail:e.detail||""}))}" aria-label="${h(`${e.away.ab} ${e.away.score}, ${e.home.ab} ${e.home.score}, ${e.detail}`)}"></canvas>`:`<div class="nf-gh">${logo(e.away.id)}<div><b>${h(e.away.short)}</b><small>${h(e.away.rec||"")}</small></div><span class="nf-at big">${e.away.score}–${e.home.score}</span><div><b>${h(e.home.short)}</b><small>${h(e.home.rec||"")}</small></div>${logo(e.home.id)}<em class="nf-lv">${h(e.detail)}</em></div>`}
+      ${window.Replay&&(B.plays||[]).length?`<div class="nf-rp" data-rpg="${h(e.id)}"></div>`:""}${nfBox(e,B)}</div>`}).join("")}`}
+
+/* ---------- box score: line score, team toggle, players by unit (same layout as the NBA box score) ---------- */
+const tTag=t=>`<span class="lv-tm" style="--c1:${h(t.color)};--c2:${h(t.alt)}">${h(t.ab)}</span>`;
+function nfLines(e,B){const C=B.comp||[],A=C.find(c=>!c.home),H=C.find(c=>c.home),a=(A&&A.ls)||[],hh=(H&&H.ls)||[],n=Math.max(4,a.length,hh.length);if(!a.length&&!hh.length)return"";
+  const per=i=>i<4?String(i+1):(i===4?"OT":"OT"+(i-3)),cur=e.state==="in"?e.period-1:-1;
+  const row=(t,ls,win)=>`<tr><th>${tTag(t)}<span class="bx-nm">${h(t.short||"")}</span></th>${Array.from({length:n},(_,i)=>`<td class="${i===cur?"cur":""}">${ls[i]??(i<4?"–":"")}</td>`).join("")}<td class="t${win?" win":""}">${t.score}</td></tr>`;
+  return`<div class="bx-ls"><table><thead><tr><th></th>${Array.from({length:n},(_,i)=>`<th class="${i===cur?"cur":""}">${per(i)}</th>`).join("")}<th class="t">T</th></tr></thead><tbody>${row(e.away,a,e.away.score>e.home.score)}${row(e.home,hh,e.home.score>e.away.score)}</tbody></table></div>`}
+const NFTS=[["firstDowns","1st downs"],["totalYards","Total yards"],["netPassingYards","Passing"],["completionAttempts","Comp/Att"],["yardsPerPass","Yards per pass"],["rushingYards","Rushing"],["rushingAttempts","Rush attempts"],["yardsPerRushAttempt","Yards per rush"],["thirdDownEff","3rd down"],["fourthDownEff","4th down"],["redZoneAttempts","Red zone"],["totalPenaltiesYards","Penalties"],["turnovers","Turnovers"],["sacksYardsLost","Sacks"],["possessionTime","Possession"]];
+const NFLOW=new Set(["totalPenaltiesYards","turnovers","sacksYardsLost"]);
+function nfTeam(e,B){const T=B.teams||[],tA=T.find(t=>String(t.id)===String(e.away.id)),tH=T.find(t=>String(t.id)===String(e.home.id));if(!tA||!tH)return`<div class="hint">Team stats aren't posted yet.</div>`;
+  const lum=c=>{const m=String(c||"").replace("#","").match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);if(!m)return 1;const[r,g,b]=m.slice(1).map(x=>parseInt(x,16)/255);return .2126*r+.7152*g+.0722*b};
+  const vis=t=>lum(t.color)<.2?(lum(t.alt)>=.2?t.alt:"#9aa0a8"):t.color;
+  const num=(k,v)=>{const x=String(v??"");let m;if(k==="possessionTime"&&(m=x.match(/^(\d+):(\d{2})$/)))return(+m[1])*60+(+m[2]);if(/Eff|redZone/.test(k)&&(m=x.match(/^(\d+)-(\d+)$/)))return+m[2]?m[1]/m[2]:0;m=x.match(/-?\d+(\.\d+)?/);return m?+m[0]:null};
+  return`<div class="bx-tc" style="--ca:${vis(e.away)};--ch:${vis(e.home)}"><div class="bx-tch">${tTag(e.away)}<span></span>${tTag(e.home)}</div>${NFTS.filter(([k])=>tA.s[k]!=null&&tH.s[k]!=null).map(([k,l])=>{
+    const a=num(k,tA.s[k]),hv=num(k,tH.s[k]),lo=NFLOW.has(k),sum=Math.abs(a||0)+Math.abs(hv||0),wa=sum?Math.round(Math.abs(a||0)/sum*100):50;
+    const ba=a!=null&&hv!=null&&(lo?a<hv:a>hv),bh=a!=null&&hv!=null&&(lo?hv<a:hv>a);
+    return`<div class="bx-tr"><b class="${ba?"w":""}">${h(tA.s[k])}</b><span>${h(l)}</span><b class="${bh?"w":""}">${h(tH.s[k])}</b><div class="bx-bar"><i style="width:${wa}%"></i></div></div>`}).join("")}</div>`}
+/* each unit: its own columns; the leader in the unit's main stat is highlighted */
+const NFU=[["Passing",v=>v.att>0,v=>v.pYds,[["C/ATT",v=>`${v.cmp}/${v.att}`],["YDS",v=>v.pYds,1],["AVG",v=>v.att?r1(v.pYds/v.att):"–"],["TD",v=>v.pTD],["INT",v=>v.int]]],
+  ["Rushing",v=>v.car>0,v=>v.rYds,[["CAR",v=>v.car],["YDS",v=>v.rYds,1],["AVG",v=>v.car?r1(v.rYds/v.car):"–"],["TD",v=>v.rTD],["LNG",v=>v.rLng||0]]],
+  ["Receiving",v=>v.rec>0||v.tgt>0,v=>v.recYds,[["REC",v=>v.rec],["TGT",v=>v.tgt],["YDS",v=>v.recYds,1],["AVG",v=>v.rec?r1(v.recYds/v.rec):"–"],["TD",v=>v.recTD],["LNG",v=>v.recLng||0]]],
+  ["Kicking",v=>v.kick,v=>v.kPts,[["FG",v=>`${v.fgM}/${v.fgA||0}`],["XP",v=>`${v.xpM}/${v.xpA||0}`],["PTS",v=>v.kPts,1],["LNG",v=>v.fgLng||"–"]]],
+  ["Defense",(v,r)=>r.tkl+r.ast+r.sacks>0,(v,r)=>r.tkl+r.ast,[["TKL",(v,r)=>r.tkl+r.ast,1],["SOLO",(v,r)=>r.tkl],["AST",(v,r)=>r.ast],["SACK",(v,r)=>r.sacks]]]];
+function nfPlayers(e,B,tid){const rows=Object.entries(B.players||{}).filter(([,r])=>String(r.t)===String(tid));if(!rows.length)return`<div class="hint">Player stats aren't posted yet.</div>`;
+  const W=Math.max(...NFU.map(u=>u[3].length));
+  const nm=(id,r)=>{const a=ath(id),p=String(r.n||"").split(" "),sh=p.length>1?p[0][0]+". "+p.slice(1).join(" "):r.n;return`<span class="pfn" data-nfprof="${h(id)}"><b>${h(sh)}</b>${a&&a[1]?`<em>, ${h(a[1])}</em>`:""}</span>`};
+  return`<div class="bx-tw"><table class="bx">${NFU.map(([lbl,has,key,cols])=>{const xs=rows.filter(([,r])=>has(r.v,r)).sort((a,b)=>key(b[1].v,b[1])-key(a[1].v,a[1]));if(!xs.length)return"";
+    const lead=key(xs[0][1].v,xs[0][1]),pad=n=>"<td></td>".repeat(Math.max(0,W-n));
+    return`<tr class="bx-sec"><th>${lbl}</th>${cols.map(c=>`<th>${c[0]}</th>`).join("")}${"<th></th>".repeat(W-cols.length)}</tr>${xs.map(([id,r])=>`<tr><td>${nm(id,r)}</td>${cols.map(([,f,m])=>`<td class="${m&&lead>0&&key(r.v,r)===lead?"ld":""}">${h(f(r.v,r))}</td>`).join("")}${pad(cols.length)}</tr>`).join("")}`}).join("")}</table></div>`}
+function nfBox(e,B){const side=(N.bxSide||{})[e.id]||"a";
+  return`${nfLines(e,B)}<div class="seg wide bx-seg">${[["a",e.away.ab],["t","Team"],["h",e.home.ab]].map(([v,l])=>`<button class="${side===v?"on":""}" data-nfbs="${h(e.id)}|${v}">${h(l)}</button>`).join("")}</div>
+    ${side==="t"?nfTeam(e,B):nfPlayers(e,B,side==="h"?e.home.id:e.away.id)}`}
 
 /* ---------- player profile ---------- */
 function profileHTML(id){const a=ath(id);if(!a)return`<div class="empty"><b>Player not found</b></div>`;const pos=M.grp(a[1]),games=(N.I.P[id]||[]),tm=T(a[2]);
@@ -595,7 +621,8 @@ let pollT=null;function startPoll(){if(pollT)return;pollT=setInterval(async()=>{
 /* go() is the only caller of show(); turning NFL off also stops its live poll */
 function setOn(on){N.on=on;if(!on&&pollT){clearInterval(pollT);pollT=null}if(!on&&window.Replay)Replay.stopAll("nfl")}
 const findRow=k=>allProps().find(x=>x.key===k);
-document.addEventListener("click",e=>{const t=e.target.closest("[data-nfslip],[data-nfbview],[data-nfwk],[data-nfg],[data-nfpos],[data-nfside],[data-nfpx],[data-nftrack],[data-nfparlay],[data-nfprof],[data-nfprofclose],[data-nfclose],[data-nfsave],[data-nfclear],[data-nflt],[data-nflp]");if(!t)return;const d=t.dataset;
+document.addEventListener("click",e=>{const t=e.target.closest("[data-nfslip],[data-nfbview],[data-nfwk],[data-nfg],[data-nfpos],[data-nfside],[data-nfpx],[data-nftrack],[data-nfparlay],[data-nfprof],[data-nfprofclose],[data-nfclose],[data-nfsave],[data-nfclear],[data-nflt],[data-nflp],[data-nfbs]");if(!t)return;const d=t.dataset;
+  if(d.nfbs){const[g,v]=d.nfbs.split("|");(N.bxSide=N.bxSide||{})[g]=v;paint();return}
   if(d.nfwk){const w=N.week+(+d.nfwk);if(w<1){return}const cal=(N.cal||[]).find(c=>+c.value===N.stype);const max=cal&&cal.entries?cal.entries.length:18;if(w>max){if(N.stype===2){N.stype=3;N.week=1}else return}else N.week=w;N.events=[];N.f.g="all";paint();ensure().then(paint);return}
   if(d.nfg){N.f.g=d.nfg;saveF();paint();return}if(d.nfpos){N.f.pos=d.nfpos;saveF();paint();return}if(d.nfside){N.f.side=d.nfside;saveF();paint();return}
   if(d.nfpx){const x=findRow(d.nfpx);if(x)oddsSheet(x);return}
