@@ -35,7 +35,9 @@ if(parV&&base.held.length>=HELD&&!(curV.evidence&&curV.evidence.rule==="3 held-o
   curV.evidence={...(curV.evidence||{}),rule:"3 held-out weeks",recheck:r}}
 if(base.held.length<HELD||!base.valW.length){reg.lastRun={...log,result:`not enough evaluated weeks to search (need ${HELD} held out plus at least 1 for validation; have ${base.weeks.length}); no change`};writeJSON(REG,reg);console.log(reg.lastRun.result);process.exit(0)}
 /* 2. search on validation weeks only */
-const SPACE0={calib:[0,1],hlRate:[8,12,18,26,40,60,100],m0:[20,40,60,100,150,250,400],hlMin:[3,4.5,6,9,14],oppK:[500,1000,1500,3000,6000],paceExp:[0,.3,.6,.9],redist:[0,.35,.7,1],blowB:[0,.025,.05],rounds:[30,60,100],lam:[10,30,80]};
+/* minShr (Dec 19 2026): minutes regression to the mean; passed a walk-forward validation and an untouched holdout (Dec 10-17)
+   on its own, see MODEL_CHANGELOG.md. Listed first so the search tries it before the other knobs. */
+const SPACE0={minShr:[0,.1,.2,.3],calib:[0,1],hlRate:[8,12,18,26,40,60,100],m0:[20,40,60,100,150,250,400],hlMin:[3,4.5,6,9,14],oppK:[500,1000,1500,3000,6000],paceExp:[0,.3,.6,.9],redist:[0,.35,.7,1],blowB:[0,.025,.05],rounds:[30,60,100],lam:[10,30,80]};
 /* --only=a,b limits the search to those parameters (Dec 2 2026: the calibration was shipped on its own so its effect is clear) */
 const only=(process.argv.find(a=>a.startsWith("--only="))||"").slice(7).split(",").filter(Boolean);
 const SPACE=only.length?Object.fromEntries(Object.entries(SPACE0).filter(([k])=>only.includes(k))):SPACE0;

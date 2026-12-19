@@ -23,7 +23,7 @@ const DK={"Points":"pts","Rebounds":"reb","Assists":"ast","3-Pointers":"tpm","St
 const LABEL={pts:"Points",reb:"Rebounds",ast:"Assists",tpm:"3-Pointers",stl:"Steals",blk:"Blocks",pra:"Pts+Reb+Ast",pr:"Pts+Reb",pa:"Pts+Ast",ra:"Reb+Ast",sb:"Stl+Blk"};
 const MODELS=["A","B","C","D"];
 /* default parameters (version v1); the improve job may publish new versions, see data/engine/models */
-const DEFAULTS={hlRate:18,m0:150,hlMin:6,oppK:1500,paceExp:.6,redist:.7,blowB:.025,rounds:60,lr:.08,lam:30,minGames:1,calib:0};/* calib 1: Platt-calibrate the model chance per stat on earlier weeks (scripts/engine/backtest.mjs) */
+const DEFAULTS={hlRate:18,m0:150,hlMin:6,oppK:1500,paceExp:.6,redist:.7,blowB:.025,rounds:60,lr:.08,lam:30,minGames:1,calib:0,minShr:0,minRef:26};/* calib 1: Platt-calibrate the model chance per stat on earlier weeks (scripts/engine/backtest.mjs) */
 const GH=[[-2.651961356835233,.0009717812450995],[-1.673551628767471,.05451558281912703],[-.8162878828589647,.4256072526101278],[0,.8102646175568073],[.8162878828589647,.4256072526101278],[1.673551628767471,.05451558281912703],[2.651961356835233,.0009717812450995]].map(([x,w])=>[x*Math.SQRT2,w/Math.sqrt(Math.PI)]);/* Gauss-Hermite for a standard normal */
 
 /* ---------- raw history -> market-free games ---------- */
@@ -79,7 +79,10 @@ State.prototype.project=function(ath,ctx){const P=this.P,Pl=this.pl[ath];if(!Pl)
   const seasonMin=G.reduce((s,x)=>s+x.min,0)/G.length;
   const feat={home:home?1:0,rest,b2b:rest<=1?1:0,startLast:rec[0].start?1:0,startShare,minTrend:mMean-seasonMin,missing,outLast:outLast?1:0,
     absMargin:Math.abs(eMargin),eMargin:home?eMargin:-eMargin,eTotal,games:G.length,proj:mMean,sdMin,daysOff:Math.min(mine,15)};
-  const mu={};STATS.forEach(k=>{const A=mMean*rate[k],B=A*opF[k]*pace,C=minC*rate[k];mu[k]={A,B,C,base:B*minC/mMean,f:{trend:r5[k]/(rate[k]||1e-9),opp:opF[k]}}});
+  /* minutes regression to the mean (params.minShr, Dec 19 2026): projected minutes pulled toward minRef. The live log showed
+     sub-18-minute players beating their projected minutes by 3.5 and 34+ minute players falling 2.2 short. 0 = off. */
+  const mEff=P.minShr?mMean+P.minShr*(P.minRef-mMean):mMean;if(P.minShr)minC=Math.max(1,Math.min(44,minC+P.minShr*(P.minRef-minC)));
+  const mu={};STATS.forEach(k=>{const A=mEff*rate[k],B=A*opF[k]*pace,C=minC*rate[k];mu[k]={A,B,C,base:B*minC/mEff,f:{trend:r5[k]/(rate[k]||1e-9),opp:opF[k]}}});
   return{ath,name:Pl.name,team,opp,home,d,games:G.length,lastPlayed:rec[0].d,mMean,minC,sdMin,rate,opF,pace,eTotal,eMargin,missing,outLast,feat,mu}};
 
 /* ---------- Model D: gradient-boosted stumps on log residuals (fit on earlier games only) ---------- */
