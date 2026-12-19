@@ -80,6 +80,11 @@ New versions reach the registry only through the nightly improver (scripts/engin
 | 22 | Top 10: tighter 50/50 band (45-55%, 47-58%) / wider (40-65%) | | -2.4 / -1.1 / +1.2 pts | rejected: noise, keeps your 40-60% preference |
 | 23 | Top 10: chance shrunk toward 50% before ranking (x0.5, x0.25) | | -1.5 / -5.4 pts | rejected |
 | 24 | Top 10: all four sub-models agree / 10+ games / 24+ minutes / no threes-steals-blocks / projection clears the line | | -4.8 / +1.4 / +0.6 / -1.1 / -5.0 pts | rejected: all inside a ±13-point noise band |
+| 25 | player-level bias: shrunk running average of each player's log residual vs his own projections (n0 10 / 25) | +0.00062 (+0.00021 to +0.00103) / +0.00037 | +0.09 / -0.15 pts | rejected: log loss worse; the projection already carries player level |
+| 26 | league drift: per-stat scale from the last 14 / 21 days of residuals | +0.00017 (+0.00004 to +0.00028) / +0.00003 | +0.41 / +0.24 pts | rejected: log loss worse; the weekly calibration already absorbs drift |
+| 27 | minutes spread x0.7 / x1.3 in the distribution | +0.00004 / -0.00006 (-0.00013 to +0.00001) | -0.01 / -0.03 pts | rejected: no change (dispersion refits compensate) |
+| 28 | Top 10 ranking without the pull toward the no-vig price (live rule r2 uses 50%), with r2's 1.5 projection margin | | validation +1.0% vs +1.0% (287 picks); holdout -22.7% vs -21.7% (75) | not shipped: no measurable ROI change either way. The market term adds nothing, so it can go whenever you want the list fully line-free |
+| 29 | injury tag at pick time (live log only): day-to-day 413 lines -8.4% ROI, questionable 24 lines -50% (5.6 fewer minutes than projected) | | | not tested as a change: too few lines; retest when the log has 1,000+ tagged lines |
 
 ### Holdout check (Dec 10 to 17, scored once)
 
@@ -94,3 +99,17 @@ New versions reach the registry only through the nightly improver (scripts/engin
 Result: `minShr` 0.2 passes. It was added to the nightly improver's search space (listed first). The improver promotes it as a new registry version only if it also passes that tool's own 3-held-out-week rule.
 
 Honest size of the gain: it closes about 6% of the gap to the market (0.69009 to 0.68972 against the market's 0.68701 on the holdout). It does not give the model an edge over the opening price.
+
+## Dec 19 2026: NFL
+
+| # | change | NFL walk-forward (dev weeks 4-12 / locked holdout weeks 13-15) | decision |
+|---|---|---|---|
+| N1 | stop blending each projection toward the DraftKings prop line (`blend` 2 to 0, nfl-model.js). The line was a model input, which your rule forbids | dev Brier 0.24848 to 0.24839, log loss 0.69014 to 0.68993; holdout Brier 0.24911 to 0.24880, log loss 0.69141 to 0.69074; picked-side hit at the -115 stand-in: dev 56.9% to 57.1% (2,927 to 2,565 picks), holdout 54.2% to 55.8% (681 to 627) | **kept** as NFL model v7 |
+| N2 | also drop the game-script factor's default (it reads the closing spread and total) | identical to N1: the walk-forward already decides that factor per stat, so the default does nothing | no change made |
+| N3 | weather | the free ESPN stats feed has no historical weather, so it cannot be backtested | not testable |
+
+NFL v7 trusted stats (the Top 10 only uses these):
+- receptions (holdout 60.1%), receiving yards (54.8%) and long rush (52.7%);
+- pass TDs dropped out (holdout 48.8% is under the 52.4% bar).
+
+NFL picks have no real prices: ESPN's free feed carries prop lines but not prices, so ROI is at a -115 stand-in. The NFL Top 10 has 30 graded picks, far too few to judge.

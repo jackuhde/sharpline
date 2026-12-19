@@ -94,6 +94,9 @@ function project(I,id,st,ctx,DEF){const M=STATS[st];if(!M)return null;const pos=
   const pr=ctx.prior!==undefined?ctx.prior:I.priors&&I.priors[id]?I.priors[id][st]:null;/* the app sets I.priors from data/nfl/priors.json */
   if(F0.prior&&pr!=null&&isFinite(pr))m0=(Math.min(used.length,8)*m0+F0.prior*pr)/(Math.min(used.length,8)+F0.prior);
   const mean=vals.reduce((a,b)=>a+b,0)/vals.length,sd=Math.sqrt(vals.reduce((a,b)=>a+(b-mean)*(b-mean),0)/Math.max(1,vals.length-1));
+  /* blend toward the sportsbook line (F0.blend): off by default since Dec 19 2026. The line is a sportsbook number, not a model
+     input; the walk-forward was better without it (dev Brier .24848 to .24839, holdout .24911 to .24880, holdout pick hit
+     54.2% to 55.8%). See MODEL_CHANGELOG.md. */
   const neff=Math.min(used.length,8),L=ctx.line,bw=F0.blend!=null?F0.blend:2;
   let m=L!=null&&!M.yn&&bw>0?(neff*m0+bw*L)/(neff+bw):m0;const parts=[`${used.length} games, recent-weighted ${r1(m0)}`];
   if(L!=null&&!M.yn&&bw>0)parts.push(`blended toward the line ${L} for sample size`);
@@ -158,7 +161,7 @@ function gammaP(a,x){if(x<=0)return 0;if(x<a+1){let s=1/a,d=s,ap=a;for(let i=0;i
 function nbCdf(k,mean,r){const p=r/(r+mean);let t=Math.pow(p,r),s=t;for(let i=1;i<=k;i++){t*=(i-1+r)/i*(1-p);s+=t}return Math.min(1,s)}
 const r1=v=>Math.round(v*10)/10;
 /* which new factors are on; the backtest turns each off in turn and keeps only what improves out-of-sample results */
-const DEFAULT_F={snap:1,tgt:1,prs:1,wx:1,ogs:1};
+const DEFAULT_F={snap:1,tgt:1,prs:1,wx:1,ogs:1,blend:0};
 /* live: chance the bet still wins given what he has so far and the share of the game left */
 function liveChance(proj,cur,line,side,fracLeft,st){if(!proj||proj.m==null)return null;const M=STATS[st];const need=line-cur;
   if(need<0)return side==="o"?1:0;const rem=proj.m*Math.max(0,fracLeft);if(fracLeft<=0)return side==="o"?(cur>line?1:0):(cur<line?1:0);
