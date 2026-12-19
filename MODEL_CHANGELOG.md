@@ -85,6 +85,7 @@ New versions reach the registry only through the nightly improver (scripts/engin
 | 27 | minutes spread x0.7 / x1.3 in the distribution | +0.00004 / -0.00006 (-0.00013 to +0.00001) | -0.01 / -0.03 pts | rejected: no change (dispersion refits compensate) |
 | 28 | Top 10 ranking without the pull toward the no-vig price (live rule r2 uses 50%), with r2's 1.5 projection margin | | validation +1.0% vs +1.0% (287 picks); holdout -22.7% vs -21.7% (75) | not shipped: no measurable ROI change either way. The market term adds nothing, so it can go whenever you want the list fully line-free |
 | 29 | injury tag at pick time (live log only): day-to-day 413 lines -8.4% ROI, questionable 24 lines -50% (5.6 fewer minutes than projected) | | | not tested as a change: too few lines; retest when the log has 1,000+ tagged lines |
+| 30 | schedule load and travel for Model D: team games in the last 4 nights, consecutive road games | 0.00000 | 0 pts | rejected: the boosted trees never select them over rest, back-to-back and days off |
 
 ### Holdout check (Dec 10 to 17, scored once)
 
