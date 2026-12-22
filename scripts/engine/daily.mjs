@@ -8,7 +8,7 @@
 // Independence: projections come from engine.js with box scores only. Lines and prices are read afterwards, by market.js.
 // Usage: node scripts/engine/daily.mjs [YYYY-MM-DD] [--out dir] [--now ISO] [--offline]
 import fs from "fs";import crypto from "crypto";import {createRequire} from "module";
-import {E,M,readJSON,writeJSON,loadParams,pass} from "./core.mjs";
+import {E,M,readJSON,writeJSON,loadParams,pass} from "./core.mjs";import {addRead} from "./injlog.mjs";
 const PC=createRequire(import.meta.url)("../../props-core.js");
 const require=createRequire(import.meta.url);const L=require("../../live.js");
 const arg=k=>{const i=process.argv.indexOf(k);return i>0?process.argv[i+1]:null};
@@ -31,9 +31,10 @@ const snap=readJSON(`data/pregame/${date}.json`,{games:{}});const nameId={};hist
 let slate=[],sbOk=false;
 if(!offline){try{const j=await (await fetch(`${BASE}/scoreboard?dates=${date.replace(/-/g,"")}`)).json();slate=L.parseScoreboard(j).map(e=>({id:e.id,tip:e.date,hid:String(e.homeId),aid:String(e.awayId),h:e.home,a:e.away,hab:e.homeAb,aab:e.awayAb,state:e.state}));sbOk=true}catch(e){console.log("scoreboard unavailable:",String(e))}}
 for(const [id,g] of Object.entries(snap.games||{}))if(!slate.find(x=>x.id===id))slate.push({id,tip:g.tip,hid:nameId[g.h],aid:nameId[g.a],h:g.h,a:g.a,state:Date.parse(g.tip)<=NOW.getTime()?"in":"pre"});
-/* injury report (ESPN). If it can't be read, every projection says so and loses confidence */
+/* injury report (ESPN). If it can't be read, every projection says so and loses confidence. Each read is also logged with its time
+   (data/engine/injuries/DATE.json, injlog.mjs) so a future backtest can use only the news known when a list froze. */
 let INJ=null;
-if(!offline){try{const j=await (await fetch(`${BASE}/injuries`)).json();INJ={};for(const t of j.injuries||[])for(const x of t.injuries||[]){const a=x.athlete||{};const id=a.id||((a.links||[]).map(l=>(String(l.href).match(/id\/(\d+)/)||[])[1]).find(Boolean));if(id)INJ[String(id)]={status:x.status||(x.type&&x.type.description)||"listed",detail:x.shortComment||(x.details&&x.details.type)||""}}}catch(e){console.log("injuries unavailable:",String(e));INJ=null}}
+if(!offline){try{const j=await (await fetch(`${BASE}/injuries`)).json();try{const ip=`${OUT}/injuries/${date}.json`;writeJSON(ip,addRead(readJSON(ip),j,NOW.toISOString(),date))}catch(e){console.log("injury log not saved:",String(e))}INJ={};for(const t of j.injuries||[])for(const x of t.injuries||[]){const a=x.athlete||{};const id=a.id||((a.links||[]).map(l=>(String(l.href).match(/id\/(\d+)/)||[])[1]).find(Boolean));if(id)INJ[String(id)]={status:x.status||(x.type&&x.type.description)||"listed",detail:x.shortComment||(x.details&&x.details.type)||""}}}catch(e){console.log("injuries unavailable:",String(e));INJ=null}}
 
 /* freeze gates: a permanent record is written only from complete data. Every game from yesterday must already be in the
    box-score history, and the game must tip within 12 hours (early-morning lines and stale stats are not frozen). */

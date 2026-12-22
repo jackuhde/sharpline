@@ -114,3 +114,7 @@ NFL v7 trusted stats (the Top 10 only uses these):
 - pass TDs dropped out (holdout 48.8% is under the 52.4% bar).
 
 NFL picks have no real prices: ESPN's free feed carries prop lines but not prices, so ROI is at a -115 stand-in. The NFL Top 10 has 30 graded picks, far too few to judge.
+
+## Dec 22 2026: pregame injury log (data collection, no model change)
+
+Every pregame run now saves ESPN's injury report with the time it was read, in data/engine/injuries/DATE.json (scripts/engine/injlog.mjs). Entries are only added: a status change or a player dropping off the report is a new timestamped entry. statusAt and outAt answer "who was ruled out as of the moment the Top 10 froze", so a teammate-out feature can be backtested later with no late news. Plan: once about 3 weeks of logs exist, test (1) a minutes and usage bump for players whose teammates are listed Out at freeze time and (2) leaving injury-tagged players out of the Top 10, each through the walk-forward bench and the improver's held-out rule.
