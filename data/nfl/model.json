@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23T10:26:35.681Z",
+ "updated": "2026-12-23T19:09:05.356Z",
  "version": 9,
  "method": "weekly walk-forward from week 4, last 3 weeks held out, Benjamini-Hochberg 10%",
  "lines": 12805,
@@ -114,7 +114,7 @@
    "holdout": {
     "n": 82,
     "brier": 0.2507,
-    "logloss": 0.6946,
+    "logloss": 0.6947,
     "picks": 60,
     "hit": 0.5333,
     "hitLo": 0.4089,
