@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23T19:09:05.356Z",
+ "updated": "2026-12-24T01:34:43.583Z",
  "version": 9,
  "method": "weekly walk-forward from week 4, last 3 weeks held out, Benjamini-Hochberg 10%",
  "lines": 12805,
@@ -104,9 +104,9 @@
   "pTD": {
    "n": 341,
    "overRate": 0.4663,
-   "brier": 0.2404,
+   "brier": 0.2405,
    "brier50": 0.25,
-   "logloss": 0.6749,
+   "logloss": 0.675,
    "picks": 170,
    "hit": 0.6176,
    "hitLo": 0.5428,
@@ -114,7 +114,7 @@
    "holdout": {
     "n": 82,
     "brier": 0.2507,
-    "logloss": 0.6947,
+    "logloss": 0.6946,
     "picks": 60,
     "hit": 0.5333,
     "hitLo": 0.4089,
@@ -123,7 +123,7 @@
    "trusted": true,
    "why": "trusted",
    "k": 0.68,
-   "kFit": 0.6841
+   "kFit": 0.6832
   },
   "int": {
    "n": 341,
@@ -322,11 +322,11 @@
    "overRate": 0.4911,
    "brier": 0.2505,
    "brier50": 0.25,
-   "logloss": 0.6941,
-   "picks": 60,
-   "hit": 0.5,
-   "hitLo": 0.3773,
-   "hitHi": 0.6227,
+   "logloss": 0.6942,
+   "picks": 58,
+   "hit": 0.5172,
+   "hitLo": 0.3916,
+   "hitHi": 0.6407,
    "holdout": {
     "n": 133,
     "brier": 0.2498,
@@ -339,7 +339,7 @@
    "trusted": false,
    "why": "hit rate did not survive the correction",
    "k": 0,
-   "kFit": 0.0635
+   "kFit": 0.0628
   },
   "kPts": {
    "n": 365,
@@ -425,22 +425,22 @@
   {
    "lo": 0.02,
    "hi": 0.04,
-   "n": 794,
-   "hit": 0.5315,
+   "n": 796,
+   "hit": 0.5327,
    "pred": 0.5292
   },
   {
    "lo": 0.04,
    "hi": 0.06,
-   "n": 481,
-   "hit": 0.58,
+   "n": 480,
+   "hit": 0.5792,
    "pred": 0.5489
   },
   {
    "lo": 0.06,
    "hi": 0.1,
-   "n": 500,
-   "hit": 0.606,
+   "n": 499,
+   "hit": 0.6052,
    "pred": 0.5775
   },
   {
@@ -448,7 +448,7 @@
    "hi": 1,
    "n": 281,
    "hit": 0.6228,
-   "pred": 0.6368
+   "pred": 0.6366
   }
  ],
  "use": {
