@@ -1,8 +1,8 @@
 {
- "updated": "2026-12-27T19:53:31.140Z",
- "version": 12,
+ "updated": "2026-12-28T01:22:14.606Z",
+ "version": 13,
  "method": "weekly walk-forward from week 4, last 3 weeks held out, Benjamini-Hochberg 10%",
- "lines": 13233,
+ "lines": 13748,
  "weeks": 16,
  "holdoutWeeks": [
   14,
@@ -18,20 +18,25 @@
   "pRYds": 0,
   "car": 0,
   "rYds": 0,
-  "rLng": 0,
+  "rLng": 0.2,
   "rec": 0.45,
-  "recYds": 0.3,
+  "recYds": 0,
   "recLng": 0,
   "rRecYds": 0,
   "kPts": 0,
   "fgM": 0,
   "xpM": 0
  },
- "calib": {},
+ "calib": {
+  "rLng": {
+   "a": -0.2032,
+   "b": 0.108
+  }
+ },
  "byStat": {
   "pYds": {
-   "n": 353,
-   "overRate": 0.5439,
+   "n": 368,
+   "overRate": 0.5353,
    "brier": 0.25,
    "brier50": 0.25,
    "logloss": 0.6931,
@@ -40,7 +45,7 @@
    "hitLo": null,
    "hitHi": null,
    "holdout": {
-    "n": 70,
+    "n": 85,
     "brier": 0.25,
     "logloss": 0.6931,
     "picks": 0,
@@ -54,8 +59,8 @@
    "kFit": 0
   },
   "cmp": {
-   "n": 353,
-   "overRate": 0.4901,
+   "n": 368,
+   "overRate": 0.4837,
    "brier": 0.2501,
    "brier50": 0.25,
    "logloss": 0.6934,
@@ -64,7 +69,7 @@
    "hitLo": 0,
    "hitHi": 0.6576,
    "holdout": {
-    "n": 70,
+    "n": 85,
     "brier": 0.25,
     "logloss": 0.6931,
     "picks": 0,
@@ -78,8 +83,8 @@
    "kFit": 0
   },
   "att": {
-   "n": 353,
-   "overRate": 0.4901,
+   "n": 368,
+   "overRate": 0.4946,
    "brier": 0.25,
    "brier50": 0.25,
    "logloss": 0.6931,
@@ -88,7 +93,7 @@
    "hitLo": null,
    "hitHi": null,
    "holdout": {
-    "n": 70,
+    "n": 85,
     "brier": 0.25,
     "logloss": 0.6931,
     "picks": 0,
@@ -102,8 +107,8 @@
    "kFit": 0
   },
   "pTD": {
-   "n": 353,
-   "overRate": 0.4646,
+   "n": 368,
+   "overRate": 0.4511,
    "brier": 0.2422,
    "brier50": 0.25,
    "logloss": 0.6786,
@@ -112,13 +117,13 @@
    "hitLo": 0.5366,
    "hitHi": 0.6738,
    "holdout": {
-    "n": 70,
-    "brier": 0.246,
-    "logloss": 0.6848,
-    "picks": 48,
-    "hit": 0.5625,
-    "hitLo": 0.4227,
-    "hitHi": 0.693
+    "n": 85,
+    "brier": 0.2422,
+    "logloss": 0.6771,
+    "picks": 60,
+    "hit": 0.5833,
+    "hitLo": 0.4573,
+    "hitHi": 0.6994
    },
    "trusted": true,
    "why": "trusted",
@@ -126,8 +131,8 @@
    "kFit": 0.6323
   },
   "int": {
-   "n": 353,
-   "overRate": 0.5241,
+   "n": 368,
+   "overRate": 0.5217,
    "brier": 0.2499,
    "brier50": 0.25,
    "logloss": 0.6927,
@@ -136,13 +141,13 @@
    "hitLo": 0.4633,
    "hitHi": 0.6155,
    "holdout": {
-    "n": 70,
-    "brier": 0.2494,
-    "logloss": 0.692,
-    "picks": 31,
-    "hit": 0.5806,
-    "hitLo": 0.4077,
-    "hitHi": 0.7358
+    "n": 85,
+    "brier": 0.2501,
+    "logloss": 0.6934,
+    "picks": 39,
+    "hit": 0.5641,
+    "hitLo": 0.4098,
+    "hitHi": 0.707
    },
    "trusted": false,
    "why": "hit rate did not survive the correction",
@@ -150,8 +155,8 @@
    "kFit": 0.2244
   },
   "pRYds": {
-   "n": 337,
-   "overRate": 0.4955,
+   "n": 351,
+   "overRate": 0.4872,
    "brier": 0.25,
    "brier50": 0.25,
    "logloss": 0.6931,
@@ -160,7 +165,7 @@
    "hitLo": null,
    "hitHi": null,
    "holdout": {
-    "n": 69,
+    "n": 83,
     "brier": 0.25,
     "logloss": 0.6931,
     "picks": 0,
@@ -174,8 +179,8 @@
    "kFit": 0
   },
   "car": {
-   "n": 699,
-   "overRate": 0.4392,
+   "n": 722,
+   "overRate": 0.4446,
    "brier": 0.2509,
    "brier50": 0.25,
    "logloss": 0.695,
@@ -184,7 +189,7 @@
    "hitLo": 0.3953,
    "hitHi": 0.5944,
    "holdout": {
-    "n": 135,
+    "n": 158,
     "brier": 0.25,
     "logloss": 0.6931,
     "picks": 0,
@@ -198,8 +203,8 @@
    "kFit": 0
   },
   "rYds": {
-   "n": 1117,
-   "overRate": 0.462,
+   "n": 1161,
+   "overRate": 0.4599,
    "brier": 0.2502,
    "brier50": 0.25,
    "logloss": 0.6935,
@@ -208,7 +213,7 @@
    "hitLo": 0.1876,
    "hitHi": 0.8124,
    "holdout": {
-    "n": 217,
+    "n": 261,
     "brier": 0.25,
     "logloss": 0.6931,
     "picks": 0,
@@ -222,8 +227,8 @@
    "kFit": 0
   },
   "rLng": {
-   "n": 868,
-   "overRate": 0.4516,
+   "n": 895,
+   "overRate": 0.4492,
    "brier": 0.2479,
    "brier50": 0.25,
    "logloss": 0.6891,
@@ -232,22 +237,22 @@
    "hitLo": 0.5181,
    "hitHi": 0.6027,
    "holdout": {
-    "n": 159,
-    "brier": 0.255,
-    "logloss": 0.7033,
-    "picks": 142,
-    "hit": 0.5,
-    "hitLo": 0.4189,
-    "hitHi": 0.5811
+    "n": 186,
+    "brier": 0.2518,
+    "logloss": 0.6968,
+    "picks": 167,
+    "hit": 0.5269,
+    "hitLo": 0.4515,
+    "hitHi": 0.6012
    },
-   "trusted": false,
-   "why": "holdout hit rate 50.0% is under 52.4%",
-   "k": 0,
+   "trusted": true,
+   "why": "trusted",
+   "k": 0.2,
    "kFit": 0.1982
   },
   "rec": {
-   "n": 2331,
-   "overRate": 0.4946,
+   "n": 2423,
+   "overRate": 0.4948,
    "brier": 0.2451,
    "brier50": 0.25,
    "logloss": 0.6833,
@@ -256,13 +261,13 @@
    "hitLo": 0.5537,
    "hitHi": 0.615,
    "holdout": {
-    "n": 451,
-    "brier": 0.2476,
-    "logloss": 0.6885,
-    "picks": 288,
-    "hit": 0.5556,
-    "hitLo": 0.4978,
-    "hitHi": 0.6118
+    "n": 543,
+    "brier": 0.2495,
+    "logloss": 0.6924,
+    "picks": 347,
+    "hit": 0.536,
+    "hitLo": 0.4834,
+    "hitHi": 0.5878
    },
    "trusted": true,
    "why": "trusted",
@@ -270,8 +275,8 @@
    "kFit": 0.4454
   },
   "recYds": {
-   "n": 2342,
-   "overRate": 0.5128,
+   "n": 2434,
+   "overRate": 0.5107,
    "brier": 0.2477,
    "brier50": 0.25,
    "logloss": 0.6885,
@@ -280,22 +285,22 @@
    "hitLo": 0.5453,
    "hitHi": 0.6216,
    "holdout": {
-    "n": 452,
-    "brier": 0.2483,
-    "logloss": 0.6898,
-    "picks": 220,
-    "hit": 0.5273,
-    "hitLo": 0.4614,
-    "hitHi": 0.5922
+    "n": 544,
+    "brier": 0.2493,
+    "logloss": 0.6917,
+    "picks": 267,
+    "hit": 0.5131,
+    "hitLo": 0.4534,
+    "hitHi": 0.5725
    },
-   "trusted": true,
-   "why": "trusted",
-   "k": 0.3,
+   "trusted": false,
+   "why": "holdout hit rate 51.3% is under 52.4%",
+   "k": 0,
    "kFit": 0.3025
   },
   "recLng": {
-   "n": 2059,
-   "overRate": 0.4949,
+   "n": 2139,
+   "overRate": 0.4904,
    "brier": 0.2499,
    "brier50": 0.25,
    "logloss": 0.6929,
@@ -304,7 +309,7 @@
    "hitLo": 0.3443,
    "hitHi": 0.6861,
    "holdout": {
-    "n": 401,
+    "n": 481,
     "brier": 0.2502,
     "logloss": 0.6935,
     "picks": 2,
@@ -318,8 +323,8 @@
    "kFit": 0.0656
   },
   "rRecYds": {
-   "n": 584,
-   "overRate": 0.4949,
+   "n": 607,
+   "overRate": 0.4942,
    "brier": 0.2505,
    "brier50": 0.25,
    "logloss": 0.6942,
@@ -328,9 +333,9 @@
    "hitLo": 0.4004,
    "hitHi": 0.6473,
    "holdout": {
-    "n": 111,
-    "brier": 0.2494,
-    "logloss": 0.692,
+    "n": 134,
+    "brier": 0.2491,
+    "logloss": 0.6914,
     "picks": 0,
     "hit": null,
     "hitLo": null,
@@ -342,8 +347,8 @@
    "kFit": 0.0475
   },
   "kPts": {
-   "n": 377,
-   "overRate": 0.5252,
+   "n": 392,
+   "overRate": 0.5357,
    "brier": 0.2479,
    "brier50": 0.25,
    "logloss": 0.689,
@@ -352,13 +357,13 @@
    "hitLo": 0.4741,
    "hitHi": 0.672,
    "holdout": {
-    "n": 69,
-    "brier": 0.2403,
-    "logloss": 0.6737,
-    "picks": 38,
-    "hit": 0.6053,
-    "hitLo": 0.4472,
-    "hitHi": 0.744
+    "n": 84,
+    "brier": 0.2447,
+    "logloss": 0.6825,
+    "picks": 50,
+    "hit": 0.56,
+    "hitLo": 0.4231,
+    "hitHi": 0.6884
    },
    "trusted": false,
    "why": "hit rate did not survive the correction",
@@ -366,8 +371,8 @@
    "kFit": 0.4444
   },
   "fgM": {
-   "n": 377,
-   "overRate": 0.5517,
+   "n": 392,
+   "overRate": 0.5612,
    "brier": 0.249,
    "brier50": 0.25,
    "logloss": 0.6912,
@@ -376,13 +381,13 @@
    "hitLo": 0.435,
    "hitHi": 0.6495,
    "holdout": {
-    "n": 69,
-    "brier": 0.2483,
-    "logloss": 0.6897,
-    "picks": 20,
-    "hit": 0.55,
-    "hitLo": 0.3421,
-    "hitHi": 0.7418
+    "n": 84,
+    "brier": 0.2493,
+    "logloss": 0.6918,
+    "picks": 27,
+    "hit": 0.5556,
+    "hitLo": 0.3731,
+    "hitHi": 0.7241
    },
    "trusted": false,
    "why": "hit rate did not survive the correction",
@@ -390,8 +395,8 @@
    "kFit": 0.2239
   },
   "xpM": {
-   "n": 377,
-   "overRate": 0.5093,
+   "n": 392,
+   "overRate": 0.5026,
    "brier": 0.2511,
    "brier50": 0.25,
    "logloss": 0.6954,
@@ -400,7 +405,7 @@
    "hitLo": 0.2789,
    "hitHi": 0.6493,
    "holdout": {
-    "n": 69,
+    "n": 84,
     "brier": 0.25,
     "logloss": 0.6931,
     "picks": 0,
@@ -418,37 +423,37 @@
   {
    "lo": 0,
    "hi": 0.02,
-   "n": 1211,
-   "hit": 0.5037,
+   "n": 628,
+   "hit": 0.5048,
    "pred": 0.5098
   },
   {
    "lo": 0.02,
    "hi": 0.04,
-   "n": 879,
-   "hit": 0.529,
-   "pred": 0.5292
+   "n": 526,
+   "hit": 0.5247,
+   "pred": 0.5293
   },
   {
    "lo": 0.04,
    "hi": 0.06,
-   "n": 536,
-   "hit": 0.584,
-   "pred": 0.5488
+   "n": 436,
+   "hit": 0.555,
+   "pred": 0.5496
   },
   {
    "lo": 0.06,
    "hi": 0.1,
-   "n": 572,
-   "hit": 0.6049,
-   "pred": 0.5777
+   "n": 660,
+   "hit": 0.5955,
+   "pred": 0.5787
   },
   {
    "lo": 0.1,
    "hi": 1,
-   "n": 323,
-   "hit": 0.6223,
-   "pred": 0.6356
+   "n": 372,
+   "hit": 0.6156,
+   "pred": 0.6337
   }
  ],
  "use": {
@@ -586,7 +591,7 @@
  "untrusted": {},
  "trusted": [
   "pTD",
-  "rec",
-  "recYds"
+  "rLng",
+  "rec"
  ]
 }
