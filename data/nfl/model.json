@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T17:36:26.699Z",
+ "updated": "2027-01-01T23:52:13.414Z",
  "version": 15,
  "method": "weekly walk-forward from week 4, last 3 weeks held out, Benjamini-Hochberg 10%",
  "lines": 13954,
@@ -109,26 +109,26 @@
   "pTD": {
    "n": 374,
    "overRate": 0.4519,
-   "brier": 0.2437,
+   "brier": 0.2434,
    "brier50": 0.25,
-   "logloss": 0.6813,
-   "picks": 201,
-   "hit": 0.592,
-   "hitLo": 0.523,
-   "hitHi": 0.6576,
+   "logloss": 0.6809,
+   "picks": 209,
+   "hit": 0.5981,
+   "hitLo": 0.5304,
+   "hitHi": 0.6622,
    "holdout": {
     "n": 64,
-    "brier": 0.2335,
-    "logloss": 0.6595,
-    "picks": 45,
-    "hit": 0.6444,
-    "hitLo": 0.4984,
-    "hitHi": 0.7678
+    "brier": 0.2342,
+    "logloss": 0.6608,
+    "picks": 46,
+    "hit": 0.6304,
+    "hitLo": 0.486,
+    "hitHi": 0.7548
    },
    "trusted": true,
    "why": "trusted",
    "k": 0.6,
-   "kFit": 0.5961
+   "kFit": 0.5975
   },
   "int": {
    "n": 374,
@@ -423,28 +423,28 @@
   {
    "lo": 0,
    "hi": 0.02,
-   "n": 1444,
-   "hit": 0.5139,
-   "pred": 0.5097
+   "n": 1435,
+   "hit": 0.5115,
+   "pred": 0.5098
   },
   {
    "lo": 0.02,
    "hi": 0.04,
-   "n": 1067,
-   "hit": 0.523,
+   "n": 1070,
+   "hit": 0.5262,
    "pred": 0.5292
   },
   {
    "lo": 0.04,
    "hi": 0.06,
-   "n": 720,
-   "hit": 0.5764,
+   "n": 721,
+   "hit": 0.5756,
    "pred": 0.549
   },
   {
    "lo": 0.06,
    "hi": 0.1,
-   "n": 896,
+   "n": 901,
    "hit": 0.5938,
    "pred": 0.5786
   },
@@ -453,7 +453,7 @@
    "hi": 1,
    "n": 488,
    "hit": 0.5922,
-   "pred": 0.6325
+   "pred": 0.6326
   }
  ],
  "use": {
